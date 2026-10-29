@@ -5,9 +5,9 @@
 import { Bot, InlineKeyboard } from 'grammy';
 
 // Вставьте токен вашего бота от @BotFather
-const BOT_TOKEN = process.env.BOT_TOKEN || 'YOUR_TELEGRAM_BOT_TOKEN_HERE';
+const BOT_TOKEN = process.env.BOT_TOKEN || '8677472711:AAHe_FqangfYq3qEBI2LF6AB5tPuyE-wukc';
 // Вставьте URL развернутого приложения (например на Vercel/Netlify/ngrok)
-const WEB_APP_URL = process.env.WEB_APP_URL || 'https://cyberzero.vercel.app';
+const WEB_APP_URL = process.env.WEB_APP_URL || 'https://cyber-zero.vercel.app';
 
 const bot = new Bot(BOT_TOKEN);
 
