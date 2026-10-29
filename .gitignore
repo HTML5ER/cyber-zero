@@ -26,3 +26,8 @@ dist-ssr/
 *.sln
 *.sw?
 cyber-zero/
+
+# Environment secrets
+.env
+.env.*
+!.env.example

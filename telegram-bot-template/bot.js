@@ -4,8 +4,13 @@
 
 import { Bot, InlineKeyboard } from 'grammy';
 
-// Вставьте токен вашего бота от @BotFather
-const BOT_TOKEN = process.env.BOT_TOKEN || '8677472711:AAHe_FqangfYq3qEBI2LF6AB5tPuyE-wukc';
+// Вставьте токен вашего бота от @BotFather в переменную окружения BOT_TOKEN или в файл .env
+const BOT_TOKEN = process.env.BOT_TOKEN;
+if (!BOT_TOKEN) {
+  console.error('[!] КРИТИЧЕСКАЯ ОШИБКА: BOT_TOKEN не задан в переменных окружения!');
+  console.error('[!] Укажите токен через: export BOT_TOKEN="your_token" или создайте .env файл');
+  process.exit(1);
+}
 // Вставьте URL развернутого приложения (например на Vercel/Netlify/ngrok)
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://cyber-zero.vercel.app';
 
