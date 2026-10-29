@@ -46,6 +46,11 @@ describe('CyberZero Curriculum & Data Integrity (dataIntegrity)', () => {
             expect(node.externalLab.validationType).toBe('artifact_verification');
           }
         });
+
+        it('should not leak plaintext flag or trivial file answers in promptHint', () => {
+          expect(node.externalLab.promptHint).not.toMatch(/FLAG\{[a-zA-Z0-9_]{5,}\}/);
+          expect(node.externalLab.promptHint.toLowerCase()).not.toContain('(readme)');
+        });
       });
     });
 

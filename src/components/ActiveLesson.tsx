@@ -132,6 +132,26 @@ export const ActiveLesson: React.FC = () => {
   // Flag verification handler using Zero Trust salted hashes
   const handleVerifyFlag = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanInput = flagInput.trim().toLowerCase();
+
+    // Specific anti-cheat & educational guidance checks
+    if (currentNode.id === 'node_0_1') {
+      if (cleanInput === 'readme') {
+        sound.playError();
+        setFlagError(true);
+        setZeroEmotion('angry');
+        setZeroComment('Не прокатит! "readme" — это всего лишь имя файла. Подключись по SSH к bandit.labs.overthewire.org:2220 и выполни "cat readme", чтобы извлечь настоящий 32-значный пароль!');
+        return;
+      }
+      if (cleanInput === 'bandit0') {
+        sound.playError();
+        setFlagError(true);
+        setZeroEmotion('glitch');
+        setZeroComment('bandit0 — это логин для входа по SSH. Зайди на сервер и прочитай секретный пароль из файла readme!');
+        return;
+      }
+    }
+
     const isAccepted = verifyHash(flagInput, currentNode.externalLab.acceptedHashes);
 
     if (isAccepted) {

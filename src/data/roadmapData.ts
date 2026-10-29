@@ -101,16 +101,15 @@ L3 cache:                        12 MiB
           platform: 'OverTheWire',
           roomName: 'Bandit Level 0 -> Level 1 (First Shell & Hardware inspection)',
           url: 'https://overthewire.org/wargames/bandit/bandit0.html',
-          objective: 'Подключитесь по SSH к полигону OverTheWire Bandit: `ssh bandit0@bandit.labs.overthewire.org -p 2220` (пароль: bandit0). Прочитайте файл readme в домашней директории для получения токена перехода.',
+          objective: 'Подключитесь по SSH к полигону OverTheWire Bandit: `ssh bandit0@bandit.labs.overthewire.org -p 2220` (пароль: bandit0). Прочитайте файл readme в домашней директории для получения 32-значного пароля перехода к следующему уровню.',
           isFree: true,
           validationType: 'artifact_verification',
-          promptHint: 'Введи имя целевого файла (readme), имя пользователя (bandit0) или проверочный токен',
+          promptHint: 'Вставь 32-значный токен/пароль из файла readme',
           acceptedHashes: [
-            '3d61fe36d6fd9ab3a38e73655bc8be8e0e3f7296a232c79853328ec03d742234', // readme
-            'f752cc3ce6ce50071c5f2bd0320b2ba62335ae5e59dd93d34344c03bbf5b148c', // bandit0
-            'ab59d77e379ac139ab392a3b368a1acb1396e77151a2ae09483aa403daf92b36'  // legacy flag
+            'd1d7736d995056a2560f13e22befed48eb85049bd7ade9fd233b372a9f2c386f', // NH2SXmEBLeGWhAAvpmhjhqnKwFlyNXJw (Bandit 0 -> 1 password)
+            'f52ad897f2ee654af9e728425f7c7ad67b2ef9ef9c0fece806e308bb6249ae89'  // ZjLjTmM6FvvyRnrb2wE9iJBbKFoCDxAh (alternate/previous season)
           ],
-          flagFormatHelp: 'Для подтверждения введите имя прочитанного файла (readme) или токен'
+          flagFormatHelp: 'Подключитесь к bandit.labs.overthewire.org:2220 по SSH и выполните cat readme'
         },
         quiz: [
           {
@@ -190,11 +189,11 @@ L3 cache:                        12 MiB
           objective: 'Пройдите базовый модуль по физическим средам передачи данных и структуре кадров 802.11 / Ethernet.',
           isFree: true,
           validationType: 'flag_hash',
-          promptHint: 'Введи подтверждающий флаг THM: FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}',
+          promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
             'c7f039ba24970ae0fb96f8f266c56bb3e2951ce2e416d8d533644695e6dc79ad' // FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}
           ],
-          flagFormatHelp: 'Введите тестовый флаг прохождения полигона: FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}'
+          flagFormatHelp: 'Найдите подтверждающий флаг после прохождения модуля по беспроводным сетям на TryHackMe'
         },
         quiz: [
           {
@@ -280,13 +279,13 @@ sysadmin  1204  0.0  0.0  14200  4100 pts/0    R+   01:14   0:00 ps aux
           objective: 'Найдите скрытый файл в директории inhere на сервере OverTheWire Bandit для получения следующего пароля.',
           isFree: true,
           validationType: 'artifact_verification',
-          promptHint: 'Введи точное имя скрытого файла (...Hiding-From-You или .hidden) или токен',
+          promptHint: 'Введи имя обнаруженного скрытого файла или токен',
           acceptedHashes: [
             '95a249f02bd686e38790a3cb60ec1b01a15dca0498c87c0429953255ddbea7cf', // ...Hiding-From-You
             '5499b9c0d8f516f14746c2149740dc73a92bc10a5ff9c7ff19ed121723a5cbf0', // .hidden
             'bb3f21266b2e07dd62cfc2c9614616dd663e47039e7fcfb1f522ad80472e1bce'  // legacy flag
           ],
-          flagFormatHelp: 'Для подтверждения введите имя скрытого файла (...Hiding-From-You) или токен'
+          flagFormatHelp: 'Найдите скрытый файл в каталоге inhere с помощью ls -la на сервере OverTheWire'
         },
         quiz: [
           {
@@ -372,13 +371,13 @@ sysadmin  1204  0.0  0.0  14200  4100 pts/0    R+   01:14   0:00 ps aux
           objective: 'Исследуйте SUID-бинарник bandit20-do на полигоне OverTheWire, чтобы прочитать пароль от следующего уровня из защищенного файла.',
           isFree: true,
           validationType: 'artifact_verification',
-          promptHint: 'Введи имя SUID-бинарника (bandit20-do) или токен',
+          promptHint: 'Введи имя найденного SUID-бинарника или пароль',
           acceptedHashes: [
             'f8dd1cdd59dc410c2e860d4e6bb48afe13a67f51640e2c4940bd18e46d6aa3e0', // bandit20-do
             '97edce22a8cb2c948dfe2d64c1d4e7b14829073947922a9c53cc14b6b1919c30', // /home/bandit19/bandit20-do
             'e5f3c2df1c19a447a5f405c160e7eaeaf6bdb3df7abb7e72c9e5bd106600abaf'  // legacy flag
           ],
-          flagFormatHelp: 'Введите имя бинарника (bandit20-do) или токен'
+          flagFormatHelp: 'Исследуйте каталог /home/bandit19 на наличие исполняемых файлов со специальным битом SUID'
         },
         quiz: [
           {
@@ -453,11 +452,11 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
           objective: 'Изучите структуру реестра, диспетчер служб services.msc и аудит системных событий Windows Event Viewer.',
           isFree: true,
           validationType: 'flag_hash',
-          promptHint: 'Введи подтверждающий токен полигона: FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}',
+          promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
             '8b0a98399667978640a5188de9b8e192a0c84d3728d892a01d904219235d46a4' // FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}
           ],
-          flagFormatHelp: 'Для зачета введите проверочный флаг: FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}'
+          flagFormatHelp: 'Исследуйте подозрительный ключ автозапуска реестра в комнате TryHackMe и введите флаг'
         },
         quiz: [
           {
@@ -529,11 +528,11 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
           objective: 'Изучите архитектуру гипервизоров, настройку виртуальных сетей (NAT vs Bridged) и концепцию изоляции гостевых систем.',
           isFree: true,
           validationType: 'flag_hash',
-          promptHint: 'Введи проверочный токен полигона: FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}',
+          promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
             '6071be99c47d4dbd45ab05b51aeb1622f014d4091e66707572ef0956f41527a6' // FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}
           ],
-          flagFormatHelp: 'Для зачета укажите флаг: FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}'
+          flagFormatHelp: 'Выполните задания по аудиту виртуализации на полигоне TryHackMe и введите флаг'
         },
         quiz: [
           {
