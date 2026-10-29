@@ -1,0 +1,288 @@
+/**
+ * CYBER//ZERO SIEM Log & Noise Generator
+ * Produces deterministic, realistic event streams (150-200 lines)
+ * with 95% realistic system background noise and targeted attack artifacts.
+ */
+
+export interface SiemLogEntry {
+  id: string;
+  timestamp: string;
+  source: 'AUTH' | 'CRON' | 'SYSTEM' | 'SECURITY';
+  level: 'INFO' | 'WARN' | 'CRIT';
+  message: string;
+  raw: string;
+  isTargetArtifact?: boolean;
+}
+
+const NOISE_TEMPLATES: {
+  source: 'AUTH' | 'CRON' | 'SYSTEM' | 'SECURITY';
+  level: 'INFO' | 'WARN';
+  msg: (idx: number) => string;
+}[] = [
+  { source: 'CRON', level: 'INFO', msg: (i) => `(root) CMD (cd / && run-parts --report /etc/cron.hourly #${i})` },
+  { source: 'CRON', level: 'INFO', msg: () => `(system) CMD (test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.daily ))` },
+  { source: 'SYSTEM', level: 'INFO', msg: (i) => `systemd[1]: Starting Daily apt download activities... #${i}` },
+  { source: 'SYSTEM', level: 'INFO', msg: () => `systemd[1]: apt-daily.service: Deactivated successfully.` },
+  { source: 'SYSTEM', level: 'INFO', msg: (i) => `kernel: [${1000 + i * 14}.2014] TCP: request_sock_TCP: Possible SYN flooding on port 80. Sending cookies.` },
+  { source: 'SYSTEM', level: 'WARN', msg: (i) => `smartd[820]: Device: /dev/sda, [ATA] temperature 3${i % 8} Celsius` },
+  { source: 'AUTH', level: 'INFO', msg: (i) => `sshd[${1200 + i}]: Connection closed by 10.0.4.${20 + (i % 50)} port ${34000 + i} [preauth]` },
+  { source: 'AUTH', level: 'INFO', msg: (i) => `sshd[${1300 + i}]: Received disconnect from 10.0.4.${20 + (i % 50)} port ${34000 + i}:11: Normal Shutdown` },
+  { source: 'AUTH', level: 'INFO', msg: () => `sudo: pam_unix(sudo:session): session opened for user monitoring(uid=0) by (uid=1005)` },
+  { source: 'AUTH', level: 'INFO', msg: () => `sudo: pam_unix(sudo:session): session closed for user monitoring` },
+  { source: 'SYSTEM', level: 'INFO', msg: () => `systemd-journald[412]: Runtime Journal (/run/log/journal/sys) is 8.0M, max 128.0M, 120.0M free.` },
+  { source: 'SECURITY', level: 'INFO', msg: (i) => `Microsoft-Windows-Security-Auditing: Event ID 4624: An account was successfully logged on. Account Name: DWM-${i}` },
+  { source: 'SECURITY', level: 'INFO', msg: () => `Microsoft-Windows-Security-Auditing: Event ID 4672: Special privileges assigned to new logon.` }
+];
+
+/**
+ * Deterministic PRNG based on simple mulberry32.
+ */
+function pseudoRandom(seed: number) {
+  let t = (seed += 0x6d2b79f5);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/**
+ * Generates an event stream of ~160 lines for a given case.
+ */
+export function generateCaseLogs(caseId: string): SiemLogEntry[] {
+  const logs: SiemLogEntry[] = [];
+  const baseDate = caseId === 'boss_fight_0' ? '2026-10-28 03:' : '2026-10-28 01:';
+
+  // Seed for reproducibility
+  let seed = 42;
+  if (caseId === 'case_linux_suid_cron') seed = 1337;
+  if (caseId === 'case_windows_registry_persistence') seed = 7045;
+
+  // Attack artifacts to inject at specific intervals
+  let targetArtifacts: { atIndex: number; entry: SiemLogEntry }[] = [];
+
+  if (caseId === 'boss_fight_0') {
+    targetArtifacts = [
+      {
+        atIndex: 18,
+        entry: {
+          id: 'boss0_ioc_1',
+          timestamp: '03:41:12',
+          source: 'AUTH',
+          level: 'CRIT',
+          message: 'sshd[1420]: Accepted publickey for developer from 198.51.100.23 port 44211 ssh2',
+          raw: '[03:41:12] sshd[1420]: Accepted publickey for developer from 198.51.100.23 port 44211 ssh2',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 45,
+        entry: {
+          id: 'boss0_ioc_2',
+          timestamp: '03:42:05',
+          source: 'AUTH',
+          level: 'CRIT',
+          message: 'sudo: developer : TTY=pts/0 ; PWD=/home/developer ; USER=root ; COMMAND=/usr/bin/find . -exec /bin/sh \\;',
+          raw: '[03:42:05] sudo: developer : TTY=pts/0 ; PWD=/home/developer ; USER=root ; COMMAND=/usr/bin/find . -exec /bin/sh \\;',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 82,
+        entry: {
+          id: 'boss0_ioc_3',
+          timestamp: '03:43:01',
+          source: 'CRON',
+          level: 'WARN',
+          message: 'crontab[2104]: (root) REPLACE (root) - crontab updated by root',
+          raw: '[03:43:01] crontab[2104]: (root) REPLACE (root)',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 110,
+        entry: {
+          id: 'boss0_ioc_4',
+          timestamp: '03:43:10',
+          source: 'SYSTEM',
+          level: 'CRIT',
+          message: "chmod: changing permissions of '/usr/local/bin/backup_agent' to 4755 (SUID root)",
+          raw: "[03:43:10] chmod: changing permissions of '/usr/local/bin/backup_agent' to 4755 (SUID root)",
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_linux_suid_cron') {
+    targetArtifacts = [
+      {
+        atIndex: 12,
+        entry: {
+          id: 'c1_ioc_1',
+          timestamp: '01:12:04',
+          source: 'AUTH',
+          level: 'CRIT',
+          message: 'sshd[4401]: Accepted password for backup_svc from 185.220.101.5 port 55102 ssh2',
+          raw: 'Oct 28 01:12:04 prod-db sshd[4401]: Accepted password for backup_svc from 185.220.101.5 port 55102 ssh2',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 38,
+        entry: {
+          id: 'c1_ioc_2',
+          timestamp: '01:12:15',
+          source: 'AUTH',
+          level: 'WARN',
+          message: 'sudo: pam_unix(sudo:auth): authentication failure; logname=backup_svc uid=1002 euid=0 tty=/dev/pts/0',
+          raw: 'Oct 28 01:12:15 prod-db sudo: pam_unix(sudo:auth): authentication failure; logname=backup_svc uid=1002 euid=0 tty=/dev/pts/0',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 72,
+        entry: {
+          id: 'c1_ioc_3',
+          timestamp: '01:14:22',
+          source: 'AUTH',
+          level: 'CRIT',
+          message: 'su[4510]: Successful su for root by backup_svc',
+          raw: 'Oct 28 01:14:22 prod-db su[4510]: Successful su for root by backup_svc',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 95,
+        entry: {
+          id: 'c1_ioc_4',
+          timestamp: '01:14:40',
+          source: 'SYSTEM',
+          level: 'CRIT',
+          message: 'useradd[4555]: new user: name=dark_admin, UID=0, GID=0, home=/root, shell=/bin/bash',
+          raw: 'Oct 28 01:14:40 prod-db useradd[4555]: new user: name=dark_admin, UID=0, GID=0, home=/root, shell=/bin/bash',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 125,
+        entry: {
+          id: 'c1_ioc_5',
+          timestamp: '01:15:00',
+          source: 'CRON',
+          level: 'WARN',
+          message: 'CRON[4602]: (root) CMD (/tmp/.hidden_daemon/syncer.sh > /dev/null 2>&1)',
+          raw: 'Oct 28 01:15:00 prod-db CRON[4602]: (root) CMD (/tmp/.hidden_daemon/syncer.sh > /dev/null 2>&1)',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_windows_registry_persistence') {
+    targetArtifacts = [
+      {
+        atIndex: 25,
+        entry: {
+          id: 'c2_ioc_1',
+          timestamp: '01:14:02',
+          source: 'SECURITY',
+          level: 'WARN',
+          message: 'Excel.exe executed suspicious macro spawn: powershell.exe -WindowStyle Hidden -Enc aQB3AHIA...',
+          raw: 'Log Name: Security, Process: EXCEL.EXE spawned powershell.exe with encoded arguments',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 65,
+        entry: {
+          id: 'c2_ioc_2',
+          timestamp: '01:15:22',
+          source: 'SYSTEM',
+          level: 'CRIT',
+          message: 'Service Control Manager Event ID 7045: A new service was installed (WindowsDefenderUpdateAgent_Helper, C:\\Users\\Public\\updater_helper.exe)',
+          raw: `Log Name: System, Event ID: 7045, Service: WindowsDefenderUpdateAgent_Helper, File: C:\\Users\\Public\\updater_helper.exe --silent --svc`,
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 105,
+        entry: {
+          id: 'c2_ioc_3',
+          timestamp: '01:16:10',
+          source: 'SYSTEM',
+          level: 'WARN',
+          message: 'Registry Key Modified: HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\WinUpdateAgent',
+          raw: 'Registry HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\WinUpdateAgent pointing to powershell.exe',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  }
+
+  const targetMap = new Map<number, SiemLogEntry>();
+  targetArtifacts.forEach((item) => targetMap.set(item.atIndex, item.entry));
+
+  const totalLines = 160;
+  for (let i = 0; i < totalLines; i++) {
+    if (targetMap.has(i)) {
+      logs.push(targetMap.get(i)!);
+      continue;
+    }
+
+    const rnd = pseudoRandom(seed + i * 17);
+    const tmpl = NOISE_TEMPLATES[Math.floor(rnd * NOISE_TEMPLATES.length)];
+
+    const minute = Math.floor(i / 3);
+    const second = (i * 13) % 60;
+    const timeStr = `${baseDate}${minute.toString().padStart(2, '0')}:${second.toString().padStart(2, '0')}`;
+    const msg = tmpl.msg(i);
+
+    logs.push({
+      id: `log_${caseId}_${i}`,
+      timestamp: timeStr,
+      source: tmpl.source,
+      level: tmpl.level,
+      message: msg,
+      raw: `[${timeStr}] ${tmpl.source} [${tmpl.level}]: ${msg}`,
+      isTargetArtifact: false
+    });
+  }
+
+  return logs;
+}
+
+/**
+ * Filter options for SIEM viewer.
+ */
+export interface SiemFilterOptions {
+  searchQuery?: string;
+  sourceFilter?: 'ALL' | 'AUTH' | 'CRON' | 'SYSTEM' | 'SECURITY';
+  levelFilter?: 'ALL' | 'WARN_CRIT';
+}
+
+/**
+ * Filters SIEM log entries based on search query, source, and level.
+ */
+export function filterSiemLogs(logs: SiemLogEntry[], options: SiemFilterOptions): SiemLogEntry[] {
+  const { searchQuery = '', sourceFilter = 'ALL', levelFilter = 'ALL' } = options;
+  const q = searchQuery.trim().toLowerCase();
+
+  return logs.filter((entry) => {
+    // Level filter
+    if (levelFilter === 'WARN_CRIT') {
+      if (entry.level !== 'WARN' && entry.level !== 'CRIT') return false;
+    }
+
+    // Source filter
+    if (sourceFilter !== 'ALL') {
+      if (entry.source !== sourceFilter) return false;
+    }
+
+    // Search query (string or regex)
+    if (q) {
+      try {
+        const regex = new RegExp(q, 'i');
+        return regex.test(entry.raw) || regex.test(entry.message);
+      } catch {
+        return entry.raw.toLowerCase().includes(q) || entry.message.toLowerCase().includes(q);
+      }
+    }
+
+    return true;
+  });
+}

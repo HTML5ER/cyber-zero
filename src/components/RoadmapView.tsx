@@ -1,0 +1,238 @@
+import React, { useRef } from 'react';
+import { useGame } from '../context/GameContext';
+import { SECTORS_DATA } from '../data/roadmapData';
+import { sound } from '../utils/soundEffects';
+import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight } from 'lucide-react';
+
+export const RoadmapView: React.FC = () => {
+  const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+
+  const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
+
+  const handleSelectSector = (id: number) => {
+    sound.playBeep(920, 0.04);
+    setActiveSectorId(id);
+  };
+
+  const scrollTabs = (direction: 'left' | 'right') => {
+    if (tabsContainerRef.current) {
+      sound.playBeep(1100, 0.03);
+      const scrollAmount = direction === 'left' ? -200 : 200;
+      tabsContainerRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (tabsContainerRef.current && e.deltaY !== 0) {
+      tabsContainerRef.current.scrollLeft += e.deltaY;
+    }
+  };
+
+  const handleOpenNode = (nodeId: string, isLocked: boolean) => {
+    if (isLocked) {
+      sound.playError();
+      return;
+    }
+    sound.playBeep(1150, 0.05);
+    setActiveNodeId(nodeId);
+    setCurrentView('lesson');
+  };
+
+  const isSector0Complete = SECTORS_DATA[0].nodes.every((n) => user.completedNodes.includes(n.id));
+
+  return (
+    <div className="space-y-6 pb-16">
+      {/* Sector Switcher Bar with Arrow Controls & Wheel Support */}
+      <div className="relative flex items-center gap-1 border-b border-[#00ff66]/20 pb-2">
+        {/* Scroll Left Button */}
+        <button
+          onClick={() => scrollTabs('left')}
+          title="Прокрутить влево"
+          className="p-1.5 rounded bg-black/60 border border-[#00ff66]/30 hover:border-[#00ff66] text-[#00ff66] hover:bg-[#00ff66]/20 transition-colors flex-shrink-0 cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        {/* Scrollable Tabs Container */}
+        <div 
+          ref={tabsContainerRef}
+          onWheel={handleWheel}
+          className="flex-1 flex items-center gap-2 overflow-x-auto scroll-smooth py-1 px-1 select-none"
+          style={{ scrollbarWidth: 'thin' }}
+        >
+          {SECTORS_DATA.map((sector) => {
+            const isActive = sector.id === activeSectorId;
+            const isLocked = sector.id > 0 && !isSector0Complete;
+            return (
+              <button
+                key={sector.id}
+                onClick={() => handleSelectSector(sector.id)}
+                className={`flex items-center gap-2 px-3 py-2 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border flex-shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-[#00ff66]/20 border-[#00ff66] text-[#00ff66] shadow-[0_0_10px_rgba(0,255,102,0.2)]'
+                    : isLocked
+                    ? 'bg-black/30 border-gray-800 text-gray-600 cursor-not-allowed'
+                    : 'bg-[#020804] border-[#00ff66]/20 text-[#00ff66]/60 hover:text-[#00ff66] hover:border-[#00ff66]/40'
+                }`}
+              >
+                {isLocked ? <Lock className="w-3.5 h-3.5" /> : <span>{sector.code}</span>}
+                <span>{sector.title.split('(')[0]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scroll Right Button */}
+        <button
+          onClick={() => scrollTabs('right')}
+          title="Прокрутить вправо"
+          className="p-1.5 rounded bg-black/60 border border-[#00ff66]/30 hover:border-[#00ff66] text-[#00ff66] hover:bg-[#00ff66]/20 transition-colors flex-shrink-0 cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Sector Overview Header */}
+      <div className="border border-[#00ff66]/30 bg-[#020804] p-4 rounded">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-2 mb-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold px-2 py-0.5 bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/30 rounded">
+              {currentSector.code}
+            </span>
+            <h2 className="text-base sm:text-lg font-bold text-[#caffd8]">
+              {currentSector.title}
+            </h2>
+          </div>
+          <div className="text-xs text-[#00ff66]/60">
+            ПРОГРЕСС: {currentSector.nodes.filter((n) => user.completedNodes.includes(n.id)).length} / {currentSector.nodes.length} УЗЛОВ
+          </div>
+        </div>
+        <p className="text-xs text-[#00ff66]/70">
+          {currentSector.description}
+        </p>
+      </div>
+
+      {/* Interactive Topology Skill Tree */}
+      <div className="relative py-4 max-w-xl mx-auto">
+        {/* Connecting central cable line */}
+        <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-[#00ff66]/20 z-0"></div>
+
+        <div className="space-y-8 relative z-10">
+          {currentSector.nodes.map((node, index) => {
+            const isCompleted = user.completedNodes.includes(node.id);
+            // Available if first node or previous node is completed
+            const isAvailable = index === 0 || user.completedNodes.includes(currentSector.nodes[index - 1].id);
+            const isLocked = !isCompleted && !isAvailable;
+
+            const isEven = index % 2 === 0;
+
+            return (
+              <div 
+                key={node.id}
+                className={`flex items-center gap-4 ${isEven ? 'flex-row' : 'flex-row-reverse'}`}
+              >
+                {/* Node Card */}
+                <div 
+                  onClick={() => handleOpenNode(node.id, isLocked)}
+                  className={`w-1/2 p-3 rounded border transition-all cursor-pointer ${
+                    isCompleted
+                      ? 'bg-[#021508]/80 border-[#00ff66] shadow-[0_0_12px_rgba(0,255,102,0.2)]'
+                      : isAvailable
+                      ? 'bg-[#020a05] border-[#00ff66] animate-pulse hover:shadow-[0_0_15px_#00ff66]'
+                      : 'bg-[#010402] border-gray-800 opacity-60 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-bold mb-1">
+                    <span className={isCompleted ? 'text-[#00ff66]' : isAvailable ? 'text-[#00ff66]' : 'text-gray-500'}>
+                      {node.code}
+                    </span>
+                    {isCompleted ? (
+                      <span className="text-[#00ff66] flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> СДАНО
+                      </span>
+                    ) : isAvailable ? (
+                      <span className="text-[#00ff66] font-bold">ДОСТУПНО</span>
+                    ) : (
+                      <span className="text-gray-500 flex items-center gap-1">
+                        <Lock className="w-3 h-3" /> ЗАБЛОКИРОВАНО
+                      </span>
+                    )}
+                  </div>
+
+                  <h4 className="text-xs font-bold text-[#caffd8] line-clamp-2 mb-1">
+                    {node.title.replace(/^\[.*?\]\s*/, '')}
+                  </h4>
+
+                  <div className="text-[10px] text-[#00ff66]/50 truncate">
+                    {node.externalLab.platform}: {node.externalLab.roomName}
+                  </div>
+                </div>
+
+                {/* Central Connector Circle */}
+                <div 
+                  onClick={() => handleOpenNode(node.id, isLocked)}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center border-2 cursor-pointer transition-transform hover:scale-110 select-none ${
+                    isCompleted
+                      ? 'bg-[#00ff66] border-white text-black shadow-[0_0_15px_#00ff66]'
+                      : isAvailable
+                      ? 'bg-[#020804] border-[#00ff66] text-[#00ff66] animate-bounce'
+                      : 'bg-black border-gray-800 text-gray-700'
+                  }`}
+                >
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                  ) : isAvailable ? (
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  ) : (
+                    <Lock className="w-4 h-4" />
+                  )}
+                </div>
+
+                {/* Placeholder spacer for alternating zigzag layout */}
+                <div className="w-1/2"></div>
+              </div>
+            );
+          })}
+
+          {/* Sector Boss Challenge Node (Boss Fight) */}
+          <div className="pt-6 text-center">
+            <div 
+              onClick={() => {
+                if (!isSector0Complete) {
+                  sound.playError();
+                  return;
+                }
+                sound.playBeep(1400, 0.08);
+                setActiveNodeId('boss_fight_0');
+                setCurrentView('lesson');
+              }}
+              className={`max-w-md mx-auto p-4 rounded border-2 transition-all cursor-pointer ${
+                isSector0Complete
+                  ? 'border-[#ff3366] bg-[#1a0208] shadow-[0_0_20px_rgba(255,51,102,0.4)] hover:scale-102'
+                  : 'border-gray-800 bg-[#060204] opacity-60 cursor-not-allowed'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#ff3366] mb-1">
+                <Skull className="w-4 h-4" />
+                <span>ИТОГОВАЯ КОНТРОЛЬНАЯ // BOSS CHALLENGE</span>
+                <Skull className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-[#ffd5df] mb-2">
+                {currentSector.bossChallenge.title}
+              </h3>
+              <p className="text-[11px] text-[#ff809b] mb-3">
+                {isSector0Complete 
+                  ? 'Все 6 узлов сданы! Приступайте к криминалистическому анализу скомпрометированного хоста и защите Incident Report.'
+                  : 'Заблокировано. Пройдите все 6 обучающих узлов сектора для открытия финального испытания.'}
+              </p>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-white bg-[#ff3366]/30 py-1.5 px-3 rounded inline-block">
+                {isSector0Complete ? '[НАЧАТЬ БОСС-РЕЙД →]' : '[УЗЛЫ НЕ ЗАВЕРШЕНЫ]'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

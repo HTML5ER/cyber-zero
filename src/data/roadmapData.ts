@@ -1,0 +1,609 @@
+import type { Sector } from '../types';
+
+export const SECTORS_DATA: Sector[] = [
+  {
+    id: 0,
+    code: 'SEC-0',
+    title: 'ЖЕЛЕЗО И ЯДРО СИСТЕМЫ (Foundations & OS)',
+    description: 'Аппаратная архитектура, физические среды, внутреннее устройство Linux, права доступа DAC/SUID, Windows Internals и основы виртуализации.',
+    color: '#00ff66',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 0: Экспертиза взломанного хоста (Host Compromise)',
+      scenario: 'В 03:42 ночи система мониторинга зафиксировала подозрительный всплеск исходящего трафика с производственного хоста Linux. Пользовательская учетная запись "developer" была скомпрометирована через слабый SSH-ключ. Злоумышленник повысил привилегии до root и закрепился в системе.',
+      logs: `[03:41:12] sshd[1420]: Accepted publickey for developer from 198.51.100.23 port 44211 ssh2
+[03:42:05] sudo: developer : TTY=pts/0 ; PWD=/home/developer ; USER=root ; COMMAND=/usr/bin/find . -exec /bin/sh \\;
+[03:42:40] systemd[1]: Created slice User Slice of UID 0.
+[03:43:01] crontab[2104]: (root) REPLACE (root)
+[03:43:10] chmod: changing permissions of '/usr/local/bin/backup_agent' to 4755 (SUID root)`,
+      questions: [
+        {
+          id: 'boss0_q1',
+          question: 'Какой метод злоумышленник использовал для повышения привилегий до root (Privilege Escalation)?',
+          options: [
+            'Эксплойт переполнения буфера в ядре Linux Dirty COW',
+            'Небезопасная конфигурация sudo с правом запуска find с флагом -exec',
+            'Подбор пароля пользователя root через hydra',
+            'Перехват хэша NTLM в Active Directory'
+          ],
+          correctIndex: 1,
+          explanation: 'В логе четко видна запись: COMMAND=/usr/bin/find . -exec /bin/sh \\; — запуск шелла от root через sudo find без запроса пароля (классический вектор GTFOBins).',
+          topicTags: ['linux-perms', 'sudo', 'gtfobins', 'privilege-escalation']
+        },
+        {
+          id: 'boss0_q2',
+          question: 'Какой артефакт персистентности (закрепления) злоумышленник внедрил с правами 4755?',
+          options: [
+            'Установил rootkit в модули ядра Linux (LKM)',
+            'Выставил SUID-бит на бинарник /usr/local/bin/backup_agent',
+            'Удалил файл /etc/shadow',
+            'Отключил брандмауэр iptables'
+          ],
+          correctIndex: 1,
+          explanation: 'Права 4755 соответствуют rwsr-xr-x: выставлен бит SUID (4), что позволяет любому обычному пользователю исполнять этот файл с привилегиями его владельца (root).',
+          topicTags: ['linux-perms', 'suid', 'persistence']
+        }
+      ],
+      requiredReport: true
+    },
+    nodes: [
+      {
+        id: 'node_0_1',
+        sectorId: 0,
+        code: '[0.1]',
+        title: 'Архитектура ПК, шины, память, BIOS/UEFI, аппаратные интерфейсы',
+        description: 'Основы аппаратного уровня: архитектура x86-64, кольца защиты CPU Ring 0-3, RAM vs Cache, шины PCIe, DMA-атаки и разница между Legacy BIOS и UEFI Secure Boot.',
+        authoritativeSource: 'MIT OpenCourseWare (6.004) / Intel 64 and IA-32 Architectures Software Developer Manuals / CompTIA A+ Core 1',
+        theoryContent: `
+### 1. Архитектура процессора и кольца защиты (Protection Rings)
+В современных процессорах x86/x64 аппаратная защита разделена на 4 уровня привилегий (Rings):
+* **Ring 0 (Kernel Mode):** Режим ядра. Процессор имеет неограниченный доступ к памяти и инструкциям ввода-вывода (in/out, cli/sti, манипуляции с CR0/CR3/CR4). Сюда загружается ядро ОС и низкоуровневые драйверы.
+* **Ring 1, 2:** Исторически предназначались для драйверов и сервисов ОС, но в современных Windows и Linux практически не используются.
+* **Ring 3 (User Mode):** Пользовательское пространство. Приложения (браузеры, утилиты) изолированы и обращаются к ресурсам железа исключительно через системные вызовы (**syscalls**), переключающие процессор в Ring 0.
+* **Ring -1 (Hypervisor Mode):** Уровень аппаратной виртуализации (VT-x / AMD-V), управляющий гостевыми ОС.
+* **Ring -2 (System Management Mode - SMM):** Изолированный режим прошивки материнской платы с наивысшими правами, недоступный даже для ядра ОС.
+
+### 2. Память и шины: DMA и аппаратные атаки
+* **DMA (Direct Memory Access):** Механизм, позволяющий аппаратным устройствам (сетевые карты, PCIe, Thunderbolt) напрямую читать и писать в оперативную память минуя CPU для ускорения передачи.
+* **Угроза безопасности:** Если интерфейс Thunderbolt/PCIe не защищен модулем **IOMMU** (Intel VT-d), злоумышленник с физическим устройством (PCIe leech / DMA card) может моментально вычитать ключи шифрования BitLocker и хэши паролей прямо из RAM.
+
+### 3. Загрузка: BIOS vs UEFI и Secure Boot
+* **Legacy BIOS:** Загрузка через MBR (Master Boot Record) на первых 512 байтах диска. Не проверяет подлинность кода загрузчика, уязвим к буткитам (Bootkits).
+* **UEFI & Secure Boot:** Современный стандарт с таблицей GPT. Механизм **Secure Boot** проверяет криптографическую подпись загрузчика (shim/bootmgfw.efi) по открытым ключам PK/KEK/db, хранящимся в энергонезависимой памяти NVRAM, блокируя выполнение несанкционированных буткитов.
+        `,
+        microPractice: {
+          task: 'Используйте команду для вывода информации об аппаратной архитектуре процессора (CPU) в Linux терминале.',
+          hint: 'Введите утилиту для просмотра свойств процессора: lscpu',
+          initialCommand: '',
+          expectedCommandRegex: '^\\s*lscpu(\\s+.*)?$',
+          successOutput: `Architecture:                    x86_64
+CPU op-mode(s):                  32-bit, 64-bit
+Address sizes:                   39 bits physical, 48 bits virtual
+Byte Order:                      Little Endian
+CPU(s):                          8
+Vendor ID:                       GenuineIntel
+Model name:                      Intel(R) Core(TM) i7-NetSec vPro
+Virtualization features:         VT-x (Hardware Virtualization ACTIVE)
+L1d cache:                       128 KiB
+L2 cache:                        1 MiB
+L3 cache:                        12 MiB
+[+] Аппаратные кольца защиты: Ring 0/3 верифицированы.`
+        },
+        externalLab: {
+          platform: 'OverTheWire',
+          roomName: 'Bandit Level 0 -> Level 1 (First Shell & Hardware inspection)',
+          url: 'https://overthewire.org/wargames/bandit/bandit0.html',
+          objective: 'Подключитесь по SSH к полигону OverTheWire Bandit: `ssh bandit0@bandit.labs.overthewire.org -p 2220` (пароль: bandit0). Прочитайте файл readme в домашней директории для получения токена перехода.',
+          isFree: true,
+          validationType: 'artifact_verification',
+          promptHint: 'Введи имя целевого файла (readme), имя пользователя (bandit0) или проверочный токен',
+          acceptedHashes: [
+            '3d61fe36d6fd9ab3a38e73655bc8be8e0e3f7296a232c79853328ec03d742234', // readme
+            'f752cc3ce6ce50071c5f2bd0320b2ba62335ae5e59dd93d34344c03bbf5b148c', // bandit0
+            'ab59d77e379ac139ab392a3b368a1acb1396e77151a2ae09483aa403daf92b36'  // legacy flag
+          ],
+          flagFormatHelp: 'Для подтверждения введите имя прочитанного файла (readme) или токен'
+        },
+        quiz: [
+          {
+            id: 'q_0_1_1',
+            question: 'На каком аппаратном кольце защиты (Protection Ring) процессора исполняются пользовательские программы в современных ОС?',
+            options: ['Ring 0', 'Ring 1', 'Ring 3', 'Ring -1'],
+            correctIndex: 2,
+            explanation: 'Пользовательские приложения выполняются в Ring 3 с жестко ограниченными привилегиями, а для доступа к оборудованию обращаются к ядру (Ring 0) через системные вызовы (syscall).',
+            topicTags: ['hardware-arch', 'rings']
+          },
+          {
+            id: 'q_0_1_2',
+            question: 'Какую технологию защищает IOMMU (Intel VT-d / AMD-Vi) от вредоносных внешних устройств?',
+            options: [
+              'Защищает от несанкционированного прямого доступа к оперативной памяти через DMA (Direct Memory Access)',
+              'Ускоряет обработку графики в браузере',
+              'Шифрует файлы на SSD накопителе',
+              'Блокирует перегрев процессора'
+            ],
+            correctIndex: 0,
+            explanation: 'IOMMU ограничивает область физической памяти, к которой внешние периферийные устройства (Thunderbolt, PCIe) могут обращаться через прямой доступ DMA.',
+            topicTags: ['hardware-arch', 'dma', 'iommu']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA A+',
+          code: '220-1101 (Core 1)',
+          relevance: 'Разделы 1.1 и 1.2: Архитектура процессоров, RAM, BIOS/UEFI конфигурация и материнские платы.'
+        }
+      },
+      {
+        id: 'node_0_2',
+        sectorId: 0,
+        code: '[0.2]',
+        title: 'Сетевые физические среды (Ethernet, WiFi, Bluetooth, NFC, радиочастоты)',
+        description: 'Физический и канальный уровень: медная витая пара, CSMA/CD и CSMA/CA, частоты 2.4/5GHz, 4-Way Handshake в WPA2/WPA3, BLE GATT и современный сетевой стек Linux (nl80211, iw, ip link).',
+        authoritativeSource: 'Cisco Certified Network Associate (CCNA) / IEEE 802.3 & 802.11 Standards / CompTIA Network+',
+        theoryContent: `
+### 1. Проводные среды (Ethernet 802.3)
+* **Категории витой пары (UTP/STP):** Cat5e (до 1 Гбит/с, 100 МГц), Cat6/6a (до 10 Гбит/с, 250-500 МГц).
+* **Коллизии:** На старых хабах (Hubs) работал полудуплекс с алгоритмом **CSMA/CD** (Carrier Sense Multiple Access with Collision Detection). Современные коммутаторы (Switches) используют полнодуплексный режим (Full Duplex) и исключают коллизии в пределах порта.
+
+### 2. Беспроводные сети (Wi-Fi 802.11) и современный Linux-стек
+* **Управление интерфейсами:** Устаревший \`iwconfig\` заменен современной подсистемой ядра **nl80211**:
+  * \`iw dev\` — вывод беспроводных интерфейсов, режимов (managed/monitor), частот и мощностей.
+  * \`ip link show\` — состояние канального уровня сетевых интерфейсов.
+  * \`nmcli dev wifi\` — сканирование и управление сетями через NetworkManager.
+* **Метод доступа:** Wi-Fi использует **CSMA/CA** (Collision Avoidance) с подтверждениями ACK и сигналами RTS/CTS.
+* **WPA2 4-Way Handshake:** Обмен 4 пакетами между клиентом и AP для вычисления сессионного ключа PTK на базе мастер-ключа PMK.
+* **Вектор атаки (WPA2 Deauth & Crack):** Перехват незашифрованного кадра деаутентификации (Deauth Frame 802.11), сбор рукопожатия и оффлайн брутфорс.
+* **WPA3:** Протокол **SAE** (Simultaneous Authentication of Equals / Dragonfly), устойчивый к оффлайн словарным атакам благодаря асимметричной криптографии.
+
+### 3. Bluetooth и NFC
+* **Bluetooth (2.4 GHz FHSS):** Скачкообразная смена частоты 1600 раз/сек. BLE использует профиль GATT.
+* **NFC (13.56 МГц):** Работает на расстоянии до 4-10 см через электромагнитную индукцию. Угрозы: атаки ретрансляции (Relay Attacks).
+        `,
+        microPractice: {
+          task: 'Введите современную команду Linux для просмотра активных беспроводных интерфейсов и параметров радиомодуля (nl80211 стек).',
+          hint: 'Современная утилита: iw dev (или nmcli dev wifi / ip link show)',
+          initialCommand: '',
+          expectedCommandRegex: '^\\s*(iw\\s+dev|ip\\s+link(\\s+show)?|nmcli\\s+dev\\s+wifi)(\\s+.*)?$',
+          successOutput: `phy#0
+	Interface wlan0
+		ifindex 3
+		wdev 0x1
+		addr 00:1a:2b:3c:4d:5e
+		ssid Corp_Secure_WPA3
+		type managed
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+		txpower 22.00 dBm
+[+] Современный беспроводной стек nl80211 (iw dev) успешно инициализирован в режиме Managed.`
+        },
+        externalLab: {
+          platform: 'TryHackMe',
+          roomName: 'Intro to Networking & Wi-Fi Security Basics',
+          url: 'https://tryhackme.com/room/introtonetworking',
+          objective: 'Пройдите базовый модуль по физическим средам передачи данных и структуре кадров 802.11 / Ethernet.',
+          isFree: true,
+          validationType: 'flag_hash',
+          promptHint: 'Введи подтверждающий флаг THM: FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}',
+          acceptedHashes: [
+            'c7f039ba24970ae0fb96f8f266c56bb3e2951ce2e416d8d533644695e6dc79ad' // FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}
+          ],
+          flagFormatHelp: 'Введите тестовый флаг прохождения полигона: FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}'
+        },
+        quiz: [
+          {
+            id: 'q_0_2_1',
+            question: 'Какой тип пакетов отправляет атакующий для принудительного отключения клиента от Wi-Fi точки доступа в WPA2?',
+            options: [
+              'Deauthentication Frame (кадр деаутентификации)',
+              'SYN flood запрос',
+              'ICMP Echo Reply',
+              'ARP Poisoning пакет'
+            ],
+            correctIndex: 0,
+            explanation: 'В стандарте 802.11w кадры управления могут быть защищены, но в стандартном WPA2 кадры деаутентификации не шифруются, что позволяет атакующему подделать MAC-адрес AP и разорвать сессию клиента.',
+            topicTags: ['wifi-security', '802.11', 'deauth']
+          },
+          {
+            id: 'q_0_2_2',
+            question: 'Какое принципиальное отличие протокола SAE в WPA3 от PSK в WPA2 делает его устойчивым к словарным оффлайн-атакам?',
+            options: [
+              'Использование алгоритма Диффи-Хеллмана с нулевым раскрытием (Zero-Knowledge) при каждом согласовании',
+              'Увеличение длины пароля до 128 символов',
+              'Отключение радиочастоты 2.4 ГГц',
+              'Шифрование MAC-адресов в радиоэфире'
+            ],
+            correctIndex: 0,
+            explanation: 'В WPA3 протокол SAE (Simultaneous Authentication of Equals) предотвращает пассивный перехват и оффлайн-перебор пароля по словарю, даже если атакующий перехватил весь процесс авторизации.',
+            topicTags: ['wifi-security', 'wpa3', 'crypto-protocols']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA Network+',
+          code: 'N10-008',
+          relevance: 'Раздел 1.2 и 2.1: Характеристики кабелей, стандарты 802.11, частоты и беспроводные протоколы безопасности.'
+        }
+      },
+      {
+        id: 'node_0_3',
+        sectorId: 0,
+        code: '[0.3]',
+        title: 'Linux Mastery: CLI, ядро, FHS, процессы, потоки, демоны, cron',
+        description: 'Иерархия каталогов FHS (/proc, /sys, /etc, /dev), структура дескрипторов процессов, init-система systemd, состояния процессов и скрытые векторы персистентности в cron.',
+        authoritativeSource: 'Linux Foundation Training / ArchWiki / CompTIA Linux+ (XK0-005)',
+        theoryContent: `
+### 1. Иерархия файловой системы (FHS)
+В Linux «всё есть файл». Ключевые каталоги для исследователя безопасности:
+* \`/proc\` — виртуальная файловая система ядра. Предоставляет доступ к памяти и состоянию процессов в реальном времени. Например, \`/proc/[PID]/cmdline\` содержит аргументы запуска процесса, а \`/proc/[PID]/environ\` — переменные окружения (включая секретные токены и пароли!).
+* \`/sys\` — интерфейс взаимодействия ядра с устройствами и драйверами.
+* \`/etc\` — системные конфигурационные файлы (включая критические \`/etc/passwd\` и \`/etc/shadow\`).
+* \`/dev\` — узлы устройств. Примеры: \`/dev/null\` (черная дыра), \`/dev/urandom\` (генератор псевдослучайных чисел), блочные устройства дисков \`/dev/sda\`.
+
+### 2. Процессы и демоны (systemd)
+* Каждый процесс порождается родительским процессом через системный вызов **fork()** и заменяется кодом новой программы через **execve()**. У каждого процесса есть уникальный идентификатор **PID** и родительский **PPID**.
+* **Состояния процессов:**
+  * \`R\` (Running): исполняется или готов к исполнению.
+  * \`S\` (Interruptible Sleep): ожидает события/ввода.
+  * \`D\` (Uninterruptible Sleep): ожидает дискового I/O.
+  * \`Z\` (Zombie): завершился, но родитель еще не прочитал код возврата через \`wait()\`.
+* **systemd:** современный менеджер служб (init PID 1). Управляет сервисами через юнит-файлы (\`/etc/systemd/system/*.service\`). Злоумышленники часто создают поддельные службы systemd для автозапуска бэкдоров.
+
+### 3. Планировщик задач (cron)
+Файлы конфигурации cron: \`/etc/crontab\`, директории \`/etc/cron.d/\`, \`/etc/cron.daily/\` и пользовательские файлы в \`/var/spool/cron/crontabs/\`.
+Вектор атаки: Если скрипт, вызываемый из cron от имени root, доступен на запись обычному пользователю (слабые права), этот пользователь может дописать туда свой реверс-шелл и получить права root.
+        `,
+        microPractice: {
+          task: 'Найдите все запущенные процессы в системе с подробным выводом (пользователь, PID, CPU, командная строка).',
+          hint: 'Используйте классическую связку флагов ps: ps aux или ps -ef',
+          initialCommand: '',
+          expectedCommandRegex: '^ps\\s+(aux|-ef)(\\s+.*)?$',
+          successOutput: `USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root         1  0.0  0.1 168444 11204 ?        Ss   00:00   0:01 /sbin/init
+root       412  0.0  0.2  72300 18400 ?        Ss   00:00   0:00 /lib/systemd/systemd-journald
+root       602  0.0  0.1  15800  8120 ?        Ss   00:00   0:00 /usr/sbin/cron -f
+sysadmin  1204  0.0  0.0  14200  4100 pts/0    R+   01:14   0:00 ps aux
+[+] Таблица процессов получена. Демон cron активен (PID 602).`
+        },
+        externalLab: {
+          platform: 'OverTheWire',
+          roomName: 'Bandit Level 3 -> Level 4 (Hidden files & Linux CLI navigation)',
+          url: 'https://overthewire.org/wargames/bandit/bandit3.html',
+          objective: 'Найдите скрытый файл в директории inhere на сервере OverTheWire Bandit для получения следующего пароля.',
+          isFree: true,
+          validationType: 'artifact_verification',
+          promptHint: 'Введи точное имя скрытого файла (...Hiding-From-You или .hidden) или токен',
+          acceptedHashes: [
+            '95a249f02bd686e38790a3cb60ec1b01a15dca0498c87c0429953255ddbea7cf', // ...Hiding-From-You
+            '5499b9c0d8f516f14746c2149740dc73a92bc10a5ff9c7ff19ed121723a5cbf0', // .hidden
+            'bb3f21266b2e07dd62cfc2c9614616dd663e47039e7fcfb1f522ad80472e1bce'  // legacy flag
+          ],
+          flagFormatHelp: 'Для подтверждения введите имя скрытого файла (...Hiding-From-You) или токен'
+        },
+        quiz: [
+          {
+            id: 'q_0_3_1',
+            question: 'В каком виртуальном каталоге Linux хранятся переменные окружения и дескрипторы работающего процесса с PID 1337?',
+            options: [
+              '/proc/1337/',
+              '/sys/kernel/processes/1337/',
+              '/var/log/processes/1337/',
+              '/etc/systemd/1337/'
+            ],
+            correctIndex: 0,
+            explanation: 'В файловой системе /proc каждый активный процесс представлен каталогом со своим PID, где лежат cmdline, environ, fd, status и другие данные ядра.',
+            topicTags: ['linux-fhs', 'proc']
+          },
+          {
+            id: 'q_0_3_2',
+            question: 'Что означает символ звездочки в первом поле записи crontab (* 2 * * * /bin/backup.sh)?',
+            options: [
+              'Команда запускается каждую минуту в течение 2-го часа ночи (02:00, 02:01 ... 02:59)',
+              'Команда запускается только 2 раза в день',
+              'Команда отключена',
+              'Команда запускается 2-го числа каждого месяца'
+            ],
+            correctIndex: 0,
+            explanation: 'Первое поле — минуты. Звездочка означает «каждую минуту». Второе поле — час (2). Следовательно, скрипт будет срабатывать каждую минуту с 02:00 до 02:59.',
+            topicTags: ['cron', 'persistence']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA Linux+',
+          code: 'XK0-005',
+          relevance: 'Разделы 1.1 и 2.2: Управление процессами, системными сервисами systemd и планировщиком cron.'
+        }
+      },
+      {
+        id: 'node_0_4',
+        sectorId: 0,
+        code: '[0.4]',
+        title: 'Права доступа в Linux: DAC, rwx, SUID/SGID, Sticky Bit, основы ACL',
+        description: 'Модель избирательного управления доступом (DAC), битовое и восьмеричное представление прав (chmod), специальные атрибуты SUID (4000), SGID (2000), Sticky bit (1000) и расширенные списки контроля доступа POSIX ACL.',
+        authoritativeSource: 'Linux Man Pages (chmod, setfacl, credentials) / GTFOBins Documentation / OWASP Top 10 Infrastructure Hardening',
+        theoryContent: `
+### 1. Классическая модель прав доступа (DAC)
+Каждый объект файловой системы принадлежит **Пользователю (User/Owner)** и **Группе (Group)**. Права задаются для трех категорий:
+* **u (User):** владелец файла.
+* **g (Group):** члены группы владельца.
+* **o (Others):** все остальные пользователи системы.
+
+Каждая категория имеет 3 базовых бита прав:
+* **r (Read, 4):** чтение содержимого файла / просмотр списка файлов в каталоге.
+* **w (Write, 2):** изменение содержимого файла / создание и удаление файлов внутри каталога.
+* **x (Execute, 1):** запуск исполняемого файла / переход внутрь каталога (\`cd\`).
+
+### 2. Специальные биты: SUID, SGID, Sticky Bit
+* **SUID (Set User ID, бит 4):** Если установлен на исполняемый файл (\`-rwsr-xr-x\`), программа всегда запускается с привилегиями **владельца файла**, а не пользователя, запустившего её.
+  * *Пример легитимного использования:* \`/usr/bin/passwd\` принадлежит root и имеет SUID, чтобы обычный пользователь мог изменить свой пароль в защищенном файле \`/etc/shadow\`.
+  * *Угроза (GTFOBins):* Если системная утилита (\`find\`, \`nmap\`, \`vim\`, \`cp\`, \`bash\`) случайно получит SUID-бит владельца root, любой непривилегированный пользователь может легко спавнить root-шелл!
+* **SGID (Set Group ID, бит 2):** Для файлов программа исполняется с правами группы владельца (\`-rwxr-sr-x\`).
+* **Sticky Bit (бит 1):** Устанавливается на общие каталоги (например, \`/tmp\` -> \`drwxrwxrwt\`). Позволяет удалять файлы **только их владельцу** или root.
+        `,
+        microPractice: {
+          task: 'Сформируйте команду поиска в корневой файловой системе всех файлов со специальным битом SUID владельца root с перенаправлением ошибок в /dev/null.',
+          hint: 'Команда: find / -perm -4000 -type f 2>/dev/null',
+          initialCommand: '',
+          expectedCommandRegex: '^\\s*find\\s+/\\s+(-perm\\s+(-4000|-u=s|/4000)\\s+-type\\s+f|-type\\s+f\\s+-perm\\s+(-4000|-u=s|/4000))(\\s+2>/dev/null)?\\s*$',
+          successOutput: `/usr/bin/passwd
+/usr/bin/sudo
+/usr/bin/chsh
+/usr/bin/newgrp
+/opt/custom_tools/vuln_scanner  <-- [ВНИМАНИЕ: Нестандартный бинарник с SUID root!]
+/bin/mount
+[+] Сканирование SUID завершено. Обнаружена аномалия в /opt/custom_tools/vuln_scanner.`
+        },
+        externalLab: {
+          platform: 'OverTheWire',
+          roomName: 'Bandit Level 19 -> Level 20 (SUID Privilege Escalation Binary)',
+          url: 'https://overthewire.org/wargames/bandit/bandit20.html',
+          objective: 'Исследуйте SUID-бинарник bandit20-do на полигоне OverTheWire, чтобы прочитать пароль от следующего уровня из защищенного файла.',
+          isFree: true,
+          validationType: 'artifact_verification',
+          promptHint: 'Введи имя SUID-бинарника (bandit20-do) или токен',
+          acceptedHashes: [
+            'f8dd1cdd59dc410c2e860d4e6bb48afe13a67f51640e2c4940bd18e46d6aa3e0', // bandit20-do
+            '97edce22a8cb2c948dfe2d64c1d4e7b14829073947922a9c53cc14b6b1919c30', // /home/bandit19/bandit20-do
+            'e5f3c2df1c19a447a5f405c160e7eaeaf6bdb3df7abb7e72c9e5bd106600abaf'  // legacy flag
+          ],
+          flagFormatHelp: 'Введите имя бинарника (bandit20-do) или токен'
+        },
+        quiz: [
+          {
+            id: 'q_0_4_1',
+            question: 'Какое поведение вызывает установленный SUID-бит (SetUID) на бинарном файле, владельцем которого является root?',
+            options: [
+              'Программа исполняется с правами root независимо от того, какой пользователь ее запустил',
+              'Файл шифруется симметричным ключом AES',
+              'Файл доступен только для чтения и не может быть удален',
+              'Программа может запускаться только один раз в сутки'
+            ],
+            correctIndex: 0,
+            explanation: 'SUID (бит 4000) принудительно назначает процессу эффективный UID (EUID) владельца файла (в данном случае root) на время исполнения программы.',
+            topicTags: ['linux-perms', 'suid']
+          },
+          {
+            id: 'q_0_4_2',
+            question: 'Какое цифровое значение прав соответствует маске rwxr-xr-t (включая Sticky Bit)?',
+            options: ['1755', '4755', '2755', '0777'],
+            correctIndex: 0,
+            explanation: 'Sticky Bit обозначается единицей в старшем разряде (1000). В комбинации со стандартными правами rwxr-xr-x (755) получаем восьмеричное значение 1755.',
+            topicTags: ['linux-perms', 'chmod']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA Security+',
+          code: 'SY0-701',
+          relevance: 'Раздел 4.3: Настройка прав доступа к файловым ресурсам, реализация принципа наименьших привилегий (Least Privilege) и устранение уязвимостей прав.'
+        }
+      },
+      {
+        id: 'node_0_5',
+        sectorId: 0,
+        code: '[0.5]',
+        title: 'Windows Internals: Registry, Services, PowerShell, SAM, Active Directory основы',
+        description: 'Архитектура ядра NT, кусты реестра (HKLM/HKCU), диспетчер служб SCM, локальная база учетных записей SAM, процесс LSASS, политики PowerShell и основы домена Active Directory.',
+        authoritativeSource: 'Windows Internals (Mark Russinovich) / Microsoft Learn Security Architecture / TryHackMe Windows Fundamentals',
+        theoryContent: `
+### 1. Архитектура ядра Windows NT и реестр
+* Ядро Windows (\`ntoskrnl.exe\`) работает в Ring 0. Взаимодействие с оборудованием происходит через уровень аппаратных абстракций **HAL**.
+* **Реестр Windows (Registry):** Иерархическая база данных настроек ОС и ПО:
+  * \`HKLM\` (HKEY_LOCAL_MACHINE): глобальные настройки системы и оборудования.
+  * \`HKCU\` (HKEY_CURRENT_USER): настройки текущего залогиненного пользователя.
+* **Закрепление автозапуска (Persistence):** Вредоносное ПО часто прописывается в ключи автозагрузки Run:
+  \`HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\` или \`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\`.
+
+### 2. Аутентификация: SAM и LSASS
+* **SAM (Security Accounts Manager):** Локальная база учетных записей. Хранит имена локальных пользователей и хэши их паролей (NTLM).
+* **LSASS (lsass.exe):** Процесс в пространстве пользователя, отвечающий за проверку паролей и выдачу токенов доступа. Исторически утилита **Mimikatz** позволяла извлекать хэши NTLM прямо из памяти LSASS.
+
+### 3. PowerShell и ExecutionPolicy
+PowerShell основан на .NET Framework. ExecutionPolicy — это не граница безопасности (Security Boundary), а защита от случайного запуска скрипта (\`powershell -ExecutionPolicy Bypass\`).
+        `,
+        microPractice: {
+          task: 'Введите командлет PowerShell для чтения ключа автозагрузки реестра Run для ветки HKLM.',
+          hint: 'Командлет: Get-ItemProperty -Path "HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"',
+          initialCommand: '',
+          expectedCommandRegex: '^Get-ItemProperty\\s+(-Path\\s+)?["\']?HKLM:\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run["\']?(\\s+.*)?$',
+          successOutput: `SecurityHealth       : C:\\Windows\\system32\\SecurityHealthSystray.exe
+RealtekAudioService  : "C:\\Program Files\\Realtek\\Audio\\RtkAud.exe"
+UpdateChecker_Agent  : C:\\Users\\Public\\malicious_updater.exe  <-- [ВНИМАНИЕ: Подозрительный запуск из Public!]
+PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Run
+[+] Ключи автозапуска реестра успешно прочитаны.`
+        },
+        externalLab: {
+          platform: 'TryHackMe',
+          roomName: 'Windows Fundamentals 1 & 2 (Registry & Services)',
+          url: 'https://tryhackme.com/room/windowsfundamentals1xbx',
+          objective: 'Изучите структуру реестра, диспетчер служб services.msc и аудит системных событий Windows Event Viewer.',
+          isFree: true,
+          validationType: 'flag_hash',
+          promptHint: 'Введи подтверждающий токен полигона: FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}',
+          acceptedHashes: [
+            '8b0a98399667978640a5188de9b8e192a0c84d3728d892a01d904219235d46a4' // FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}
+          ],
+          flagFormatHelp: 'Для зачета введите проверочный флаг: FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}'
+        },
+        quiz: [
+          {
+            id: 'q_0_5_1',
+            question: 'Какой критический системный процесс Windows хранит в оперативной памяти токены доступа, тикеты Kerberos и хэши NTLM активных сессий?',
+            options: ['lsass.exe', 'explorer.exe', 'svchost.exe', 'csrss.exe'],
+            correctIndex: 0,
+            explanation: 'LSASS (Local Security Authority Subsystem Service) отвечает за политику безопасности и хранит учетные данные в памяти для обслуживания сессий пользователей.',
+            topicTags: ['windows-ad', 'lsass']
+          },
+          {
+            id: 'q_0_5_2',
+            question: 'Является ли политика PowerShell ExecutionPolicy полноценной границей безопасности (Security Boundary)?',
+            options: [
+              'Нет, она предназначена лишь для предотвращения непреднамеренного запуска скриптов и обходится параметром -ExecutionPolicy Bypass',
+              'Да, она блокирует выполнение любого неподписанного кода на уровне ядра',
+              'Да, только администратор с физическим доступом может изменить эту политику',
+              'Нет, она работает только в Windows 7'
+            ],
+            correctIndex: 0,
+            explanation: 'Microsoft официально заявляет, что ExecutionPolicy не является границей безопасности (не sandbox), а служит защитой от случайных действий пользователя.',
+            topicTags: ['windows-ad', 'powershell']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA Security+',
+          code: 'SY0-701',
+          relevance: 'Раздел 2.2 и 3.2: Аутентификация в Windows, базовые компоненты Active Directory, права сервисов и анализ векторов закрепления.'
+        }
+      },
+      {
+        id: 'node_0_6',
+        sectorId: 0,
+        code: '[0.6]',
+        title: 'Виртуализация: Hypervisors (Type 1/2), Proxmox, ESXi, VirtualBox, изоляция',
+        description: 'Различия между гипервизорами 1-го типа (Bare-metal: Proxmox, ESXi) и 2-го типа (Hosted: VirtualBox), аппаратные расширения VT-x/AMD-V, контейнеризация cgroups/namespaces и векторы VM Escape.',
+        authoritativeSource: 'NIST SP 800-125 (Guide to Security for Full Virtualization Technologies) / Proxmox VE Documentation / VMware Hardening Guides',
+        theoryContent: `
+### 1. Типы гипервизоров (Type 1 vs Type 2)
+* **Гипервизор 1-го типа (Type 1 / Bare-Metal):**
+  * Устанавливается непосредственно на физическое «голое железо» без прослойки ОС хоста.
+  * *Примеры:* VMware ESXi, Proxmox VE (KVM), Microsoft Hyper-V Server.
+* **Гипервизор 2-го типа (Type 2 / Hosted):**
+  * Работает как приложение поверх обычной ОС хоста (Windows, macOS, Linux).
+  * *Примеры:* Oracle VirtualBox, VMware Workstation.
+
+### 2. Виртуализация vs Контейнеризация (Docker / LXC)
+* **Виртуальная машина (VM):** Эмулирует полное виртуальное оборудование и запускает независимое ядро гостевой ОС.
+* **Контейнеры:** Используют единое общее ядро хоста Linux через **Namespaces** (изоляция PID, mount, network) и **cgroups** (лимиты CPU/памяти).
+        `,
+        microPractice: {
+          task: 'Проверьте поддержку аппаратных инструкций виртуализации (Intel vmx или AMD svm) в файле информации процессора /proc/cpuinfo.',
+          hint: 'Команда: grep -E "(vmx|svm)" /proc/cpuinfo',
+          initialCommand: '',
+          expectedCommandRegex: '^\\s*(grep\\s+-E|egrep)\\s+["\']?\\(?vmx\\|svm\\)?["\']?\\s+/proc/cpuinfo\\s*$',
+          successOutput: `flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch invpcid_single pti ibrs ibpb stibp fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt xsaveopt xsavec xgetbv1 xsaves arat
+[+] Найдена аппаратная инструкция vmx (Intel Hardware Virtualization). Хост поддерживает запуск Hypervisor Type 1/2.`
+        },
+        externalLab: {
+          platform: 'TryHackMe',
+          roomName: 'Intro to Virtualization, Hypervisors & Containers',
+          url: 'https://tryhackme.com/room/virtualizationintro',
+          objective: 'Изучите архитектуру гипервизоров, настройку виртуальных сетей (NAT vs Bridged) и концепцию изоляции гостевых систем.',
+          isFree: true,
+          validationType: 'flag_hash',
+          promptHint: 'Введи проверочный токен полигона: FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}',
+          acceptedHashes: [
+            '6071be99c47d4dbd45ab05b51aeb1622f014d4091e66707572ef0956f41527a6' // FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}
+          ],
+          flagFormatHelp: 'Для зачета укажите флаг: FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}'
+        },
+        quiz: [
+          {
+            id: 'q_0_6_1',
+            question: 'Какой из перечисленных гипервизоров относится к 1-му типу (Bare-Metal), устанавливаемому напрямую на физическое оборудование?',
+            options: [
+              'VMware ESXi / Proxmox VE (KVM)',
+              'Oracle VirtualBox',
+              'VMware Workstation Pro',
+              'Parallels Desktop для Mac'
+            ],
+            correctIndex: 0,
+            explanation: 'VMware ESXi и Proxmox VE являются автономными гипервизорами 1-го типа, работающими непосредственно на аппаратном обеспечении сервера без сторонней ОС.',
+            topicTags: ['virtualization', 'hypervisors']
+          },
+          {
+            id: 'q_0_6_2',
+            question: 'Какое фундаментальное архитектурное отличие разделяет контейнеры Linux (Docker) и классические виртуальные машины?',
+            options: [
+              'Контейнеры делят одно общее ядро хостовой ОС через cgroups/namespaces, а каждая VM запускает собственное независимое ядро',
+              'Контейнеры не могут иметь IP-адрес',
+              'Виртуальные машины не могут запускать Linux',
+              'Контейнеры требуют обязательного наличия гипервизора Type 1'
+            ],
+            correctIndex: 0,
+            explanation: 'Контейнеры изолируют процессы на уровне пространств имен ядра хоста, тогда как виртуальные машины эмулируют полный стек оборудования и содержат собственное ядро.',
+            topicTags: ['virtualization', 'containers']
+          }
+        ],
+        certificationRef: {
+          name: 'CompTIA Security+',
+          code: 'SY0-701',
+          relevance: 'Раздел 2.3: Безопасность виртуализации, предотвращение VM Escape, изоляция сред и сегментация сетей виртуальных машин.'
+        }
+      }
+    ]
+  },
+  {
+    id: 1,
+    code: 'SEC-1',
+    title: 'СЕТЕВЫЕ ТЕХНОЛОГИИ И АНАЛИЗ (Networking & Protocols)',
+    description: 'Модель OSI/TCP-IP, адресация и маски подсетей CIDR, порты и протоколы, анализ трафика в Wireshark, DNS, DHCP, SSL/TLS рукопожатия и сетевые атаки (MITM, ARP spoofing).',
+    color: '#00e5ff',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 1: Анализ перехваченного PCAP дампа сетевой атаки',
+      scenario: 'Служба сетевого мониторинга выгрузила дамп трафика pcap. Злоумышленник провел ARP Spoofing и осуществил перехват учетных записей.',
+      logs: '192.168.1.100 is-at 00:0c:29:ab:cd:ef (ARP Poisoning detected)\nHTTP POST /login.php User=admin&Pass=SuperSecret123',
+      questions: [],
+      requiredReport: true
+    },
+    nodes: []
+  },
+  {
+    id: 2,
+    code: 'SEC-2',
+    title: 'ИНСТРУМЕНТЫ ВЗЛОМА И МЕТОДОЛОГИИ (Hacking Tools & IR)',
+    description: 'Арсенал Kali Linux: Nmap, Wireshark, Metasploit, John/Hashcat, методологии Cyber Kill Chain, MITRE ATT&CK, основы форензики и реагирования на инциденты.',
+    color: '#ffb000',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 2: Восстановление хронологии вторжения по MITRE ATT&CK',
+      scenario: 'Разбор следов проникновения через фишинг, дамп памяти LSASS и горизонтальное перемещение (Pass-the-Hash).',
+      logs: '',
+      questions: [],
+      requiredReport: true
+    },
+    nodes: []
+  },
+  {
+    id: 3,
+    code: 'SEC-3',
+    title: 'КРИПТОГРАФИЯ И СТАНДАРТЫ (Crypto & Governance)',
+    description: 'Симметричное и асимметричное шифрование (AES, RSA), хэширование и соль, PKI и сертификаты X.509, фреймворки NIST CSF, ISO 27001, CIS Benchmarks.',
+    color: '#aa3bff',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 3: Аудит соответствия инфраструктуры стандарту CIS Benchmark',
+      scenario: 'Проведение комплаенс-проверки конфигурации криптографических протоколов и политик безопасности.',
+      logs: '',
+      questions: [],
+      requiredReport: true
+    },
+    nodes: []
+  },
+  {
+    id: 4,
+    code: 'SEC-4',
+    title: 'ЭШЕЛОНИРОВАННАЯ ЗАЩИТА И ОБЛАКА (Hardening & Cloud)',
+    description: 'Концепция Zero Trust, сегментация сетей, WAF, EDR/SIEM/SOAR, безопасность сред AWS/GCP/Azure, IAM политики и защита облачных хранилищ S3.',
+    color: '#ff3366',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 4: Отражение комплексной APT-атаки на гибридную инфраструктуру',
+      scenario: 'Расследование утечки секретных ключей доступа к облаку и изоляция скомпрометированного кластера.',
+      logs: '',
+      questions: [],
+      requiredReport: true
+    },
+    nodes: []
+  }
+];

@@ -1,0 +1,227 @@
+/**
+ * CYBER//ZERO P2P Scenario Sharing Subsystem
+ * Uses lz-string compression for offline peer-to-peer case exchange,
+ * cipher tokens (CZ-CASE::...), web URLs, and Telegram Mini App deep links.
+ */
+
+import {
+  compressToEncodedURIComponent,
+  decompressFromEncodedURIComponent,
+  compressToBase64,
+  decompressFromBase64
+} from 'lz-string';
+import type { PracticeCase } from '../types';
+import { hashWithSalt } from './cryptoValidator';
+
+export interface ExportableCaseDraft {
+  title: string;
+  author: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard' | 'ZeroDay';
+  scenario: string;
+  targetSystem: string;
+  rawLogs: string;
+  taskQuestion: string;
+  taskAnswerPlain: string;
+  taskHint: string;
+}
+
+export interface ExportedCasePayload {
+  v: number;
+  title: string;
+  author: string;
+  diff: 'Easy' | 'Medium' | 'Hard' | 'ZeroDay';
+  scen: string;
+  sys: string;
+  logs: { name: string; text: string }[];
+  tasks: { id: string; q: string; hash: string; hint: string }[];
+}
+
+export interface CaseSharePackage {
+  cipherToken: string;
+  webUrl: string;
+  telegramUrl?: string;
+  isTelegramSupported: boolean;
+  telegramLength: number;
+}
+
+const TELEGRAM_STARTAPP_MAX_LENGTH = 512;
+const TOKEN_PREFIX = 'CZ-CASE::';
+
+/**
+ * Converts standard Base64 string to URL-safe Base64url (A-Za-z0-9_-)
+ */
+function toBase64Url(base64Str: string): string {
+  return base64Str.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Converts Base64url string back to standard Base64
+ */
+function fromBase64Url(base64UrlStr: string): string {
+  let base64 = base64UrlStr.replace(/-/g, '+').replace(/_/g, '/');
+  while (base64.length % 4 !== 0) {
+    base64 += '=';
+  }
+  return base64;
+}
+
+/**
+ * Exports a user-authored case draft into sharing formats.
+ */
+export function exportCase(
+  draft: ExportableCaseDraft,
+  origin: string = '',
+  options: { tgPrefix?: 'case_' | 'c_' } = {}
+): CaseSharePackage {
+  const answerHash = hashWithSalt(draft.taskAnswerPlain);
+
+  const payload: ExportedCasePayload = {
+    v: 1,
+    title: draft.title.trim(),
+    author: draft.author.trim() || 'Anonymous Operator',
+    diff: draft.difficulty,
+    scen: draft.scenario.trim(),
+    sys: draft.targetSystem.trim() || 'Linux Target',
+    logs: [
+      {
+        name: 'incident_evidence.log',
+        text: draft.rawLogs.trim()
+      }
+    ],
+    tasks: [
+      {
+        id: 'user_t_1',
+        q: draft.taskQuestion.trim(),
+        hash: answerHash,
+        hint: draft.taskHint.trim() || 'Изучите журнал расследования.'
+      }
+    ]
+  };
+
+  const jsonStr = JSON.stringify(payload);
+
+  // 1. Full URI-encoded compression for Cipher Token and Web Fallback
+  const compressedUri = compressToEncodedURIComponent(jsonStr);
+  const cipherToken = `${TOKEN_PREFIX}${compressedUri}`;
+  const webUrl = origin ? `${origin}/?case=${compressedUri}` : `/?case=${compressedUri}`;
+
+  // 2. Base64url compression strictly for Telegram Mini App ?startapp=
+  const base64Str = compressToBase64(jsonStr);
+  const base64UrlStr = toBase64Url(base64Str);
+  const prefix = options.tgPrefix || 'c_';
+  const startAppParam = `${prefix}${base64UrlStr}`;
+  const isTelegramSupported = startAppParam.length <= TELEGRAM_STARTAPP_MAX_LENGTH;
+
+  const telegramUrl = isTelegramSupported
+    ? `https://t.me/cyber_zero_bot/app?startapp=${startAppParam}`
+    : undefined;
+
+  return {
+    cipherToken,
+    webUrl,
+    telegramUrl,
+    isTelegramSupported,
+    telegramLength: startAppParam.length
+  };
+}
+
+/**
+ * Imports a case from cipher token, web query param, or Telegram startapp param.
+ */
+export function importCase(rawInput: string): PracticeCase | null {
+  if (!rawInput || typeof rawInput !== 'string') return null;
+
+  let cleaned = rawInput.trim();
+
+  // Extract payload from full URLs or query strings if present
+  if (cleaned.includes('?case=')) {
+    cleaned = cleaned.split('?case=')[1];
+  } else if (cleaned.includes('&case=')) {
+    cleaned = cleaned.split('&case=')[1];
+  } else if (cleaned.includes('?startapp=')) {
+    cleaned = cleaned.split('?startapp=')[1];
+  } else if (cleaned.includes('&startapp=')) {
+    cleaned = cleaned.split('&startapp=')[1];
+  } else if (cleaned.includes('start_param=')) {
+    cleaned = cleaned.split('start_param=')[1];
+  } else if (cleaned.startsWith('case=')) {
+    cleaned = cleaned.slice(5);
+  } else if (cleaned.startsWith('startapp=')) {
+    cleaned = cleaned.slice(9);
+  }
+
+  // Strip trailing query parameters if any (e.g. &tgWebAppVersion=...)
+  if (cleaned.includes('&')) {
+    cleaned = cleaned.split('&')[0];
+  }
+
+  // Strip token prefix if present
+  if (cleaned.startsWith(TOKEN_PREFIX)) {
+    cleaned = cleaned.slice(TOKEN_PREFIX.length);
+  }
+
+  let jsonStr: string | null = null;
+
+  // Case A: Telegram Mini App parameter (starts with case_ or c_ and uses Base64url)
+  if (cleaned.startsWith('case_') || cleaned.startsWith('c_')) {
+    try {
+      const base64Url = cleaned.startsWith('case_') ? cleaned.slice(5) : cleaned.slice(2);
+      const base64 = fromBase64Url(base64Url);
+      jsonStr = decompressFromBase64(base64);
+    } catch {
+      // Fallback
+    }
+  }
+
+  // Case B: Standard compressed URI component
+  if (!jsonStr) {
+    try {
+      jsonStr = decompressFromEncodedURIComponent(cleaned);
+    } catch {
+      // Fallback
+    }
+  }
+
+  // Case C: Standard Base64
+  if (!jsonStr) {
+    try {
+      jsonStr = decompressFromBase64(cleaned);
+    } catch {
+      // Fail
+    }
+  }
+
+  if (!jsonStr) return null;
+
+  try {
+    const payload = JSON.parse(jsonStr) as ExportedCasePayload;
+    if (!payload.title || !payload.tasks || payload.tasks.length === 0) {
+      return null;
+    }
+
+    const practiceCase: PracticeCase = {
+      id: `comm_${Math.random().toString(36).substring(2, 9)}`,
+      title: `[COMMUNITY] ${payload.title}`,
+      sectorId: 0,
+      difficulty: payload.diff || 'Medium',
+      scenario: payload.scen || 'Пользовательский сценарий расследования.',
+      targetSystem: payload.sys || 'Isolated Target Node',
+      isCommunity: true,
+      author: payload.author || 'Anonymous',
+      artifactsLogs: (payload.logs || []).map((l) => ({
+        filename: l.name,
+        content: l.text
+      })),
+      tasks: payload.tasks.map((t) => ({
+        id: t.id,
+        description: t.q,
+        expectedHash: t.hash,
+        hint: t.hint
+      }))
+    };
+
+    return practiceCase;
+  } catch {
+    return null;
+  }
+}
