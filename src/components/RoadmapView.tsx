@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
+import { MODULE_01_DATA } from '../data/module01Data';
 import { sound } from '../utils/soundEffects';
-import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
 
 export const RoadmapView: React.FC = () => {
   const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
@@ -13,6 +14,13 @@ export const RoadmapView: React.FC = () => {
   const handleSelectSector = (id: number) => {
     sound.playBeep(920, 0.04);
     setActiveSectorId(id);
+  };
+
+  const handleOpenModularLesson = (lessonId: string) => {
+    sound.playBeep(1150, 0.05);
+    setActiveSectorId(0);
+    setActiveNodeId(lessonId);
+    setCurrentView('lesson');
   };
 
   const scrollTabs = (direction: 'left' | 'right') => {
@@ -40,6 +48,7 @@ export const RoadmapView: React.FC = () => {
   };
 
   const isSector0Complete = SECTORS_DATA[0].nodes.every((n) => user.completedNodes.includes(n.id));
+
 
   return (
     <div className="space-y-6 pb-16">
@@ -112,6 +121,90 @@ export const RoadmapView: React.FC = () => {
           {currentSector.description}
         </p>
       </div>
+
+      {/* Featured Modular Course: Module 1 (Fundamental IT Skills) */}
+      {activeSectorId === 0 && (
+        <div className="border border-[#00ff66]/50 bg-[#020d05] p-4 rounded-lg shadow-[0_0_15px_rgba(0,255,102,0.15)] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="p-1 rounded bg-[#00ff66]/20 text-[#00ff66]">
+                <BookOpen className="w-4 h-4" />
+              </span>
+              <div>
+                <span className="text-[10px] font-mono font-bold text-[#00ff66] uppercase tracking-wider block">
+                  ФЛАГМАНСКИЙ МОДУЛЬ 1 // ROADMAP.SH
+                </span>
+                <h3 className="text-sm sm:text-base font-bold text-[#caffd8]">
+                  {MODULE_01_DATA.title}
+                </h3>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenModularLesson(MODULE_01_DATA.lessons[0].lessonId)}
+              className="flex items-center gap-1.5 bg-[#00ff66] text-black font-bold px-3 py-1.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)] self-start sm:self-auto"
+            >
+              <Play className="w-3.5 h-3.5 fill-black" />
+              ОТКРЫТЬ МОДУЛЬ 1
+            </button>
+          </div>
+
+          <p className="text-xs text-gray-300 font-sans leading-relaxed">
+            {MODULE_01_DATA.subtitle}
+          </p>
+
+          {/* Lessons List Chips */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {MODULE_01_DATA.lessons.map((lesson) => {
+              const isLessonDone = user.completedNodes.includes(lesson.lessonId);
+              return (
+                <button
+                  key={lesson.lessonId}
+                  type="button"
+                  onClick={() => handleOpenModularLesson(lesson.lessonId)}
+                  className={`p-2 rounded border text-left flex items-center justify-between text-xs font-mono transition-all cursor-pointer ${
+                    isLessonDone
+                      ? 'bg-[#00170a] border-[#00ff66]/40 text-[#00ff66]'
+                      : 'bg-black/60 border-white/10 text-gray-300 hover:border-[#00ff66]/40 hover:bg-[#00ff66]/5'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 pr-1">
+                    {isLessonDone ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00ff66] flex-shrink-0" />
+                    ) : (
+                      <span className="w-2 h-2 rounded-full bg-[#00ff66]/40 flex-shrink-0" />
+                    )}
+                    <span className="truncate">{lesson.title}</span>
+                  </div>
+                  <span className="text-[10px] text-gray-500 font-sans flex-shrink-0">
+                    {lesson.screens.length} экр.
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* Exam Chip */}
+            <button
+              type="button"
+              onClick={() => handleOpenModularLesson('module_quiz')}
+              className={`p-2 rounded border text-left flex items-center justify-between text-xs font-mono transition-all cursor-pointer ${
+                user.completedNodes.includes(MODULE_01_DATA.moduleId)
+                  ? 'bg-[#001720] border-[#00e5ff]/40 text-[#00e5ff]'
+                  : 'bg-black/60 border-[#00e5ff]/20 text-[#00e5ff]/80 hover:bg-[#00e5ff]/10'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Award className="w-3.5 h-3.5 text-[#00e5ff]" />
+                <span className="font-bold">Финальный экзамен модуля</span>
+              </div>
+              <span className="text-[10px] bg-[#00e5ff]/10 px-1.5 py-0.5 rounded border border-[#00e5ff]/30 text-[#00e5ff]">
+                12 вопр.
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Topology Skill Tree */}
       <div className="relative py-4 max-w-xl mx-auto">

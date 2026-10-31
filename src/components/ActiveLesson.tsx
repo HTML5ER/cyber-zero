@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
+import { MODULE_01_DATA } from '../data/module01Data';
+import { ModularLessonPlayer } from './curriculum/ModularLessonPlayer';
 import { ConstructZero } from './ConstructZero';
 import { sound } from '../utils/soundEffects';
 import { verifyHash } from '../utils/cryptoValidator';
@@ -30,9 +32,27 @@ export const ActiveLesson: React.FC = () => {
     setCurrentView 
   } = useGame();
 
+  // If activeNodeId is part of the new Modular Curriculum (Module 1), route to ModularLessonPlayer!
+  const isModule1Lesson =
+    !activeNodeId ||
+    activeNodeId === 'mod_01_need_for_cybersecurity' ||
+    activeNodeId.startsWith('les_1_') ||
+    activeNodeId === 'module_quiz';
+
+  if (isModule1Lesson) {
+    return (
+      <ModularLessonPlayer
+        moduleData={MODULE_01_DATA}
+        initialLessonId={activeNodeId || 'les_1_1'}
+        onBackToRoadmap={() => setCurrentView('roadmap')}
+      />
+    );
+  }
+
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
   const isBossFight = activeNodeId === 'boss_fight_0';
   const currentNode = currentSector.nodes.find((n) => n.id === activeNodeId) || currentSector.nodes[0];
+
 
   // Stage in lesson: 0 = Theory, 1 = Hands-on CLI, 2 = Mandatory CTF Lab, 3 = Quiz, 4 = Boss Report / Victory
   const [stage, setStage] = useState<number>(0);

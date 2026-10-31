@@ -4,8 +4,8 @@ export const SECTORS_DATA: Sector[] = [
   {
     id: 0,
     code: 'SEC-0',
-    title: 'ЖЕЛЕЗО И ЯДРО СИСТЕМЫ (Foundations & OS)',
-    description: 'Аппаратная архитектура, физические среды, внутреннее устройство Linux, права доступа DAC/SUID, Windows Internals и основы виртуализации.',
+    title: 'FUNDAMENTAL IT SKILLS (Основы IT и ИБ)',
+    description: 'Поверхность атаки, классификация угроз, триада CIA, анатомия кибероружия, аппаратные платформы, сетевой стек и операционные системы.',
     color: '#00ff66',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 0: Экспертиза взломанного хоста (Host Compromise)',

@@ -174,3 +174,96 @@ export interface BlitzTriviaQuestion {
   correctIndex: number;
   topicTags?: string[];
 }
+
+// ----------------------------------------------------
+// Modular Curriculum System (roadmap.sh Fundamentals)
+// ----------------------------------------------------
+
+export interface CiaTriadCard {
+  pillar: string;
+  meaning: string;
+  defenses: string;
+  attacks: string;
+}
+
+export interface CurriculumScreen {
+  screenId: string;
+  title: string;
+  content: string;
+  bullets?: string[];
+  ciaTriadCards?: CiaTriadCard[];
+  callout?: string;
+}
+
+export interface MediaSpec {
+  durationSec: number;
+  visualDescription: string;
+  voiceoverText: string;
+}
+
+export interface RoleMatcherCase {
+  caseId: string;
+  scenario: string;
+  correctAnswer: string;
+  explanation: string;
+}
+
+export interface RoleMatcherInteractive {
+  type: 'role_matcher';
+  title: string;
+  optionsPool: string[];
+  cases: RoleMatcherCase[];
+}
+
+export interface PracticalLabStep {
+  stepNumber: number;
+  title: string;
+  instruction: string;
+  command: string | null;
+  os: string | null;
+}
+
+export interface PracticalLabInteractive {
+  type: 'practical_lab';
+  title: string;
+  steps: PracticalLabStep[];
+}
+
+export interface IncidentTriageCase {
+  incidentId: string;
+  title: string;
+  description: string;
+  violatedPillar: 'Confidentiality' | 'Integrity' | 'Availability';
+  missingControl: string;
+}
+
+export interface IncidentTriageInteractive {
+  type: 'incident_triage';
+  title: string;
+  incidents: IncidentTriageCase[];
+}
+
+export type LessonInteractive =
+  | RoleMatcherInteractive
+  | PracticalLabInteractive
+  | IncidentTriageInteractive
+  | null;
+
+export interface CurriculumLesson {
+  lessonId: string;
+  title: string;
+  screens: CurriculumScreen[];
+  mediaSpec?: MediaSpec;
+  interactive: LessonInteractive;
+}
+
+export interface CurriculumModule {
+  moduleId: string;
+  moduleNumber: number;
+  title: string;
+  subtitle: string;
+  estimatedMinutes: number;
+  lessons: CurriculumLesson[];
+  quiz: QuizQuestion[];
+}
+

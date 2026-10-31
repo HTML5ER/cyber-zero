@@ -1,17 +1,37 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
-import { SECTORS_DATA } from '../data/roadmapData';
+import { MODULE_01_DATA } from '../data/module01Data';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
 import { ASCII_BANNER } from '../utils/asciiArt';
 import { sound } from '../utils/soundEffects';
-import { Play, FileText, Zap, ShieldAlert, Terminal } from 'lucide-react';
+import { Play, FileText, Zap, ShieldAlert, BookOpen } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
   const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
 
-  const sector0 = SECTORS_DATA[0];
-  const nextNode = sector0.nodes.find((n) => !user.completedNodes.includes(n.id)) || sector0.nodes[0];
+  // Determine current active item in Module 1 (Fundamental IT Skills)
+  const nextLesson =
+    MODULE_01_DATA.lessons.find((l) => !user.completedNodes.includes(l.lessonId)) ||
+    MODULE_01_DATA.lessons[0];
+
+  const allLessonsDone = MODULE_01_DATA.lessons.every((l) =>
+    user.completedNodes.includes(l.lessonId)
+  );
+  const isModuleExamDone = user.completedNodes.includes(MODULE_01_DATA.moduleId);
+
+  const targetNodeId = allLessonsDone && !isModuleExamDone
+    ? 'module_quiz'
+    : nextLesson.lessonId;
+
+  const completedLessonsCount = MODULE_01_DATA.lessons.filter((l) =>
+    user.completedNodes.includes(l.lessonId)
+  ).length;
+
+  const moduleProgress = isModuleExamDone
+    ? 100
+    : Math.round(((completedLessonsCount + (allLessonsDone ? 0.5 : 0)) / (MODULE_01_DATA.lessons.length + 1)) * 100);
+
   const dailyIncident = DAILY_INCIDENT_DOSSIERS[0]; // Stuxnet today
 
   const handleStartNode = (nodeId: string) => {
@@ -30,10 +50,6 @@ export const Dashboard: React.FC = () => {
     sound.playBeep(1050, 0.04);
     setCurrentView('blitz');
   };
-
-  const sector0Progress = Math.round(
-    (user.completedNodes.filter((id) => id.startsWith('node_0_')).length / sector0.nodes.length) * 100
-  );
 
   return (
     <div className="space-y-6 pb-12">
@@ -62,43 +78,48 @@ export const Dashboard: React.FC = () => {
           <div>
             <div className="flex items-center justify-between text-xs text-[#00ff66]/60 border-b border-[#00ff66]/20 pb-2 mb-3">
               <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#00ff66]">
-                <Terminal className="w-3.5 h-3.5" />
-                АКТИВНЫЙ ОБУЧАЮЩИЙ УЗЕЛ // {nextNode.code}
+                <BookOpen className="w-3.5 h-3.5" />
+                АКТИВНЫЙ МОДУЛЬ 1 // FUNDAMENTAL IT SKILLS
               </span>
               <span className="text-[10px] bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/30">
-                СЕКТОР 0 ({sector0Progress}%)
+                ПРОГРЕСС ({moduleProgress}%)
               </span>
             </div>
 
             <h3 className="text-base sm:text-lg font-bold text-[#caffd8] mb-1">
-              {nextNode.title}
+              {allLessonsDone && !isModuleExamDone
+                ? 'ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 1 (12 ВОПРОСОВ)'
+                : nextLesson.title}
             </h3>
             <p className="text-xs text-[#00ff66]/70 leading-relaxed mb-4">
-              {nextNode.description}
+              {allLessonsDone && !isModuleExamDone
+                ? 'Все уроки пройдены! Пройди экзаменационное тестирование из 12 вопросов для подтверждения квалификации.'
+                : MODULE_01_DATA.subtitle}
             </p>
 
             {/* Progress Bar */}
             <div className="w-full bg-[#031508] border border-[#00ff66]/30 h-2 rounded overflow-hidden mb-4">
               <div 
                 className="bg-[#00ff66] h-full box-glow-green transition-all duration-300"
-                style={{ width: `${sector0Progress}%` }}
+                style={{ width: `${moduleProgress}%` }}
               ></div>
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-2">
             <div className="text-[11px] text-[#00ff66]/50">
-              [АВТОРИТЕТ: {nextNode.authoritativeSource.split('/')[0]}]
+              [УРОКОВ СДАНО: {completedLessonsCount} / {MODULE_01_DATA.lessons.length}]
             </div>
             <button
-              onClick={() => handleStartNode(nextNode.id)}
-              className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] hover:shadow-[0_0_15px_#00ff66] transition-all"
+              onClick={() => handleStartNode(targetNodeId)}
+              className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] hover:shadow-[0_0_15px_#00ff66] transition-all cursor-pointer"
             >
               <Play className="w-4 h-4 fill-black" />
               ПРОДОЛЖИТЬ ОПЕРАЦИЮ
             </button>
           </div>
         </div>
+
 
         {/* Daily Streak & Integrity Card */}
         <div className="border border-[#00ff66]/30 bg-[#020804] p-4 rounded flex flex-col justify-between">
