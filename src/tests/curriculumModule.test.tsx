@@ -21,6 +21,7 @@ import { IncidentTriageLab } from '../components/curriculum/IncidentTriageLab';
 import { ModularLessonPlayer } from '../components/curriculum/ModularLessonPlayer';
 import { MediaSimCard } from '../components/curriculum/MediaSimCard';
 import { RoadmapView } from '../components/RoadmapView';
+import { BlitzArcade } from '../components/BlitzArcade';
 import { GameProvider } from '../context/GameContext';
 import { copyToClipboard } from '../utils/clipboard';
 import type { UserProfile } from '../types';
@@ -935,6 +936,145 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       // Still stays on active M01
       expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
+    });
+  });
+
+  // =========================================================================
+  // TASK: BLITZ ARCADE CURRICULUM ALIGNMENT & PROGRESSION
+  // =========================================================================
+  describe('Blitz Arcade Curriculum Alignment & Progression', () => {
+    const STORAGE_KEY = 'cyberzero_player_state_v1';
+
+    beforeEach(() => {
+      localStorage.clear();
+      vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('renders locked terminal screen when user has fewer than 2 completed curriculum lessons', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 50,
+          completedNodes: ['les_1_1']
+        })
+      );
+
+      render(
+        <GameProvider>
+          <BlitzArcade />
+        </GameProvider>
+      );
+
+      expect(screen.getByText(/ТЕРМИНАЛ ЗАБЛОКИРОВАН: НЕДОСТАТОЧНО ЗНАНИЙ/i)).toBeDefined();
+      expect(screen.getByText(/ВАШ ПРОГРЕСС: 1 \/ 2 УРОКОВ СДАНО/i)).toBeDefined();
+      expect(screen.getByText(/Завершите хотя бы/i).textContent).toContain('первые 2 урока Модуля 1');
+    });
+
+    it('unlocks terminal and displays Module 1 pool when user has completed 2 lessons', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 150,
+          completedNodes: ['les_1_1', 'les_1_2']
+        })
+      );
+
+      render(
+        <GameProvider>
+          <BlitzArcade />
+        </GameProvider>
+      );
+
+      // Lock is gone, menus are present
+      expect(screen.queryByText(/ТЕРМИНАЛ ЗАБЛОКИРОВАН/i)).toBeNull();
+      expect(screen.getByText('CLI Speed Assembly')).toBeDefined();
+      expect(screen.getByText('Cyber Blitz Sprint')).toBeDefined();
+      expect(screen.getByText(/АКТИВНЫЙ ПУЛ: МОДУЛЬ M01/i)).toBeDefined();
+    });
+
+    it('expands pool to Modules M01 + M02 when Module 1 exam is passed or Module 2 is active', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 450,
+          completedNodes: ['les_1_1', 'les_1_2', 'les_1_3', 'les_1_4', 'mod_01_need_for_cybersecurity']
+        })
+      );
+
+      render(
+        <GameProvider>
+          <BlitzArcade />
+        </GameProvider>
+      );
+
+      expect(screen.getByText(/АКТИВНЫЙ ПУЛ: МОДУЛИ M01 \+ M02/i)).toBeDefined();
+    });
+
+    it('allows starting CLI Speed Assembly and submitting assembled tokens', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 200,
+          completedNodes: ['les_1_1', 'les_1_2']
+        })
+      );
+
+      render(
+        <GameProvider>
+          <BlitzArcade />
+        </GameProvider>
+      );
+
+      // Start Assembly
+      const startBtn = screen.getByRole('button', { name: /НАЧАТЬ СБОРКУ/i });
+      fireEvent.click(startBtn);
+
+      expect(screen.getByText(/ДОСТУПНЫЕ ТОКЕНЫ КОМАНДЫ:/i)).toBeDefined();
+      expect(screen.getByRole('button', { name: /ВЫПОЛНИТЬ КОМАНДУ/i })).toBeDefined();
+
+      // Return to menu
+      const backBtn = screen.getByRole('button', { name: /Выход в меню/i });
+      fireEvent.click(backBtn);
+      expect(screen.getByText('CLI Speed Assembly')).toBeDefined();
+    });
+
+    it('allows starting Cyber Blitz Sprint, answering question and scoring points', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 200,
+          completedNodes: ['les_1_1', 'les_1_2']
+        })
+      );
+
+      render(
+        <GameProvider>
+          <BlitzArcade />
+        </GameProvider>
+      );
+
+      // Start Sprint
+      const startBtn = screen.getByRole('button', { name: /НАЧАТЬ СПРИНТ/i });
+      fireEvent.click(startBtn);
+
+      expect(screen.getByText(/КОМБО: x1/i)).toBeDefined();
+      expect(screen.getByText(/СЧЕТ: 0 XP/i)).toBeDefined();
+
+      // Options 1..4 should exist
+      const optionButtons = screen.getAllByRole('button').filter((b) => b.textContent?.startsWith('['));
+      expect(optionButtons.length).toBeGreaterThanOrEqual(2);
+
+      // Click an option
+      fireEvent.click(optionButtons[0]);
+
+      // Return to menu
+      const backBtn = screen.getByRole('button', { name: /Прервать спринт/i });
+      fireEvent.click(backBtn);
+      expect(screen.getByText('Cyber Blitz Sprint')).toBeDefined();
     });
   });
 });

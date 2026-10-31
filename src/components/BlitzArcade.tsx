@@ -61,14 +61,24 @@ export const BlitzArcade: React.FC = () => {
 
   const [activeGame, setActiveGame] = useState<'menu' | 'assembly' | 'sprint'>('menu');
 
-  // Gating check: user must have completed at least 2 nodes
-  const completedSector0Nodes = user.completedNodes.filter((id) => id.startsWith('node_0_')).length;
-  const isGated = completedSector0Nodes < 2;
+  // Gating check: user must have completed at least 2 curriculum lessons
+  const completedCurriculumLessons = user.completedNodes.filter(
+    (id) => id.startsWith('les_') || id.startsWith('node_0_')
+  ).length;
+  const isGated = completedCurriculumLessons < 2;
 
-  // Filter pools dynamically by unlocked sectors
-  const currentMaxSector = completedSector0Nodes >= 6 ? 1 : 0;
-  const availableCommands = BLITZ_COMMANDS.filter((c) => c.minSector <= currentMaxSector);
-  const availableTrivia = BLITZ_TRIVIA.filter((t) => t.minSector <= currentMaxSector);
+  // Filter pools dynamically by unlocked curriculum modules
+  const hasModule2 =
+    user.completedNodes.includes('mod_01_need_for_cybersecurity') ||
+    user.completedNodes.some((id) => id.startsWith('les_2_'));
+  const currentMaxModule = hasModule2 ? 2 : 1;
+
+  const availableCommands = BLITZ_COMMANDS.filter(
+    (c) => (c.minModule ?? (c.minSector ? c.minSector + 1 : 1)) <= currentMaxModule
+  );
+  const availableTrivia = BLITZ_TRIVIA.filter(
+    (t) => (t.minModule ?? (t.minSector ? t.minSector + 1 : 1)) <= currentMaxModule
+  );
 
   // === Game 1: CLI Speed Assembly State ===
   const [cmdIndex, setCmdIndex] = useState(0);
@@ -230,6 +240,18 @@ export const BlitzArcade: React.FC = () => {
         <p className="text-xs text-[#ffb000]/80">
           Собирайте команды против тикающего таймера и проходите блицы для восстановления жизней (System Integrity).
         </p>
+        {!isGated && (
+          <div className="flex items-center justify-center gap-2 text-[10px] font-mono mt-2 pt-2 border-t border-[#ffb000]/20 flex-wrap">
+            <span className="px-2 py-0.5 rounded bg-black/60 border border-[#ffb000]/40 text-[#ffb000]">
+              АКТИВНЫЙ ПУЛ: {currentMaxModule >= 2 ? 'МОДУЛИ M01 + M02 (26 вопросов, 12 команд)' : 'МОДУЛЬ M01 (13 вопросов, 6 команд)'}
+            </span>
+            {currentMaxModule === 1 && (
+              <span className="text-[#ffb000]/60">
+                [Сдайте экзамен Модуля 1 для подключения вопросов M02]
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Gated Lock Screen if user has not unlocked enough knowledge */}
@@ -245,11 +267,11 @@ export const BlitzArcade: React.FC = () => {
 
           <p className="text-xs text-red-300 leading-relaxed max-w-md mx-auto">
             Для запуска мини-игр вам необходим базовый багаж терминов и синтаксиса.
-            Завершите хотя бы <strong>первые 2 узла в Секторе 0</strong> ([0.1] Архитектура и [0.2] Сети).
+            Завершите хотя бы <strong>первые 2 урока Модуля 1</strong> (Урок 1.1: Киберпространство и Урок 1.2: Сетевой стек).
           </p>
 
           <div className="text-[11px] text-red-400 bg-red-950/60 py-1.5 px-3 rounded inline-block border border-red-800">
-            ВАШ ПРОГРЕСС: {completedSector0Nodes} / 2 УЗЛОВ СДАНО
+            ВАШ ПРОГРЕСС: {completedCurriculumLessons} / 2 УРОКОВ СДАНО
           </div>
         </div>
       ) : (

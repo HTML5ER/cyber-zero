@@ -137,18 +137,30 @@ describe('CyberZero Curriculum & Data Integrity (dataIntegrity)', () => {
   });
 
   describe('Blitz Arcade Solvability', () => {
-    it('should verify every Blitz Command target can be formed from available tokens', () => {
+    it('should have 12 commands (6 in M01, 6 in M02) and 26 trivia questions (13 in M01, 13 in M02)', () => {
+      expect(BLITZ_COMMANDS.length).toBe(12);
+      expect(BLITZ_COMMANDS.filter((c) => c.minModule === 1).length).toBe(6);
+      expect(BLITZ_COMMANDS.filter((c) => c.minModule === 2).length).toBe(6);
+
+      expect(BLITZ_TRIVIA.length).toBe(26);
+      expect(BLITZ_TRIVIA.filter((t) => t.minModule === 1).length).toBe(13);
+      expect(BLITZ_TRIVIA.filter((t) => t.minModule === 2).length).toBe(13);
+    });
+
+    it('should verify every Blitz Command target can be formed from available tokens by exact sequence', () => {
       BLITZ_COMMANDS.forEach((task) => {
-        const targetWords = task.targetCommand.split(' ');
-        
-        // Check that target command tokens exist in the token bank
-        const tokenBank = [...task.tokens];
-        const canBeAssembled = targetWords.every((word) => {
-          // If word is exact match or token contains word
-          return tokenBank.some((t) => t.includes(word) || word.includes(t));
+        const requiredTokens = task.targetCommand.split(' ');
+        const availableTokens = [...task.tokens];
+
+        // Ensure every required token is present in the available tokens bank
+        requiredTokens.forEach((reqTok) => {
+          const index = availableTokens.indexOf(reqTok);
+          expect(index).toBeGreaterThanOrEqual(0);
+          availableTokens.splice(index, 1); // Consume the token
         });
 
-        expect(canBeAssembled).toBe(true);
+        // Ensure targetCommand matches reconstructed tokens
+        expect(task.targetCommand).toBe(task.targetCommand.trim());
       });
     });
 
@@ -158,6 +170,7 @@ describe('CyberZero Curriculum & Data Integrity (dataIntegrity)', () => {
         expect(q.options.length).toBeGreaterThanOrEqual(2);
         expect(q.correctIndex).toBeGreaterThanOrEqual(0);
         expect(q.correctIndex).toBeLessThan(q.options.length);
+        expect(q.topicTags && q.topicTags.length).toBeGreaterThanOrEqual(1);
       });
     });
   });

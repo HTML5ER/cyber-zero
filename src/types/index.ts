@@ -159,16 +159,18 @@ export interface IncidentReport {
 
 export interface BlitzCommandTask {
   id: string;
-  minSector: number; // minimum sector required to unlock
+  minSector?: number; // legacy minimum sector required to unlock
+  minModule?: number; // minimum curriculum module required to unlock (1 = M01, 2 = M02)
   scenario: string;
   targetCommand: string;
-  tokens: string[]; // shuffled tokens to assemble
+  tokens: string[]; // tokens to assemble (including distractors)
   topicTags?: string[];
 }
 
 export interface BlitzTriviaQuestion {
   id: string;
-  minSector: number;
+  minSector?: number; // legacy minimum sector required to unlock
+  minModule?: number; // minimum curriculum module required to unlock (1 = M01, 2 = M02)
   question: string;
   options: string[];
   correctIndex: number;
