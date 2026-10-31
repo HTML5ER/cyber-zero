@@ -3,6 +3,7 @@ import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } f
 import { sound } from '../utils/soundEffects';
 import { computeStateIntegrity, verifyStateIntegrity } from '../utils/cryptoValidator';
 import { setStorageItem, syncUserProgressWithCloud } from '../utils/storage';
+import { computeUserRank } from '../data/rankRegistry';
 
 export interface GameContextType {
   user: UserProfile;
@@ -30,6 +31,11 @@ export interface GameContextType {
 
 const STORAGE_KEY = 'cyberzero_player_state_v1';
 
+/**
+ * Legacy helper for pure XP threshold mapping.
+ * Preserved for backwards compatibility with legacy tests.
+ * For true competence-based rank determination, use computeUserRank(user).
+ */
 export const getRankByXp = (xp: number): UserRank => {
   if (xp < 250) return 'Lurker';
   if (xp < 700) return 'Script Kiddie';
@@ -43,7 +49,7 @@ export const getRankByXp = (xp: number): UserRank => {
 const INITIAL_USER: UserProfile = {
   id: 'usr_' + Math.random().toString(36).substring(2, 9),
   username: 'net_intruder_0x',
-  rank: 'Lurker',
+  rank: 'trainee',
   xp: 0,
   lives: 5,
   maxLives: 5,
@@ -84,11 +90,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (parsed && parsed.integritySignature && parsed.user) {
           const isValid = verifyStateIntegrity(parsed.user, parsed.integritySignature);
           if (isValid) {
-            return {
+            const restoredUser = {
               ...baseUser,
               ...parsed.user,
               skillTelemetry: parsed.user.skillTelemetry || {},
               tamperDetected: false
+            };
+            return {
+              ...restoredUser,
+              rank: computeUserRank(restoredUser).id
             };
           } else {
             // Tamper detected! Rollback illegitimately patched XP/lives
@@ -99,23 +109,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               (parsed.user.solvedBlitzCount || 0) * 75;
 
             const safeXp = Math.min(parsed.user.xp || 0, legitimateMaxXp);
-            return {
+            const restoredUser = {
               ...baseUser,
               ...parsed.user,
               xp: safeXp,
-              rank: getRankByXp(safeXp),
               lives: 5,
               skillTelemetry: parsed.user.skillTelemetry || {},
               tamperDetected: true
             };
+            return {
+              ...restoredUser,
+              rank: computeUserRank(restoredUser).id
+            };
           }
         } else if (parsed && typeof parsed.xp === 'number') {
           // Backward compatibility for unsigned first-load state
-          return {
+          const restoredUser = {
             ...baseUser,
             ...parsed,
             skillTelemetry: parsed.skillTelemetry || {},
             tamperDetected: false
+          };
+          return {
+            ...restoredUser,
+            rank: computeUserRank(restoredUser).id
           };
         }
       }
@@ -190,13 +207,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addXp = (amount: number) => {
     setUser((prev) => {
       const newXp = prev.xp + amount;
-      const newRank = getRankByXp(newXp);
+      const candidateUser = { ...prev, xp: newXp };
+      const newRank = computeUserRank(candidateUser).id;
       if (newRank !== prev.rank) {
         sound.playSuccess();
       }
       return {
-        ...prev,
-        xp: newXp,
+        ...candidateUser,
         rank: newRank
       };
     });
@@ -246,11 +263,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAndUpdateStreak();
     setUser((prev) => {
       if (prev.completedNodes.includes(nodeId)) return prev;
-      return {
+      const nextNodes = [...prev.completedNodes, nodeId];
+      const nextXp = prev.xp + 150;
+      const candidateUser = {
         ...prev,
-        completedNodes: [...prev.completedNodes, nodeId],
-        xp: prev.xp + 150,
-        rank: getRankByXp(prev.xp + 150)
+        completedNodes: nextNodes,
+        xp: nextXp
+      };
+      const newRank = computeUserRank(candidateUser).id;
+      if (newRank !== prev.rank) {
+        sound.playSuccess();
+      }
+      return {
+        ...candidateUser,
+        rank: newRank
       };
     });
   };
@@ -260,11 +286,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAndUpdateStreak();
     setUser((prev) => {
       if (prev.completedCases.includes(caseId)) return prev;
-      return {
+      const nextCases = [...prev.completedCases, caseId];
+      const nextXp = prev.xp + 250;
+      const candidateUser = {
         ...prev,
-        completedCases: [...prev.completedCases, caseId],
-        xp: prev.xp + 250,
-        rank: getRankByXp(prev.xp + 250)
+        completedCases: nextCases,
+        xp: nextXp
+      };
+      const newRank = computeUserRank(candidateUser).id;
+      if (newRank !== prev.rank) {
+        sound.playSuccess();
+      }
+      return {
+        ...candidateUser,
+        rank: newRank
       };
     });
   };
@@ -276,12 +311,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: 'rep_' + Math.random().toString(36).substring(2, 9),
       createdAt: new Date().toISOString()
     };
-    setUser((prev) => ({
-      ...prev,
-      savedReports: [newReport, ...prev.savedReports],
-      xp: prev.xp + 200,
-      rank: getRankByXp(prev.xp + 200)
-    }));
+    setUser((prev) => {
+      const nextReports = [newReport, ...prev.savedReports];
+      const nextXp = prev.xp + 200;
+      const candidateUser = {
+        ...prev,
+        savedReports: nextReports,
+        xp: nextXp
+      };
+      const newRank = computeUserRank(candidateUser).id;
+      if (newRank !== prev.rank) {
+        sound.playSuccess();
+      }
+      return {
+        ...candidateUser,
+        rank: newRank
+      };
+    });
   };
 
   const recordQuizAttempt = (tags: string[], isSuccess: boolean) => {

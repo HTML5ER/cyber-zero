@@ -1,5 +1,6 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
+import { getRankDefinition } from '../data/rankRegistry';
 import { MINI_ZERO_ICON } from '../utils/asciiArt';
 import { sound } from '../utils/soundEffects';
 import { ShieldAlert, Flame, Zap, Volume2, VolumeX } from 'lucide-react';
@@ -63,9 +64,24 @@ export const Header: React.FC = () => {
             <span className="font-bold text-xs">{user.streak}д</span>
           </div>
 
-          {/* XP & Rank */}
+          {/* Professional Rank Badge */}
+          {(() => {
+            const rankDef = getRankDefinition(user.rank);
+            return (
+              <div 
+                onClick={() => handleNav('profile')}
+                title={`Квалификация: [L${rankDef.level}] ${rankDef.titleRu} (${rankDef.titleEn}) — клик для открытия профиля`}
+                className={`cursor-pointer hidden sm:flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-bold border transition-all ${rankDef.bgColor} ${rankDef.borderColor} ${rankDef.color} hover:brightness-125`}
+              >
+                <span className="text-[10px] opacity-75 font-mono">[L{rankDef.level}]</span>
+                <span>{rankDef.shortTitle}</span>
+              </div>
+            );
+          })()}
+
+          {/* XP */}
           <div 
-            title={`Текущий ранг: ${user.rank}`}
+            title={`Текущий опыт: ${user.xp} XP`}
             className="flex items-center gap-1 bg-[#00ff66]/10 border border-[#00ff66]/40 px-2 py-1 rounded text-[#00ff66]"
           >
             <Zap className="w-3.5 h-3.5 text-[#00ff66]" />

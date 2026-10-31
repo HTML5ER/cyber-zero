@@ -1,23 +1,15 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
-import type { UserRank } from '../types';
+import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
 import { SKULL_ART } from '../utils/asciiArt';
 import { 
   Shield, 
   Award, 
   Flame, 
-  Trophy 
+  Trophy,
+  CheckCircle2,
+  Lock
 } from 'lucide-react';
-
-const RANK_THRESHOLDS: { rank: UserRank; minXp: number; title: string }[] = [
-  { rank: 'Lurker', minXp: 0, title: 'Lurker (Пассивный наблюдатель)' },
-  { rank: 'Script Kiddie', minXp: 250, title: 'Script Kiddie (Запуск готовых эксплойтов)' },
-  { rank: 'Packet Sniffer', minXp: 700, title: 'Packet Sniffer (Анализ сетевого трафика)' },
-  { rank: 'Byte Operator', minXp: 1600, title: 'Byte Operator (Низкоуровневая реверс-инженерия)' },
-  { rank: 'Penetration Tester', minXp: 3200, title: 'Penetration Tester (Аудит и эксплуатация)' },
-  { rank: 'Security Architect', minXp: 6000, title: 'Security Architect (Эшелонированная защита)' },
-  { rank: 'Ghost in the Shell', minXp: 10000, title: 'Ghost in the Shell (Абсолютный контроль сети)' }
-];
 
 const BADGES = [
   { id: 'badge_first_boot', name: 'FIRST BOOT', desc: 'Первая успешная инициализация кибердеки' },
@@ -38,13 +30,9 @@ const SIMULATED_LEADERBOARD = [
 export const ProfileView: React.FC = () => {
   const { user } = useGame();
 
-  const currentRankObj = RANK_THRESHOLDS.find((r) => r.rank === user.rank) || RANK_THRESHOLDS[0];
-  const nextRankIdx = RANK_THRESHOLDS.findIndex((r) => r.rank === user.rank) + 1;
-  const nextRankObj = RANK_THRESHOLDS[nextRankIdx];
-
-  const xpProgress = nextRankObj
-    ? Math.min(100, Math.round(((user.xp - currentRankObj.minXp) / (nextRankObj.minXp - currentRankObj.minXp)) * 100))
-    : 100;
+  const currentRank = computeUserRank(user);
+  const nextProgress = getNextRankProgress(user);
+  const nextRank = nextProgress.nextRank;
 
   return (
     <div className="space-y-6 pb-20 max-w-3xl mx-auto font-mono">
@@ -52,7 +40,7 @@ export const ProfileView: React.FC = () => {
       <div className="border border-[#00ff66]/40 bg-[#020804] p-5 rounded space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#00ff66]/20 pb-3">
           <div className="flex items-center gap-3">
-            <div className="w-14 h-14 bg-black border border-[#00ff66] rounded flex items-center justify-center p-1 text-[#00ff66]">
+            <div className="w-14 h-14 bg-black border border-[#00ff66] rounded flex items-center justify-center p-1 text-[#00ff66] flex-shrink-0">
               <pre className="text-[7px] leading-tight select-none">
                 {SKULL_ART}
               </pre>
@@ -62,8 +50,13 @@ export const ProfileView: React.FC = () => {
               <h2 className="text-base sm:text-lg font-bold text-[#caffd8]">
                 {user.username}
               </h2>
-              <div className="text-xs text-[#00ff66] font-bold">
-                РАНГ: {currentRankObj.title}
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className={`px-2 py-0.5 rounded text-xs font-bold border ${currentRank.borderColor} ${currentRank.bgColor} ${currentRank.color}`}>
+                  L{currentRank.level} // {currentRank.titleRu}
+                </span>
+                <span className="text-[11px] text-gray-400 font-sans">
+                  ({currentRank.titleEn})
+                </span>
               </div>
             </div>
           </div>
@@ -76,19 +69,80 @@ export const ProfileView: React.FC = () => {
           </div>
         </div>
 
-        {/* Rank Progression Bar */}
-        <div>
-          <div className="flex justify-between text-[11px] text-[#00ff66]/70 mb-1">
-            <span>ПРОГРЕСС ДО СЛЕДУЮЩЕГО РАНГА</span>
-            <span>{nextRankObj ? `${user.xp} / ${nextRankObj.minXp} XP (${xpProgress}%)` : 'МАКСИМАЛЬНЫЙ РАНГ'}</span>
-          </div>
-          <div className="w-full bg-[#010804] border border-[#00ff66]/30 h-2.5 rounded overflow-hidden">
-            <div
-              className="bg-[#00ff66] h-full box-glow-green transition-all duration-300"
-              style={{ width: `${xpProgress}%` }}
-            ></div>
+        {/* Qualification Description & Verified Competencies */}
+        <div className="space-y-2">
+          <p className="text-xs text-gray-300 font-sans leading-relaxed">
+            {currentRank.description}
+          </p>
+
+          <div>
+            <div className="text-[10px] text-[#00ff66]/70 uppercase tracking-wider mb-1.5 font-bold">
+              ПОДТВЕРЖДЕННЫЕ КОМПЕТЕНЦИИ:
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {currentRank.competencies.map((comp) => (
+                <span
+                  key={comp}
+                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/70 border border-[#00ff66]/30 text-[#00ff66] flex items-center gap-1"
+                >
+                  <CheckCircle2 className="w-2.5 h-2.5 text-[#00ff66]" />
+                  {comp}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
+
+        {/* Next Rank Qualification Checklist */}
+        {nextRank ? (
+          <div className="pt-3 border-t border-[#00ff66]/20 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-bold text-[#caffd8] flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-[#ffb000]" />
+                АТТЕСТАЦИЯ НА РАНГ L{nextRank.level}: {nextRank.titleRu.toUpperCase()}
+              </span>
+              <span className="text-[#00ff66] font-bold">
+                {nextProgress.overallPercentage}%
+              </span>
+            </div>
+
+            <div className="w-full bg-[#010804] border border-[#00ff66]/30 h-2.5 rounded overflow-hidden">
+              <div
+                className="bg-[#00ff66] h-full box-glow-green transition-all duration-300"
+                style={{ width: `${nextProgress.overallPercentage}%` }}
+              ></div>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              {nextProgress.checklist.map((item, idx) => (
+                <div
+                  key={idx}
+                  className={`flex items-center justify-between text-xs p-2 rounded border transition-all ${
+                    item.completed
+                      ? 'bg-[#00170a] border-[#00ff66]/30 text-[#00ff66]'
+                      : 'bg-black/50 border-white/10 text-gray-400'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 pr-2">
+                    <span className={item.completed ? 'text-[#00ff66] font-bold' : 'text-gray-500 font-bold'}>
+                      {item.completed ? '[✓]' : '[ ]'}
+                    </span>
+                    <span className={`text-[11px] truncate ${item.completed ? 'text-gray-200' : 'text-gray-400'}`}>
+                      {item.label}
+                    </span>
+                  </div>
+                  <span className={`text-[10px] font-mono flex-shrink-0 ${item.completed ? 'text-[#00ff66] font-bold' : 'text-gray-500'}`}>
+                    {item.currentValue} / {item.targetValue}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="pt-3 border-t border-[#00ff66]/20 text-center text-xs text-[#00ffea] font-bold py-2 bg-[#00ffea]/10 rounded border border-[#00ffea]/30">
+            ★ ПРИСВОЕН ВЫСШИЙ КВАЛИФИКАЦИОННЫЙ РАНГ В СИСТЕМЕ CYBER//ZERO ★
+          </div>
+        )}
 
         {/* Operational Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-center text-xs">

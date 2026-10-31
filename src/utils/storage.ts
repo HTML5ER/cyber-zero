@@ -1,5 +1,5 @@
 import type { UserProfile } from '../types';
-import { getRankByXp } from '../context/GameContext';
+import { computeUserRank } from '../data/rankRegistry';
 import { computeStateIntegrity, verifyStateIntegrity } from './cryptoValidator';
 
 /**
@@ -176,7 +176,13 @@ export async function syncUserProgressWithCloud(
       ...localUser,
       completedNodes: mergedNodes,
       xp: mergedXp,
-      rank: getRankByXp(mergedXp),
+      rank: computeUserRank({
+        ...localUser,
+        completedNodes: mergedNodes,
+        xp: mergedXp,
+        completedCases: mergedCases,
+        savedReports: localUser.savedReports
+      }).id,
       completedCases: mergedCases,
       unlockedBadges: mergedBadges,
       solvedBlitzCount: mergedBlitz,

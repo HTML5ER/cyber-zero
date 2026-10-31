@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { getNextIncompleteCurriculumAction } from '../data/curriculumRegistry';
+import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
 import { ASCII_BANNER } from '../utils/asciiArt';
@@ -9,6 +10,9 @@ import { Play, FileText, Zap, ShieldAlert, BookOpen } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
   const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
+
+  const currentRank = computeUserRank(user);
+  const nextRankProgress = getNextRankProgress(user);
 
   // Determine current active item dynamically via Curriculum Registry
   const nextAction = getNextIncompleteCurriculumAction(user.completedNodes);
@@ -61,6 +65,36 @@ export const Dashboard: React.FC = () => {
             : undefined
         }
       />
+
+      {/* Operator Qualification Telemetry Strip */}
+      <div 
+        onClick={() => {
+          sound.playBeep(1100, 0.04);
+          setCurrentView('profile');
+        }}
+        className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#020d05] border border-[#00ff66]/30 hover:border-[#00ff66] px-3.5 py-2.5 rounded transition-all shadow-[0_0_10px_rgba(0,255,102,0.05)]"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${currentRank.borderColor} ${currentRank.bgColor} ${currentRank.color}`}>
+            L{currentRank.level} // {currentRank.titleRu}
+          </span>
+          <span className="text-xs text-gray-300 font-sans hidden md:inline">
+            {currentRank.competencies.slice(0, 2).join(' • ')}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-mono">
+          {nextRankProgress.nextRank ? (
+            <>
+              <span className="text-[11px] text-gray-400">След. аттестация:</span>
+              <span className="text-[#caffd8] font-bold">L{nextRankProgress.nextRank.level}</span>
+              <span className="text-[#00ff66] font-bold">({nextRankProgress.overallPercentage}%)</span>
+              <span className="text-[10px] text-gray-500">→</span>
+            </>
+          ) : (
+            <span className="text-[#00ffea] font-bold text-[11px]">МАКСИМАЛЬНАЯ КВАЛИФИКАЦИЯ ★</span>
+          )}
+        </div>
+      </div>
 
       {/* Main Action Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

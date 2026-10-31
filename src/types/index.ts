@@ -1,13 +1,52 @@
 export type ThemeType = 'matrix' | 'amber' | 'cyan';
 
 export type UserRank = 
-  | 'Lurker'
-  | 'Script Kiddie'
-  | 'Packet Sniffer'
-  | 'Byte Operator'
-  | 'Penetration Tester'
-  | 'Security Architect'
-  | 'Ghost in the Shell';
+  | 'trainee' | 'Lurker'
+  | 'junior_analyst' | 'Script Kiddie'
+  | 'threat_hunter' | 'Packet Sniffer'
+  | 'network_defender' | 'Byte Operator'
+  | 'incident_responder' | 'Penetration Tester'
+  | 'security_architect' | 'Security Architect'
+  | 'secops_commander' | 'Ghost in the Shell';
+
+export interface RankRequirements {
+  minXp?: number;
+  requiredModules?: string[]; // IDs of curriculum modules, e.g. ['mod_01_need_for_cybersecurity']
+  minCompletedLessons?: number;
+  minCompletedCases?: number;
+  minSavedReports?: number;
+  minSolvedBlitz?: number;
+  minStreak?: number;
+}
+
+export interface RankDefinition {
+  id: UserRank;
+  legacyAlias: UserRank;
+  level: number;
+  titleRu: string;
+  titleEn: string;
+  shortTitle: string;
+  description: string;
+  competencies: string[];
+  color: string;
+  borderColor: string;
+  bgColor: string;
+  requirements: RankRequirements;
+}
+
+export interface NextRankChecklistItem {
+  label: string;
+  completed: boolean;
+  currentValue?: number | string;
+  targetValue?: number | string;
+}
+
+export interface NextRankProgress {
+  currentRank: RankDefinition;
+  nextRank: RankDefinition | null;
+  overallPercentage: number;
+  checklist: NextRankChecklistItem[];
+}
 
 export interface SkillStat {
   errors: number;
