@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { MODULE_01_DATA } from '../data/module01Data';
+import { MODULE_02_DATA } from '../data/module02Data';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
 import { ASCII_BANNER } from '../utils/asciiArt';
@@ -10,27 +11,33 @@ import { Play, FileText, Zap, ShieldAlert, BookOpen } from 'lucide-react';
 export const Dashboard: React.FC = () => {
   const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
 
-  // Determine current active item in Module 1 (Fundamental IT Skills)
-  const nextLesson =
-    MODULE_01_DATA.lessons.find((l) => !user.completedNodes.includes(l.lessonId)) ||
-    MODULE_01_DATA.lessons[0];
+  // Check completion of Module 1 & Module 2
+  const isModule1ExamDone = user.completedNodes.includes(MODULE_01_DATA.moduleId);
+  const isModule2ExamDone = user.completedNodes.includes(MODULE_02_DATA.moduleId);
 
-  const allLessonsDone = MODULE_01_DATA.lessons.every((l) =>
+  // Active module in curriculum: Module 2 if Module 1 is complete, otherwise Module 1
+  const activeModule = isModule1ExamDone ? MODULE_02_DATA : MODULE_01_DATA;
+
+  const nextLesson =
+    activeModule.lessons.find((l) => !user.completedNodes.includes(l.lessonId)) ||
+    activeModule.lessons[0];
+
+  const allLessonsDone = activeModule.lessons.every((l) =>
     user.completedNodes.includes(l.lessonId)
   );
-  const isModuleExamDone = user.completedNodes.includes(MODULE_01_DATA.moduleId);
+  const isModuleExamDone = user.completedNodes.includes(activeModule.moduleId);
 
   const targetNodeId = allLessonsDone && !isModuleExamDone
-    ? 'module_quiz'
+    ? (activeModule.moduleNumber === 2 ? 'module_02_quiz' : 'module_01_quiz')
     : nextLesson.lessonId;
 
-  const completedLessonsCount = MODULE_01_DATA.lessons.filter((l) =>
+  const completedLessonsCount = activeModule.lessons.filter((l) =>
     user.completedNodes.includes(l.lessonId)
   ).length;
 
   const moduleProgress = isModuleExamDone
     ? 100
-    : Math.round(((completedLessonsCount + (allLessonsDone ? 0.5 : 0)) / (MODULE_01_DATA.lessons.length + 1)) * 100);
+    : Math.round(((completedLessonsCount + (allLessonsDone ? 0.5 : 0)) / (activeModule.lessons.length + 1)) * 100);
 
   const dailyIncident = DAILY_INCIDENT_DOSSIERS[0]; // Stuxnet today
 
@@ -79,7 +86,7 @@ export const Dashboard: React.FC = () => {
             <div className="flex items-center justify-between text-xs text-[#00ff66]/60 border-b border-[#00ff66]/20 pb-2 mb-3">
               <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#00ff66]">
                 <BookOpen className="w-3.5 h-3.5" />
-                АКТИВНЫЙ МОДУЛЬ 1 // FUNDAMENTAL IT SKILLS
+                АКТИВНЫЙ МОДУЛЬ {activeModule.moduleNumber} // {activeModule.title}
               </span>
               <span className="text-[10px] bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/30">
                 ПРОГРЕСС ({moduleProgress}%)
@@ -87,14 +94,18 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <h3 className="text-base sm:text-lg font-bold text-[#caffd8] mb-1">
-              {allLessonsDone && !isModuleExamDone
-                ? 'ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 1 (12 ВОПРОСОВ)'
+              {isModule1ExamDone && isModule2ExamDone
+                ? 'МОДУЛИ 1 И 2 ПОЛНОСТЬЮ ОСВОЕНЫ!'
+                : allLessonsDone && !isModuleExamDone
+                ? `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${activeModule.moduleNumber} (${activeModule.quiz.length} ВОПРОСОВ)`
                 : nextLesson.title}
             </h3>
             <p className="text-xs text-[#00ff66]/70 leading-relaxed mb-4">
-              {allLessonsDone && !isModuleExamDone
-                ? 'Все уроки пройдены! Пройди экзаменационное тестирование из 12 вопросов для подтверждения квалификации.'
-                : MODULE_01_DATA.subtitle}
+              {isModule1ExamDone && isModule2ExamDone
+                ? 'Все фундаментальные навыки и техники атак сданы на отлично. Переходи к расследованиям инцидентов и CTF-челленджам.'
+                : allLessonsDone && !isModuleExamDone
+                ? `Все уроки пройдены! Пройди экзаменационное тестирование из ${activeModule.quiz.length} вопросов для подтверждения квалификации (+${activeModule.examXp || 300} XP).`
+                : activeModule.subtitle}
             </p>
 
             {/* Progress Bar */}
@@ -108,7 +119,7 @@ export const Dashboard: React.FC = () => {
 
           <div className="flex items-center justify-between gap-3 pt-2">
             <div className="text-[11px] text-[#00ff66]/50">
-              [УРОКОВ СДАНО: {completedLessonsCount} / {MODULE_01_DATA.lessons.length}]
+              [УРОКОВ СДАНО: {completedLessonsCount} / {activeModule.lessons.length}]
             </div>
             <button
               onClick={() => handleStartNode(targetNodeId)}

@@ -200,7 +200,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     }
     setZeroEmotion('talking');
     setZeroComment(
-      'Финальный экзамен модуля! 12 вопросов без права на ошибку. Проверь свое понимание триады CIA и киберугроз.'
+      `Финальный экзамен модуля! ${moduleData.quiz.length} вопросов без права на ошибку. Проверь свое понимание ключевых концепций кибербезопасности.`
     );
   };
 
@@ -261,7 +261,8 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
       if (pct >= 75) {
         completeNode(moduleData.moduleId);
-        addXp(250);
+        const rewardXp = moduleData.examXp || (moduleData.moduleNumber === 2 ? 300 : 250);
+        addXp(rewardXp);
         confetti({
           particleCount: 100,
           spread: 70,
@@ -313,7 +314,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           <div>
             <span className="text-[10px] font-mono tracking-widest text-[#00ff66] uppercase block">
-              // РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ 1
+              // РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ {moduleData.moduleNumber}
             </span>
             <h2 className="text-lg font-bold text-[#caffd8] uppercase tracking-wider mt-1">
               {moduleData.title}
@@ -331,7 +332,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             <div className="text-xs font-mono">
               СТАТУС:{' '}
               {passed ? (
-                <span className="text-[#00ff66] font-bold">МОДУЛЬ УСПЕШНО ОСВОЕН (+250 XP)</span>
+                <span className="text-[#00ff66] font-bold">
+                  МОДУЛЬ УСПЕШНО ОСВОЕН (+{moduleData.examXp || (moduleData.moduleNumber === 2 ? 300 : 250)} XP)
+                </span>
               ) : (
                 <span className="text-[#ff3366] font-bold">ТРЕБУЕТСЯ ПОВТОРЕНИЕ (НУЖНО 75%)</span>
               )}
@@ -340,7 +343,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           <p className="text-xs text-gray-300 leading-relaxed font-sans">
             {passed
-              ? 'Отличный уровень архитектурного и тактического мышления! Ты усвоил управление поверхностью атаки, классификацию угроз, триаду CIA и уроки Stuxnet.'
+              ? (moduleData.moduleNumber === 2
+                  ? 'Отличный уровень понимания векторов атак, уязвимостей, социальной инженерии и APT! Модуль 2 полностью освоен.'
+                  : 'Отличный уровень архитектурного и тактического мышления! Ты усвоил управление поверхностью атаки, классификацию угроз, триаду CIA и уроки Stuxnet.')
               : 'Не расстраивайся, оператор! Кибербезопасность требует предельной точности в формулировках. Пройди уроки ещё раз и повтори экзамен.'}
           </p>
 

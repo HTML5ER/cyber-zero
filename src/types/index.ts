@@ -263,6 +263,7 @@ export interface CurriculumModule {
   title: string;
   subtitle: string;
   estimatedMinutes: number;
+  examXp?: number;
   lessons: CurriculumLesson[];
   quiz: QuizQuestion[];
 }

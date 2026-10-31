@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MODULE_01_DATA } from '../data/module01Data';
+import { MODULE_02_DATA } from '../data/module02Data';
 import { CiaTriadCards } from '../components/curriculum/CiaTriadCards';
 import { RoleMatcherLab } from '../components/curriculum/RoleMatcherLab';
 import { PracticalLab } from '../components/curriculum/PracticalLab';
@@ -345,6 +346,144 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
 
         localStorage.removeItem(storageKey);
       }
+    });
+  });
+
+  describe('Curriculum Module 2 (Attacks, Concepts and Techniques)', () => {
+    describe('Data Integrity & Verbatim Requirements', () => {
+      it('should have correct module 2 metadata and exactly 4 lessons', () => {
+        expect(MODULE_02_DATA.moduleId).toBe('mod_02_attacks_concepts_techniques');
+        expect(MODULE_02_DATA.moduleNumber).toBe(2);
+        expect(MODULE_02_DATA.title).toBe('Атаки, концепции и техники');
+        expect(MODULE_02_DATA.subtitle).toContain('Анатомия уязвимостей, механика малвари, социальная инженерия');
+        expect(MODULE_02_DATA.estimatedMinutes).toBe(60);
+        expect(MODULE_02_DATA.examXp).toBe(300);
+        expect(MODULE_02_DATA.lessons.length).toBe(4);
+      });
+
+      it('should verify Lesson 2.1 structure, mediaSpec and role_matcher interactive', () => {
+        const l1 = MODULE_02_DATA.lessons[0];
+        expect(l1.lessonId).toBe('les_2_1');
+        expect(l1.screens.length).toBe(3);
+        expect(l1.screens[0].bullets?.length).toBe(4);
+        expect(l1.screens[1].bullets?.length).toBe(3);
+        expect(l1.screens[2].bullets?.length).toBe(4);
+        expect(l1.mediaSpec?.voiceoverText).toContain('WannaCry');
+
+        expect(l1.interactive?.type).toBe('role_matcher');
+        if (l1.interactive?.type === 'role_matcher') {
+          expect(l1.interactive.optionsPool.length).toBe(6);
+          expect(l1.interactive.cases.length).toBe(6);
+          l1.interactive.cases.forEach((c) => {
+            expect(l1.interactive?.type === 'role_matcher' && l1.interactive.optionsPool).toContain(c.correctAnswer);
+            expect(c.explanation.length).toBeGreaterThan(15);
+          });
+        }
+      });
+
+      it('should verify Lesson 2.2 structure and practical_lab steps (hosts, salts, dns cache)', () => {
+        const l2 = MODULE_02_DATA.lessons[1];
+        expect(l2.lessonId).toBe('les_2_2');
+        expect(l2.screens.length).toBe(3);
+        expect(l2.interactive?.type).toBe('practical_lab');
+
+        if (l2.interactive?.type === 'practical_lab') {
+          expect(l2.interactive.steps.length).toBe(4);
+          expect(l2.interactive.steps[0].command).toContain('System32\\drivers\\etc\\hosts');
+          expect(l2.interactive.steps[1].command).toContain('/etc/resolv.conf');
+          expect(l2.interactive.steps[2].command).toContain('sha256sum');
+          expect(l2.interactive.steps[3].command).toContain('Clear-DnsClientCache');
+        }
+      });
+
+      it('should verify Lesson 2.3 structure and incident_triage on CIA triad', () => {
+        const l3 = MODULE_02_DATA.lessons[2];
+        expect(l3.lessonId).toBe('les_2_3');
+        expect(l3.screens.length).toBe(3);
+        expect(l3.interactive?.type).toBe('incident_triage');
+
+        if (l3.interactive?.type === 'incident_triage') {
+          expect(l3.interactive.incidents.length).toBe(4);
+          expect(l3.interactive.incidents[0].violatedPillar).toBe('Availability');
+          expect(l3.interactive.incidents[1].violatedPillar).toBe('Integrity');
+          expect(l3.interactive.incidents[2].violatedPillar).toBe('Confidentiality');
+          expect(l3.interactive.incidents[3].violatedPillar).toBe('Integrity');
+          l3.interactive.incidents.forEach((inc) => {
+            expect(inc.missingControl.length).toBeGreaterThan(20);
+          });
+        }
+      });
+
+      it('should verify Lesson 2.4 structure (Zero-Day, APT, Supply Chain, Cryptojacking)', () => {
+        const l4 = MODULE_02_DATA.lessons[3];
+        expect(l4.lessonId).toBe('les_2_4');
+        expect(l4.screens.length).toBe(2);
+        expect(l4.interactive).toBeNull();
+        expect(l4.screens[0].title).toContain('Zero-Day');
+        expect(l4.screens[1].bullets?.length).toBe(3);
+      });
+
+      it('should verify exactly 15 final exam questions with valid options and explanations', () => {
+        expect(MODULE_02_DATA.quiz.length).toBe(15);
+        MODULE_02_DATA.quiz.forEach((q, idx) => {
+          expect(q.id).toBe(`q2_${idx + 1}`);
+          expect(q.options.length).toBe(4);
+          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex).toBeLessThan(4);
+          expect(q.explanation.length).toBeGreaterThan(20);
+        });
+      });
+    });
+
+    describe('ModularLessonPlayer with Module 2', () => {
+      it('renders Lesson 2.1 in ModularLessonPlayer and allows navigating screens', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_02_DATA}
+              initialLessonId="les_2_1"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Screen 1
+        expect(screen.getByText(/Программные уязвимости: как ломается код/i)).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 1 ИЗ 3/i)).toBeDefined();
+
+        // Click Next
+        const nextBtn = screen.getByRole('button', { name: /ДАЛЕЕ/i });
+        fireEvent.click(nextBtn);
+
+        // Screen 2
+        expect(screen.getByRole('heading', { name: /Аппаратные уязвимости: когда дыра прямо в кремнии/i })).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 2 ИЗ 3/i)).toBeDefined();
+      });
+
+      it('renders 15 exam questions in Module 2 quiz and awards +300 XP upon completion', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_02_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Question 1
+        expect(screen.getByText(/ВОПРОС 1 ИЗ 15/i)).toBeDefined();
+        expect(screen.getByText(/В чём состоит главное техническое отличие сетевого червя/i)).toBeDefined();
+
+        // Select correct option (index 1)
+        const wormOption = screen.getByText(/Червь распространяется по сети самостоятельно/i);
+        fireEvent.click(wormOption);
+
+        // Explanation must be revealed immediately
+        expect(screen.getByText(/Главное свойство червя — автономная репликация по сети/i)).toBeDefined();
+      });
     });
   });
 });

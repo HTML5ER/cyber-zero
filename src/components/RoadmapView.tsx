@@ -1,13 +1,20 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { MODULE_01_DATA } from '../data/module01Data';
+import { MODULE_02_DATA } from '../data/module02Data';
 import { sound } from '../utils/soundEffects';
 import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
 
 export const RoadmapView: React.FC = () => {
   const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
+
+  const [selectedModuleNum, setSelectedModuleNum] = useState<number>(() => {
+    return user.completedNodes.includes(MODULE_01_DATA.moduleId) ? 2 : 1;
+  });
+
+  const activeModuleData = selectedModuleNum === 2 ? MODULE_02_DATA : MODULE_01_DATA;
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
 
@@ -122,41 +129,80 @@ export const RoadmapView: React.FC = () => {
         </p>
       </div>
 
-      {/* Featured Modular Course: Module 1 (Fundamental IT Skills) */}
+      {/* Featured Modular Course: Modules 1 & 2 (Fundamental IT Skills) */}
       {activeSectorId === 0 && (
         <div className="border border-[#00ff66]/50 bg-[#020d05] p-4 rounded-lg shadow-[0_0_15px_rgba(0,255,102,0.15)] space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-2.5">
+          {/* Module Selector Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#00ff66]/20">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playBeep(980, 0.03);
+                setSelectedModuleNum(1);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
+                selectedModuleNum === 1
+                  ? 'bg-[#00ff66] text-black shadow-[0_0_10px_rgba(0,255,102,0.3)]'
+                  : 'bg-black/60 border border-white/10 text-gray-400 hover:text-white hover:border-[#00ff66]/30'
+              }`}
+            >
+              {user.completedNodes.includes(MODULE_01_DATA.moduleId) && (
+                <CheckCircle2 className={`w-3.5 h-3.5 ${selectedModuleNum === 1 ? 'text-black' : 'text-[#00ff66]'}`} />
+              )}
+              МОДУЛЬ 1 // ПОТРЕБНОСТЬ В ИБ
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                sound.playBeep(980, 0.03);
+                setSelectedModuleNum(2);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
+                selectedModuleNum === 2
+                  ? 'bg-[#00ff66] text-black shadow-[0_0_10px_rgba(0,255,102,0.3)]'
+                  : 'bg-black/60 border border-white/10 text-gray-400 hover:text-white hover:border-[#00ff66]/30'
+              }`}
+            >
+              {user.completedNodes.includes(MODULE_02_DATA.moduleId) && (
+                <CheckCircle2 className={`w-3.5 h-3.5 ${selectedModuleNum === 2 ? 'text-black' : 'text-[#00ff66]'}`} />
+              )}
+              МОДУЛЬ 2 // АТАКИ И ТЕХНИКИ
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/10 pb-2.5">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded bg-[#00ff66]/20 text-[#00ff66]">
                 <BookOpen className="w-4 h-4" />
               </span>
               <div>
                 <span className="text-[10px] font-mono font-bold text-[#00ff66] uppercase tracking-wider block">
-                  ФЛАГМАНСКИЙ МОДУЛЬ 1 // ROADMAP.SH
+                  ФЛАГМАНСКИЙ МОДУЛЬ {activeModuleData.moduleNumber} // ROADMAP.SH
                 </span>
                 <h3 className="text-sm sm:text-base font-bold text-[#caffd8]">
-                  {MODULE_01_DATA.title}
+                  {activeModuleData.title}
                 </h3>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => handleOpenModularLesson(MODULE_01_DATA.lessons[0].lessonId)}
+              onClick={() => handleOpenModularLesson(activeModuleData.lessons[0].lessonId)}
               className="flex items-center gap-1.5 bg-[#00ff66] text-black font-bold px-3 py-1.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)] self-start sm:self-auto"
             >
               <Play className="w-3.5 h-3.5 fill-black" />
-              ОТКРЫТЬ МОДУЛЬ 1
+              ОТКРЫТЬ МОДУЛЬ {activeModuleData.moduleNumber}
             </button>
           </div>
 
           <p className="text-xs text-gray-300 font-sans leading-relaxed">
-            {MODULE_01_DATA.subtitle}
+            {activeModuleData.subtitle}
           </p>
 
           {/* Lessons List Chips */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {MODULE_01_DATA.lessons.map((lesson) => {
+            {activeModuleData.lessons.map((lesson) => {
               const isLessonDone = user.completedNodes.includes(lesson.lessonId);
               return (
                 <button
@@ -187,9 +233,13 @@ export const RoadmapView: React.FC = () => {
             {/* Exam Chip */}
             <button
               type="button"
-              onClick={() => handleOpenModularLesson('module_quiz')}
+              onClick={() =>
+                handleOpenModularLesson(
+                  selectedModuleNum === 2 ? 'module_02_quiz' : 'module_01_quiz'
+                )
+              }
               className={`p-2 rounded border text-left flex items-center justify-between text-xs font-mono transition-all cursor-pointer ${
-                user.completedNodes.includes(MODULE_01_DATA.moduleId)
+                user.completedNodes.includes(activeModuleData.moduleId)
                   ? 'bg-[#001720] border-[#00e5ff]/40 text-[#00e5ff]'
                   : 'bg-black/60 border-[#00e5ff]/20 text-[#00e5ff]/80 hover:bg-[#00e5ff]/10'
               }`}
@@ -199,7 +249,7 @@ export const RoadmapView: React.FC = () => {
                 <span className="font-bold">Финальный экзамен модуля</span>
               </div>
               <span className="text-[10px] bg-[#00e5ff]/10 px-1.5 py-0.5 rounded border border-[#00e5ff]/30 text-[#00e5ff]">
-                12 вопр.
+                {activeModuleData.quiz.length} вопр. (+{activeModuleData.examXp || (selectedModuleNum === 2 ? 300 : 250)} XP)
               </span>
             </button>
           </div>
