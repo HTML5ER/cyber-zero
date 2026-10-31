@@ -306,7 +306,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
       if (pct >= 75) {
         completeNode(moduleData.moduleId);
-        const rewardXp = moduleData.examXp || (moduleData.moduleNumber === 2 ? 300 : 250);
+        const rewardXp = moduleData.examXp ?? 250;
         addXp(rewardXp);
         confetti({
           particleCount: 100,
@@ -379,7 +379,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               СТАТУС:{' '}
               {passed ? (
                 <span className="text-[#00ff66] font-bold">
-                  МОДУЛЬ УСПЕШНО ОСВОЕН (+{moduleData.examXp || (moduleData.moduleNumber === 2 ? 300 : 250)} XP)
+                  МОДУЛЬ УСПЕШНО ОСВОЕН (+{moduleData.examXp ?? 250} XP)
                 </span>
               ) : (
                 <span className="text-[#ff3366] font-bold">ТРЕБУЕТСЯ ПОВТОРЕНИЕ (НУЖНО 75%)</span>
@@ -389,9 +389,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           <p className="text-xs text-gray-300 leading-relaxed font-sans">
             {passed
-              ? (moduleData.moduleNumber === 2
-                  ? 'Отличный уровень понимания векторов атак, уязвимостей, социальной инженерии и APT! Модуль 2 полностью освоен.'
-                  : 'Отличный уровень архитектурного и тактического мышления! Ты усвоил управление поверхностью атаки, классификацию угроз, триаду CIA и уроки Stuxnet.')
+              ? (moduleData.completionMessage || 'Поздравляем! Модуль успешно освоен.')
               : 'Не расстраивайся, оператор! Кибербезопасность требует предельной точности в формулировках. Пройди уроки ещё раз и повтори экзамен.'}
           </p>
 

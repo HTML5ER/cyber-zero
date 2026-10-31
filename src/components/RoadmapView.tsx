@@ -9,13 +9,13 @@ export const RoadmapView: React.FC = () => {
   const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
 
+  const isModuleComplete = (mod: { moduleId: string; moduleNumber: number }) =>
+    user.completedNodes.includes(mod.moduleId) ||
+    user.completedNodes.includes(`module_0${mod.moduleNumber}_quiz`);
+
   const [selectedModuleNum, setSelectedModuleNum] = useState<number>(() => {
-    const firstModule = CURRICULUM_MODULES_LIST[0];
-    const secondModule = CURRICULUM_MODULES_LIST[1];
-    if (firstModule && user.completedNodes.includes(firstModule.moduleId) && secondModule) {
-      return secondModule.moduleNumber;
-    }
-    return firstModule ? firstModule.moduleNumber : 1;
+    const activeMod = CURRICULUM_MODULES_LIST.find((m) => !isModuleComplete(m));
+    return activeMod ? activeMod.moduleNumber : (CURRICULUM_MODULES_LIST[0]?.moduleNumber || 1);
   });
 
   const activeModuleData =
@@ -50,8 +50,8 @@ export const RoadmapView: React.FC = () => {
     }
   };
 
-  const isSector0Complete = CURRICULUM_MODULES_LIST.every((m) => user.completedNodes.includes(m.moduleId));
-  const completedModulesCount = CURRICULUM_MODULES_LIST.filter((m) => user.completedNodes.includes(m.moduleId)).length;
+  const isSector0Complete = CURRICULUM_MODULES_LIST.every((m) => isModuleComplete(m));
+  const completedModulesCount = CURRICULUM_MODULES_LIST.filter((m) => isModuleComplete(m)).length;
 
   return (
     <div className="space-y-6 pb-16">
@@ -135,14 +135,14 @@ export const RoadmapView: React.FC = () => {
             {[
               { num: 1, code: 'M01', title: 'Основы ИБ' },
               { num: 2, code: 'M02', title: 'Атаки и техники' },
-              { num: 3, code: 'M03', title: 'Безопасность ОС' },
-              { num: 4, code: 'M04', title: 'Сети и крипто' },
-              { num: 5, code: 'M05', title: 'Облака и K8s' }
+              { num: 3, code: 'M03', title: 'Защита данных' },
+              { num: 4, code: 'M04', title: 'Защита организации' },
+              { num: 5, code: 'M05', title: 'Право и карьера' }
             ].map((slot) => {
               const mod = CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === slot.num);
               const isAvailable = Boolean(mod);
               const isSelected = selectedModuleNum === slot.num;
-              const isExamDone = mod && user.completedNodes.includes(mod.moduleId);
+              const isExamDone = mod && isModuleComplete(mod);
 
               if (isAvailable && mod) {
                 return (
@@ -242,7 +242,7 @@ export const RoadmapView: React.FC = () => {
             </span>
             <span className="bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/20">
               АТТЕСТАЦИЯ:{' '}
-              {user.completedNodes.includes(activeModuleData.moduleId) ? (
+              {isModuleComplete(activeModuleData) ? (
                 <span className="text-[#00ff66] font-bold">СДАНА (+XP) ✓</span>
               ) : (
                 <span className="text-gray-400">ТРЕБУЕТСЯ</span>
@@ -287,7 +287,7 @@ export const RoadmapView: React.FC = () => {
                 handleOpenModularLesson(`module_0${activeModuleData.moduleNumber}_quiz`)
               }
               className={`p-2 rounded border text-left flex items-center justify-between text-xs font-mono transition-all cursor-pointer ${
-                user.completedNodes.includes(activeModuleData.moduleId)
+                isModuleComplete(activeModuleData)
                   ? 'bg-[#001720] border-[#00e5ff]/40 text-[#00e5ff]'
                   : 'bg-black/60 border-[#00e5ff]/20 text-[#00e5ff]/80 hover:bg-[#00e5ff]/10'
               }`}

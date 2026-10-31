@@ -7,6 +7,7 @@ export const MODULE_02_DATA: CurriculumModule = {
   subtitle: "Анатомия уязвимостей, механика малвари, социальная инженерия, сетевые векторы и APT",
   estimatedMinutes: 60,
   examXp: 300,
+  completionMessage: "Отличный уровень понимания векторов атак, уязвимостей, социальной инженерии и APT! Модуль 2 полностью освоен.",
   lessons: [
     {
       lessonId: "les_2_1",

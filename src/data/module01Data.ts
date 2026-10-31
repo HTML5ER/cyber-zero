@@ -6,6 +6,8 @@ export const MODULE_01_DATA: CurriculumModule = {
   title: "Потребность в кибербезопасности",
   subtitle: "Поверхность атаки, классификация угроз, триада CIA и анатомия кибероружия",
   estimatedMinutes: 45,
+  examXp: 250,
+  completionMessage: "Отличный уровень архитектурного и тактического мышления! Ты усвоил управление поверхностью атаки, классификацию угроз, триаду CIA и уроки Stuxnet.",
   lessons: [
     {
       lessonId: "les_1_1",
