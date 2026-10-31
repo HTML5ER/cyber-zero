@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { RoleMatcherInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
-import { ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw, AlertTriangle } from 'lucide-react';
 
 interface RoleMatcherLabProps {
   interactive: RoleMatcherInteractive;
@@ -65,25 +65,33 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
 
   if (isFinished) {
     const percentage = Math.round((score / interactive.cases.length) * 100);
+    const passed = percentage >= 50;
+
     return (
       <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 rounded-lg space-y-4 text-center">
-        <div className="w-12 h-12 mx-auto rounded-full bg-[#00ff66]/10 border border-[#00ff66] flex items-center justify-center">
-          <Award className="w-6 h-6 text-[#00ff66]" />
+        <div className={`w-12 h-12 mx-auto rounded-full ${passed ? 'bg-[#00ff66]/10 border-[#00ff66] text-[#00ff66]' : 'bg-red-950/60 border-red-600 text-red-500'} border flex items-center justify-center`}>
+          {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
         </div>
         <div>
           <h3 className="text-base font-bold text-[#caffd8] uppercase tracking-wider">
-            ТРЕНАЖЁР ЗАВЕРШЁН
+            {passed ? 'ТРЕНАЖЁР ЗАВЕРШЁН' : 'ТЕСТ НЕ СДАН (МЕНЕЕ 50%)'}
           </h3>
           <p className="text-xs text-gray-400 mt-1">
-            Правильно классифицировано: <span className="font-bold text-[#00ff66]">{score}</span> из {interactive.cases.length} ({percentage}%)
+            Правильно классифицировано: <span className={`font-bold ${passed ? 'text-[#00ff66]' : 'text-red-400'}`}>{score}</span> из {interactive.cases.length} ({percentage}%)
           </p>
         </div>
 
         <div className="p-3 bg-black/60 border border-[#00ff66]/20 rounded text-xs text-[#caffd8]">
-          {percentage >= 80 ? (
-            <p>Отличная работа, оператор! Ты безошибочно различаешь намерения, скоуп и квалификацию киберугроз.</p>
+          {passed ? (
+            percentage >= 80 ? (
+              <p>Отличная работа, оператор! Ты безошибочно различаешь намерения, скоуп и квалификацию киберугроз.</p>
+            ) : (
+              <p>Зачёт получен! Ты верно определил большинство угроз, но повтори различия между White, Gray и Black Hat.</p>
+            )
           ) : (
-            <p>Неплохо для начала, но перечитай различия между White, Gray и Black Hat. Юридический статус действий атакующего критичен!</p>
+            <p className="text-red-300">
+              Порог не пройден (требуется минимум 50%). Для перехода дальше необходимо повторить тренажёр и классифицировать кейсы более точно. Доступ заблокирован.
+            </p>
           )}
         </div>
 
@@ -91,19 +99,21 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
           <button
             type="button"
             onClick={handleRestart}
-            className="flex-1 py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className={`${passed ? 'flex-1' : 'w-full'} min-h-[44px] py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             ПОВТОРИТЬ
           </button>
-          <button
-            type="button"
-            onClick={onComplete}
-            className="flex-1 py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
-          >
-            ПРОДОЛЖИТЬ
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {passed && (
+            <button
+              type="button"
+              onClick={onComplete}
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
+            >
+              ПРОДОЛЖИТЬ
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
     );

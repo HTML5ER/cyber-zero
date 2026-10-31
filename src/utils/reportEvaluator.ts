@@ -4,7 +4,7 @@
  * Strictly avoids leaking plaintext IoCs or answers into client code or feedback.
  */
 
-import { hashWithSalt, normalizeInput } from './cryptoValidator';
+import { hashWithSalt, legacyHashWithSalt, normalizeInput } from './cryptoValidator';
 
 export interface ReportSubmission {
   caseId: string;
@@ -133,6 +133,8 @@ function evaluateIocMatches(
   candidateTokens.forEach((token) => {
     tokenHashes.add(hashWithSalt(token, undefined, false));
     tokenHashes.add(hashWithSalt(token, undefined, true));
+    tokenHashes.add(legacyHashWithSalt(token, undefined, false));
+    tokenHashes.add(legacyHashWithSalt(token, undefined, true));
   });
 
   let matchedCount = 0;

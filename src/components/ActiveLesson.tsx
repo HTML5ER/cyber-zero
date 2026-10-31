@@ -17,20 +17,13 @@ import {
   ArrowRight, 
   ArrowLeft,
   FileText,
-  KeyRound
+  KeyRound,
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 
 export const ActiveLesson: React.FC = () => {
-  const { 
-    user, 
-    activeSectorId, 
-    activeNodeId, 
-    deductLife, 
-    completeNode, 
-    saveReport,
-    recordQuizAttempt,
-    setCurrentView 
-  } = useGame();
+  const { activeNodeId, setCurrentView } = useGame();
 
   // Check if activeNodeId belongs to any registered Modular Curriculum module (M01..M05)
   const curriculumTarget = resolveModuleByNodeId(activeNodeId);
@@ -43,6 +36,21 @@ export const ActiveLesson: React.FC = () => {
       />
     );
   }
+
+  return <SectorNodeLesson />;
+};
+
+const SectorNodeLesson: React.FC = () => {
+  const { 
+    user, 
+    activeSectorId, 
+    activeNodeId, 
+    deductLife, 
+    completeNode, 
+    saveReport,
+    recordQuizAttempt,
+    setCurrentView 
+  } = useGame();
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
   const isBossFight = activeNodeId === 'boss_fight_0';
@@ -66,6 +74,9 @@ export const ActiveLesson: React.FC = () => {
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [quizAnswered, setQuizAnswered] = useState(false);
+  const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizFinished, setQuizFinished] = useState<boolean>(false);
+  const [quizPassed, setQuizPassed] = useState<boolean>(false);
   const [zeroComment, setZeroComment] = useState<string | null>(null);
   const [zeroEmotion, setZeroEmotion] = useState<'idle' | 'talking' | 'grinning' | 'angry' | 'glitch'>('idle');
 
@@ -91,14 +102,14 @@ export const ActiveLesson: React.FC = () => {
 
   // Smoothly scroll mobile viewport to guide whenever ZERO reacts or speaks
   useEffect(() => {
-    if (zeroComment && guideContainerRef.current) {
+    if (zeroComment && guideContainerRef.current && typeof guideContainerRef.current.scrollIntoView === 'function') {
       guideContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [zeroComment]);
 
   // Scroll to top of lesson when stage changes
   useEffect(() => {
-    if (topLessonRef.current) {
+    if (topLessonRef.current && typeof topLessonRef.current.scrollIntoView === 'function') {
       topLessonRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [stage]);
@@ -205,6 +216,7 @@ export const ActiveLesson: React.FC = () => {
 
     if (isCorrect) {
       sound.playSuccess();
+      setQuizScore((prev) => prev + 1);
       setZeroEmotion('grinning');
       setZeroComment('Точно в яблочко. Архитектурное понимание на уровне.');
     } else {
@@ -226,12 +238,54 @@ export const ActiveLesson: React.FC = () => {
       setSelectedOption(null);
       setQuizAnswered(false);
     } else {
-      if (isBossFight) {
-        setStage(4); // Move to Report filling
+      // Quiz finished for this node! Check passing score (>= 50%)
+      const totalQuestions = quizList.length;
+      const percentage = Math.round((quizScore / totalQuestions) * 100);
+      const isPass = percentage >= 50;
+
+      setQuizFinished(true);
+      setQuizPassed(isPass);
+
+      if (isPass) {
+        sound.playSuccess();
+        if (isBossFight) {
+          setStage(4); // Move to Report filling
+        } else {
+          handleFinishLesson();
+        }
       } else {
-        handleFinishLesson();
+        sound.playError();
+        setZeroEmotion('glitch');
+        setZeroComment(
+          `ТЕСТ ПРОВАЛЕН! Точность ${percentage}% (нужно >= 50%). Вы набрали ${quizScore} из ${totalQuestions}. Доступ заблокирован — пересдайте тест.`
+        );
       }
     }
+  };
+
+  const handleRetryQuiz = () => {
+    sound.playBeep(1000, 0.04);
+    setCurrentQuizIdx(0);
+    setSelectedOption(null);
+    setQuizAnswered(false);
+    setQuizScore(0);
+    setQuizFinished(false);
+    setQuizPassed(false);
+    setZeroEmotion('idle');
+    setZeroComment(null);
+  };
+
+  const handleBackToTheoryFromQuiz = () => {
+    sound.playBeep(900, 0.04);
+    setStage(0);
+    setCurrentQuizIdx(0);
+    setSelectedOption(null);
+    setQuizAnswered(false);
+    setQuizScore(0);
+    setQuizFinished(false);
+    setQuizPassed(false);
+    setZeroEmotion('idle');
+    setZeroComment(null);
   };
 
   const handleFinishLesson = () => {
@@ -599,80 +653,130 @@ export const ActiveLesson: React.FC = () => {
       {/* STAGE 3: QUIZ */}
       {stage === 3 && (
         <div className="border border-[#00ff66]/40 bg-[#020804] p-5 rounded space-y-4">
-          {(() => {
-            const quizList = isBossFight ? currentSector.bossChallenge.questions : currentNode.quiz;
-            const currentQ = quizList[currentQuizIdx];
+          {quizFinished && !quizPassed ? (
+            /* Quiz Failed (< 50%) Blocking Screen */
+            <div className="border-2 border-red-900 bg-[#120204] p-5 rounded text-center space-y-4 font-mono">
+              <div className="w-12 h-12 rounded-full bg-red-950 border border-red-600 flex items-center justify-center mx-auto text-red-500">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
 
-            return (
-              <>
-                <div className="flex items-center justify-between border-b border-[#00ff66]/20 pb-2">
-                  <span className="text-xs font-mono text-[#00ff66] font-bold">
-                    ВОПРОС {currentQuizIdx + 1} ИЗ {quizList.length}
+              <div>
+                <span className="text-[10px] tracking-widest text-red-400 uppercase block font-mono">
+                  // ДОСТУП ЗАБЛОКИРОВАН: НИЗКАЯ ТОЧНОСТЬ
+                </span>
+                <h3 className="text-base font-bold text-red-400 mt-1 uppercase">
+                  ТЕСТ УЗЛА НЕ СДАН ({Math.round((quizScore / (isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length)) * 100)}%)
+                </h3>
+              </div>
+
+              <div className="p-3 bg-black/70 border border-red-800/60 rounded text-xs space-y-1.5">
+                <p className="text-gray-300">
+                  Правильных ответов:{' '}
+                  <span className="font-bold text-red-400">{quizScore}</span> из{' '}
+                  <span className="font-bold text-white">
+                    {isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length}
                   </span>
-                  <span className="text-[11px] text-gray-500">
-                    ПРОВЕРКА АРХИТЕКТУРНОГО ПОНИМАНИЯ
-                  </span>
-                </div>
+                </p>
+                <p className="text-[11px] text-red-300 leading-relaxed font-sans">
+                  Для завершения узла и перехода к следующим этапам необходимо набрать не менее <strong>50% правильных ответов</strong>. Пересдайте тест или вернитесь к теории.
+                </p>
+              </div>
 
-                <div>
-                  <h4 className="text-sm font-bold text-[#caffd8] leading-relaxed mb-4">
-                    {currentQ.question}
-                  </h4>
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={handleRetryQuiz}
+                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-red-950 hover:bg-red-900 border border-red-600 text-red-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  ПЕРЕСДАТЬ ТЕСТ
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBackToTheoryFromQuiz}
+                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-gray-700 hover:bg-gray-800 text-gray-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  ПОВТОРИТЬ ТЕОРИЮ
+                </button>
+              </div>
+            </div>
+          ) : (
+            (() => {
+              const quizList = isBossFight ? currentSector.bossChallenge.questions : currentNode.quiz;
+              const currentQ = quizList[currentQuizIdx];
 
-                  <div className="space-y-2">
-                    {currentQ.options.map((opt, idx) => {
-                      const isSelected = selectedOption === idx;
-                      const isCorrect = idx === currentQ.correctIndex;
+              return (
+                <>
+                  <div className="flex items-center justify-between border-b border-[#00ff66]/20 pb-2">
+                    <span className="text-xs font-mono text-[#00ff66] font-bold">
+                      ВОПРОС {currentQuizIdx + 1} ИЗ {quizList.length}
+                    </span>
+                    <span className="text-[11px] text-gray-500">
+                      ПРОВЕРКА АРХИТЕКТУРНОГО ПОНИМАНИЯ
+                    </span>
+                  </div>
 
-                      let btnStyle = 'border-[#00ff66]/30 bg-black/40 text-[#caffd8] hover:border-[#00ff66]';
-                      if (quizAnswered) {
-                        if (isCorrect) {
-                          btnStyle = 'border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66] font-bold';
-                        } else if (isSelected) {
-                          btnStyle = 'border-[#ff3366] bg-[#ff3366]/20 text-[#ff3366] line-through';
-                        } else {
-                          btnStyle = 'border-gray-800 opacity-50';
+                  <div>
+                    <h4 className="text-sm font-bold text-[#caffd8] leading-relaxed mb-4">
+                      {currentQ.question}
+                    </h4>
+
+                    <div className="space-y-2">
+                      {currentQ.options.map((opt, idx) => {
+                        const isSelected = selectedOption === idx;
+                        const isCorrect = idx === currentQ.correctIndex;
+
+                        let btnStyle = 'border-[#00ff66]/30 bg-black/40 text-[#caffd8] hover:border-[#00ff66]';
+                        if (quizAnswered) {
+                          if (isCorrect) {
+                            btnStyle = 'border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66] font-bold';
+                          } else if (isSelected) {
+                            btnStyle = 'border-[#ff3366] bg-[#ff3366]/20 text-[#ff3366] line-through';
+                          } else {
+                            btnStyle = 'border-gray-800 opacity-50';
+                          }
                         }
-                      }
 
-                      return (
-                        <button
-                          key={idx}
-                          disabled={quizAnswered}
-                          onClick={() => handleSelectQuizOption(idx)}
-                          className={`w-full text-left p-3 rounded border text-xs leading-relaxed transition-all flex items-start gap-2.5 cursor-pointer ${btnStyle}`}
-                        >
-                          <span className="font-mono text-[#00ff66] font-bold">[{idx + 1}]</span>
-                          <span>{opt}</span>
-                        </button>
-                      );
-                    })}
+                        return (
+                          <button
+                            key={idx}
+                            disabled={quizAnswered}
+                            onClick={() => handleSelectQuizOption(idx)}
+                            className={`w-full text-left p-3 rounded border text-xs leading-relaxed transition-all flex items-start gap-2.5 cursor-pointer ${btnStyle}`}
+                          >
+                            <span className="font-mono text-[#00ff66] font-bold">[{idx + 1}]</span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizAnswered && (
+                      <div className="mt-4 p-3 bg-black/60 border border-[#00ff66]/30 rounded text-xs text-[#caffd8] leading-relaxed">
+                        <p className="font-bold text-[#00ff66] mb-1">
+                          {selectedOption === currentQ.correctIndex ? '✓ ВЕРНО!' : '✗ ОШИБКА (-1 HP)'}
+                        </p>
+                        <p className="text-[11px] text-[#00ff66]/80">{currentQ.explanation}</p>
+                      </div>
+                    )}
                   </div>
 
                   {quizAnswered && (
-                    <div className="mt-4 p-3 bg-black/60 border border-[#00ff66]/30 rounded text-xs text-[#caffd8] leading-relaxed">
-                      <p className="font-bold text-[#00ff66] mb-1">
-                        {selectedOption === currentQ.correctIndex ? '✓ ВЕРНО!' : '✗ ОШИБКА (-1 HP)'}
-                      </p>
-                      <p className="text-[11px] text-[#00ff66]/80">{currentQ.explanation}</p>
+                    <div className="flex justify-end pt-2">
+                      <button
+                        onClick={handleNextQuizQuestion}
+                        className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer"
+                      >
+                        {currentQuizIdx + 1 < quizList.length ? 'СЛЕДУЮЩИЙ ВОПРОС' : isBossFight ? 'СОСТАВИТЬ ИТОГОВЫЙ ОТЧЕТ' : 'ЗАВЕРШИТЬ УЗЕЛ'}
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
                     </div>
                   )}
-                </div>
-
-                {quizAnswered && (
-                  <div className="flex justify-end pt-2">
-                    <button
-                      onClick={handleNextQuizQuestion}
-                      className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer"
-                    >
-                      {currentQuizIdx + 1 < quizList.length ? 'СЛЕДУЮЩИЙ ВОПРОС' : isBossFight ? 'СОСТАВИТЬ ИТОГОВЫЙ ОТЧЕТ' : 'ЗАВЕРШИТЬ МОДУЛЬ'}
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </>
-            );
-          })()}
+                </>
+              );
+            })()
+          )}
         </div>
       )}
 

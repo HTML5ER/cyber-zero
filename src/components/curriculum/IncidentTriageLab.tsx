@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { IncidentTriageInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
-import { Shield, CheckCircle, Zap, ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw } from 'lucide-react';
+import { Shield, CheckCircle, Zap, ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw, AlertTriangle } from 'lucide-react';
 
 interface IncidentTriageLabProps {
   interactive: IncidentTriageInteractive;
@@ -99,45 +99,55 @@ export const IncidentTriageLab: React.FC<IncidentTriageLabProps> = ({
 
   if (isFinished) {
     const percentage = Math.round((score / interactive.incidents.length) * 100);
+    const passed = percentage >= 50;
+
     return (
       <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 rounded-lg space-y-4 text-center">
-        <div className="w-12 h-12 mx-auto rounded-full bg-[#00ff66]/10 border border-[#00ff66] flex items-center justify-center">
-          <Award className="w-6 h-6 text-[#00ff66]" />
+        <div className={`w-12 h-12 mx-auto rounded-full ${passed ? 'bg-[#00ff66]/10 border-[#00ff66] text-[#00ff66]' : 'bg-red-950/60 border-red-600 text-red-500'} border flex items-center justify-center`}>
+          {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
         </div>
         <div>
           <h3 className="text-base font-bold text-[#caffd8] uppercase tracking-wider">
-            ТРИАЖ ИНЦИДЕНТОВ ЗАВЕРШЁН
+            {passed ? 'ТРИАЖ ИНЦИДЕНТОВ ЗАВЕРШЁН' : 'ТРИАЖ НЕ СДАН (МЕНЕЕ 50%)'}
           </h3>
           <p className="text-xs text-gray-400 mt-1">
-            Правильно определено: <span className="font-bold text-[#00ff66]">{score}</span> из {interactive.incidents.length} ({percentage}%)
+            Правильно определено: <span className={`font-bold ${passed ? 'text-[#00ff66]' : 'text-red-400'}`}>{score}</span> из {interactive.incidents.length} ({percentage}%)
           </p>
         </div>
 
         <div className="p-3 bg-black/60 border border-[#00ff66]/20 rounded text-xs text-[#caffd8]">
-          <p>
-            {percentage === 100
-              ? 'Идеальная классификация! Ты мыслишь как настоящий архитектор безопасности и безошибочно сопоставляешь инцидент с нужной гранью триады CIA.'
-              : 'Триада CIA — фундамент любого защитного анализа. Закрепи разбор недостающих защитных контролей перед финальным экзаменом!'}
-          </p>
+          {passed ? (
+            <p>
+              {percentage === 100
+                ? 'Идеальная классификация! Ты мыслишь как настоящий архитектор безопасности и безошибочно сопоставляешь инцидент с нужной гранью триады CIA.'
+                : 'Триада CIA — фундамент любого защитного анализа. Закрепи разбор недостающих защитных контролей перед финальным экзаменом!'}
+            </p>
+          ) : (
+            <p className="text-red-300">
+              Порог не пройден (требуется минимум 50%). Для перехода дальше повторите разбор инцидентов и правильно сопоставьте нарушенные грани CIA. Доступ заблокирован.
+            </p>
+          )}
         </div>
 
         <div className="flex gap-2 pt-2">
           <button
             type="button"
             onClick={handleRestart}
-            className="flex-1 py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className={`${passed ? 'flex-1' : 'w-full'} min-h-[44px] py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             ПОВТОРИТЬ
           </button>
-          <button
-            type="button"
-            onClick={onComplete}
-            className="flex-1 py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
-          >
-            ПРОДОЛЖИТЬ
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {passed && (
+            <button
+              type="button"
+              onClick={onComplete}
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
+            >
+              ПРОДОЛЖИТЬ
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
     );
