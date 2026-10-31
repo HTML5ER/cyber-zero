@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { PracticalLabInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
 import { copyToClipboard } from '../../utils/clipboard';
+import { getStorageItem, setStorageItem } from '../../utils/storage';
 import { Terminal, Copy, Check, CheckSquare, Square, ArrowRight } from 'lucide-react';
 
 interface PracticalLabProps {
@@ -19,7 +20,7 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
 
   const [completedSteps, setCompletedSteps] = useState<number[]>(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      const saved = getStorageItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
@@ -32,10 +33,10 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
 
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
 
-  // Sync completed steps to localStorage
+  // Sync completed steps to localStorage / CloudStorage
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(completedSteps));
+      setStorageItem(storageKey, JSON.stringify(completedSteps));
     } catch {
       // Ignore quota errors
     }

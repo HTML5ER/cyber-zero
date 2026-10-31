@@ -1,14 +1,29 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MODULE_01_DATA } from '../data/module01Data';
 import { MODULE_02_DATA } from '../data/module02Data';
+import {
+  CURRICULUM_MODULES_LIST,
+  CURRICULUM_MODULES_MAP,
+  resolveModuleByNodeId,
+  getNextIncompleteCurriculumAction
+} from '../data/curriculumRegistry';
+import {
+  isCloudStorageAvailable,
+  getStorageItem,
+  setStorageItem,
+  syncUserProgressWithCloud
+} from '../utils/storage';
 import { CiaTriadCards } from '../components/curriculum/CiaTriadCards';
 import { RoleMatcherLab } from '../components/curriculum/RoleMatcherLab';
 import { PracticalLab } from '../components/curriculum/PracticalLab';
 import { IncidentTriageLab } from '../components/curriculum/IncidentTriageLab';
 import { ModularLessonPlayer } from '../components/curriculum/ModularLessonPlayer';
+import { MediaSimCard } from '../components/curriculum/MediaSimCard';
+import { RoadmapView } from '../components/RoadmapView';
 import { GameProvider } from '../context/GameContext';
 import { copyToClipboard } from '../utils/clipboard';
+import type { UserProfile } from '../types';
 
 describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', () => {
   describe('Data Integrity & Verbatim Requirements', () => {
@@ -75,6 +90,9 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(l4.screens.length).toBe(2);
       expect(l4.interactive).toBeNull();
       expect(l4.screens[1].title).toContain('Stuxnet');
+      expect(l4.mediaSpec).toBeDefined();
+      expect(l4.mediaSpec?.visualDescription).toContain('Stuxnet');
+      expect(l4.mediaSpec?.durationSec).toBe(45);
     });
 
     it('should verify exactly 12 final exam questions with non-empty explanations', () => {
@@ -484,6 +502,439 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
         // Explanation must be revealed immediately
         expect(screen.getByText(/Главное свойство червя — автономная репликация по сети/i)).toBeDefined();
       });
+    });
+  });
+
+  // =========================================================================
+  // TASK 1: UNIFIED CURRICULUM REGISTRY TESTS
+  // =========================================================================
+  describe('Unified Curriculum Registry (curriculumRegistry.ts)', () => {
+    it('contains registered modules M01 and M02 in CURRICULUM_MODULES_LIST', () => {
+      expect(CURRICULUM_MODULES_LIST.length).toBe(2);
+      expect(CURRICULUM_MODULES_LIST[0].moduleId).toBe('mod_01_need_for_cybersecurity');
+      expect(CURRICULUM_MODULES_LIST[1].moduleId).toBe('mod_02_attacks_concepts_techniques');
+      expect(CURRICULUM_MODULES_MAP['mod_01_need_for_cybersecurity']).toBe(MODULE_01_DATA);
+      expect(CURRICULUM_MODULES_MAP['mod_02_attacks_concepts_techniques']).toBe(MODULE_02_DATA);
+    });
+
+    it('resolves direct lesson IDs across Module 1 and Module 2', () => {
+      const resM1L1 = resolveModuleByNodeId('les_1_1');
+      expect(resM1L1).not.toBeNull();
+      expect(resM1L1?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(resM1L1?.mode).toBe('lesson');
+      expect(resM1L1?.lessonId).toBe('les_1_1');
+
+      const resM2L3 = resolveModuleByNodeId('les_2_3');
+      expect(resM2L3).not.toBeNull();
+      expect(resM2L3?.module.moduleId).toBe(MODULE_02_DATA.moduleId);
+      expect(resM2L3?.mode).toBe('lesson');
+      expect(resM2L3?.lessonId).toBe('les_2_3');
+    });
+
+    it('resolves quiz aliases and numbered patterns', () => {
+      expect(resolveModuleByNodeId('module_quiz')?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_01_quiz')?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_01_quiz')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_02_quiz')?.module.moduleId).toBe(MODULE_02_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_02_quiz')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_quiz_2')?.module.moduleId).toBe(MODULE_02_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz_2')?.mode).toBe('quiz');
+    });
+
+    it('resolves module IDs to their first lesson', () => {
+      const m1Res = resolveModuleByNodeId('mod_01_need_for_cybersecurity');
+      expect(m1Res?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(m1Res?.mode).toBe('lesson');
+      expect(m1Res?.lessonId).toBe('les_1_1');
+
+      const m2Res = resolveModuleByNodeId('mod_02_attacks_concepts_techniques');
+      expect(m2Res?.module.moduleId).toBe(MODULE_02_DATA.moduleId);
+      expect(m2Res?.mode).toBe('lesson');
+      expect(m2Res?.lessonId).toBe('les_2_1');
+    });
+
+    it('resolves null or empty nodeId to default Module 1 Lesson 1, and invalid string to null', () => {
+      const defRes = resolveModuleByNodeId(null);
+      expect(defRes?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(defRes?.lessonId).toBe('les_1_1');
+
+      const undefRes = resolveModuleByNodeId(undefined);
+      expect(undefRes?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+
+      const invalidRes = resolveModuleByNodeId('random_nonexistent_xyz');
+      expect(invalidRes).toBeNull();
+    });
+
+    it('computes next incomplete curriculum action for Dashboard', () => {
+      // 1. Initial user (no progress) -> Lesson 1.1
+      const initialAction = getNextIncompleteCurriculumAction([]);
+      expect(initialAction.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(initialAction.targetNodeId).toBe('les_1_1');
+      expect(initialAction.isAllCompleted).toBe(false);
+
+      // 2. All M01 lessons completed, exam pending -> Module 1 quiz
+      const lessonsM01Done = ['les_1_1', 'les_1_2', 'les_1_3', 'les_1_4'];
+      const examM01Action = getNextIncompleteCurriculumAction(lessonsM01Done);
+      expect(examM01Action.module.moduleId).toBe(MODULE_01_DATA.moduleId);
+      expect(examM01Action.targetNodeId).toBe('module_01_quiz');
+      expect(examM01Action.label).toContain('ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 1');
+
+      // 3. Module 1 exam passed -> advances to Module 2 Lesson 2.1
+      const m01FullyDone = ['mod_01_need_for_cybersecurity'];
+      const m02Action = getNextIncompleteCurriculumAction(m01FullyDone);
+      expect(m02Action.module.moduleId).toBe(MODULE_02_DATA.moduleId);
+      expect(m02Action.targetNodeId).toBe('les_2_1');
+
+      // 4. Both Module 1 and Module 2 completed -> all completed flag
+      const allDone = ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'];
+      const finishAction = getNextIncompleteCurriculumAction(allDone);
+      expect(finishAction.isAllCompleted).toBe(true);
+      expect(finishAction.label).toContain('КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН');
+    });
+  });
+
+  // =========================================================================
+  // TASK 5: HYBRID CLOUD STORAGE & SAFE TMA CHECKS
+  // =========================================================================
+  describe('Hybrid Storage & Telegram CloudStorage Sync (storage.ts)', () => {
+    const originalTelegram = (window as unknown as { Telegram?: unknown }).Telegram;
+
+    beforeEach(() => {
+      (window as unknown as { Telegram?: unknown }).Telegram = undefined;
+    });
+
+    afterEach(() => {
+      (window as unknown as { Telegram?: unknown }).Telegram = originalTelegram;
+    });
+
+    it('isCloudStorageAvailable returns false when Telegram WebApp or initData is missing', () => {
+      expect(isCloudStorageAvailable()).toBe(false);
+
+      (window as unknown as { Telegram?: unknown }).Telegram = { WebApp: {} };
+      expect(isCloudStorageAvailable()).toBe(false);
+
+      (window as unknown as { Telegram?: unknown }).Telegram = {
+        WebApp: {
+          initData: '',
+          isVersionAtLeast: () => true,
+          CloudStorage: { getItem: vi.fn(), setItem: vi.fn(), getItems: vi.fn(), removeItem: vi.fn() }
+        }
+      };
+      expect(isCloudStorageAvailable()).toBe(false);
+    });
+
+    it('isCloudStorageAvailable returns false when WebApp version is below 6.9', () => {
+      (window as unknown as { Telegram?: unknown }).Telegram = {
+        WebApp: {
+          initData: 'query_id=test',
+          isVersionAtLeast: (v: string) => v < '6.9' ? true : false,
+          CloudStorage: { getItem: vi.fn(), setItem: vi.fn(), getItems: vi.fn(), removeItem: vi.fn() }
+        }
+      };
+      expect(isCloudStorageAvailable()).toBe(false);
+    });
+
+    it('isCloudStorageAvailable returns true only when initData and version >= 6.9 with methods exist', () => {
+      (window as unknown as { Telegram?: unknown }).Telegram = {
+        WebApp: {
+          initData: 'query_id=test_auth',
+          isVersionAtLeast: (v: string) => v === '6.9',
+          CloudStorage: { getItem: vi.fn(), setItem: vi.fn(), getItems: vi.fn(), removeItem: vi.fn() }
+        }
+      };
+      expect(isCloudStorageAvailable()).toBe(true);
+    });
+
+    it('setStorageItem and getStorageItem handle synchronous localStorage writes', () => {
+      const testKey = 'cz_test_sync_key';
+      setStorageItem(testKey, 'cyber_zero_payload');
+      expect(getStorageItem(testKey)).toBe('cyber_zero_payload');
+      localStorage.removeItem(testKey);
+    });
+
+    it('syncUserProgressWithCloud merges completedNodes via Set union and XP via Math.max', async () => {
+      const mockCloudUser: Partial<UserProfile> = {
+        xp: 450,
+        completedNodes: ['les_1_2', 'les_1_3'],
+        completedCases: ['case_beta'],
+        unlockedBadges: ['badge_net']
+      };
+
+      (window as unknown as { Telegram?: unknown }).Telegram = {
+        WebApp: {
+          initData: 'query_id=auth',
+          isVersionAtLeast: () => true,
+          CloudStorage: {
+            getItem: vi.fn((_key: string, cb: (err: Error | null, val: string) => void) => {
+              cb(null, JSON.stringify({ user: mockCloudUser }));
+            }),
+            setItem: vi.fn()
+          }
+        }
+      };
+
+      const localUser: UserProfile = {
+        id: 'u_test',
+        username: 'ZERO_OPERATOR',
+        xp: 250,
+        rank: 'Script Kiddie',
+        lives: 5,
+        maxLives: 5,
+        streak: 1,
+        lastActiveDate: '2026-10-31',
+        completedNodes: ['les_1_1', 'les_1_2'],
+        completedCases: ['case_alpha'],
+        solvedBlitzCount: 2,
+        savedReports: [],
+        unlockedBadges: [],
+        soundEnabled: true,
+        theme: 'matrix',
+        tamperDetected: false
+      };
+
+      const merged = await syncUserProgressWithCloud('cz_state_key', localUser);
+      expect(merged).not.toBeNull();
+      // Set union of nodes: les_1_1, les_1_2, les_1_3
+      expect(merged?.completedNodes).toContain('les_1_1');
+      expect(merged?.completedNodes).toContain('les_1_2');
+      expect(merged?.completedNodes).toContain('les_1_3');
+      expect(merged?.completedNodes.length).toBe(3);
+      // Math.max of XP: 450 vs 250 -> 450
+      expect(merged?.xp).toBe(450);
+      // Cases union
+      expect(merged?.completedCases).toEqual(expect.arrayContaining(['case_alpha', 'case_beta']));
+    });
+  });
+
+  // =========================================================================
+  // TASK 4: MEDIA SIMULATIONS (MediaSimCard.tsx)
+  // =========================================================================
+  describe('Tactical Media Simulations (MediaSimCard.tsx)', () => {
+    it('renders MediaSimCard component with radar visualization, log, and voiceover transcript', () => {
+      const onNext = vi.fn();
+      const onPrev = vi.fn();
+      const spec = MODULE_01_DATA.lessons[0].mediaSpec!;
+      expect(spec).toBeDefined();
+
+      render(
+        <MediaSimCard
+          mediaSpec={spec}
+          lessonTitle="Введение в угрозы"
+          nextLabel="ПЕРЕЙТИ К ПРАКТИКЕ"
+          onNext={onNext}
+          onPrev={onPrev}
+        />
+      );
+
+      // Threat Radar title & duration
+      expect(screen.getByText(/ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ/i)).toBeDefined();
+      expect(screen.getByText(/45 SEC SIM/i)).toBeDefined();
+
+      // Transcript and terminal logs
+      expect(screen.getByText(/РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO/i)).toBeDefined();
+      expect(screen.getByText(new RegExp(spec.voiceoverText.slice(0, 30), 'i'))).toBeDefined();
+
+      // Action button
+      const advBtn = screen.getByRole('button', { name: /ПЕРЕЙТИ К ПРАКТИКЕ/i });
+      fireEvent.click(advBtn);
+      expect(onNext).toHaveBeenCalledTimes(1);
+    });
+
+    it('displays MediaSimCard in ModularLessonPlayer for les_1_1 between theory and lab', () => {
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_01_DATA}
+            initialLessonId="les_1_1"
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // les_1_1 has 3 theory screens. Navigate through them:
+      // Screen 1 -> 2
+      fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+      // Screen 2 -> 3
+      fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+      // Screen 3 (last theory) -> Click 'К СИМУЛЯЦИИ' to reach Media Simulation Briefing screen!
+      fireEvent.click(screen.getByRole('button', { name: /К СИМУЛЯЦИИ/i }));
+
+      // Now we should see the MediaSimCard screen
+      expect(screen.getAllByText(/ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO/i)).toBeDefined();
+
+      // Button must lead to interactive lab
+      const toLabBtn = screen.getByRole('button', { name: /ПЕРЕЙТИ К ПРАКТИКУМУ/i });
+      fireEvent.click(toLabBtn);
+
+      // Now in RoleMatcherLab
+      expect(screen.getByText(/Тренажёр 1.1/i)).toBeDefined();
+    });
+
+    it('displays MediaSimCard in ModularLessonPlayer for les_1_4 (Stuxnet Air-Gap breach)', () => {
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_01_DATA}
+            initialLessonId="les_1_4"
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // les_1_4 has 2 theory screens.
+      // Screen 1 -> 2
+      fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+      // Screen 2 (last theory) -> Media Simulation Briefing screen
+      fireEvent.click(screen.getByRole('button', { name: /К СИМУЛЯЦИИ/i }));
+
+      // Stuxnet simulation briefing
+      expect(screen.getAllByText(/ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/Анатомия Stuxnet/i)).toBeDefined();
+
+      // Since les_1_4 has no interactive, the button says "ЗАВЕРШИТЬ УРОК"
+      const finishBtn = screen.getByRole('button', { name: /ЗАВЕРШИТЬ УРОК/i });
+      fireEvent.click(finishBtn);
+
+      // Lesson complete summary
+      expect(screen.getByText(/УРОК УСПЕШНО ОСВОЕН/i)).toBeDefined();
+    });
+
+    it('displays MediaSimCard in ModularLessonPlayer for les_2_1 (WannaCry / Network Worm simulation)', () => {
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_02_DATA}
+            initialLessonId="les_2_1"
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // les_2_1 has 3 theory screens.
+      fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+      fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+      fireEvent.click(screen.getByRole('button', { name: /К СИМУЛЯЦИИ/i }));
+
+      // Simulation screen
+      expect(screen.getAllByText(/ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/WannaCry/i)).toBeDefined();
+    });
+  });
+
+  // =========================================================================
+  // TASK 3: DETERMINISTIC QUIZ SHUFFLE
+  // =========================================================================
+  describe('Fisher-Yates Quiz Shuffle & Option Mapping', () => {
+    it('persists questionShuffles array in session storage and renders all options', () => {
+      const storageKey = `cz_module_session_${MODULE_01_DATA.moduleId}`;
+      localStorage.removeItem(storageKey);
+
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_01_DATA}
+            initialLessonId="module_quiz"
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // 1. Check session in localStorage
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      expect(saved.questionShuffles).toBeDefined();
+      expect(Array.isArray(saved.questionShuffles)).toBe(true);
+      expect(saved.questionShuffles.length).toBe(MODULE_01_DATA.quiz.length);
+
+      // Each item in questionShuffles must be a permutation of [0, 1, 2, 3]
+      saved.questionShuffles.forEach((p: number[]) => {
+        expect(p.length).toBe(4);
+        expect(p.slice().sort()).toEqual([0, 1, 2, 3]);
+      });
+
+      // 2. Select the correct option regardless of shuffle order
+      const q1 = MODULE_01_DATA.quiz[0];
+      const correctOptionText = q1.options[q1.correctIndex];
+      const correctBtn = screen.getByRole('button', { name: new RegExp(correctOptionText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') });
+      fireEvent.click(correctBtn);
+
+      // Explanation is immediately displayed
+      expect(screen.getByText(q1.explanation)).toBeDefined();
+
+      // Clean up
+      localStorage.removeItem(storageKey);
+    });
+  });
+
+  // =========================================================================
+  // TASK 2: ROADMAPVIEW M01..M05 COMPACT SELECTOR
+  // =========================================================================
+  describe('RoadmapView M01..M05 Mobile Compact Selector', () => {
+    it('renders 5 module slots with touch targets (M01..M05) and displays active module', () => {
+      render(
+        <GameProvider>
+          <RoadmapView />
+        </GameProvider>
+      );
+
+      // Should render slot buttons M01 to M05
+      expect(screen.getByRole('button', { name: /M01/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /M02/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /M03/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /M04/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /M05/i })).toBeDefined();
+
+      // M01 default active card title
+      expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
+    });
+
+    it('switches between M01 and M02 when clicking tabs', () => {
+      render(
+        <GameProvider>
+          <RoadmapView />
+        </GameProvider>
+      );
+
+      // Click M02
+      const m02Btn = screen.getByRole('button', { name: /M02/i });
+      fireEvent.click(m02Btn);
+
+      // Card updates to Module 2
+      expect(screen.getByText('Атаки, концепции и техники')).toBeDefined();
+      expect(screen.getByText(/Анатомия уязвимостей, механика малвари/i)).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 2/i)).toBeDefined();
+
+      // Switch back to M01
+      const m01Btn = screen.getByRole('button', { name: /M01/i });
+      fireEvent.click(m01Btn);
+      expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
+    });
+
+    it('locked slots M03..M05 indicate СКОРО and do not switch active module', () => {
+      render(
+        <GameProvider>
+          <RoadmapView />
+        </GameProvider>
+      );
+
+      // Click locked M03
+      const m03Btn = screen.getByRole('button', { name: /M03/i });
+      expect(m03Btn.textContent).toContain('СКОРО');
+
+      fireEvent.click(m03Btn);
+      // Still stays on active M01
+      expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
     });
   });
 });

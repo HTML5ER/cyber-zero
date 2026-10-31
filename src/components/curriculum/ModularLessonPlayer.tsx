@@ -7,6 +7,8 @@ import { CiaTriadCards } from './CiaTriadCards';
 import { RoleMatcherLab } from './RoleMatcherLab';
 import { PracticalLab } from './PracticalLab';
 import { IncidentTriageLab } from './IncidentTriageLab';
+import { MediaSimCard } from './MediaSimCard';
+import { getStorageItem, setStorageItem } from '../../utils/storage';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -26,6 +28,22 @@ interface ModularLessonPlayerProps {
   onBackToRoadmap: () => void;
 }
 
+/**
+ * Fisher-Yates deterministic shuffle of 4 question options [0, 1, 2, 3]
+ */
+export function generateQuestionShuffles(quizLength: number): number[][] {
+  const shuffles: number[][] = [];
+  for (let q = 0; q < quizLength; q++) {
+    const indices = [0, 1, 2, 3];
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    shuffles.push(indices);
+  }
+  return shuffles;
+}
+
 export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   moduleData,
   initialLessonId,
@@ -38,7 +56,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   const getSavedSession = () => {
     try {
       if (typeof window === 'undefined') return null;
-      const raw = localStorage.getItem(storageKey);
+      const raw = getStorageItem(storageKey);
       if (raw) {
         return JSON.parse(raw);
       }
@@ -50,7 +68,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
   const savedSession = getSavedSession();
 
-  // Active view: 'lesson' (screens + interactive) or 'quiz' (12 exam questions)
+  // Active view: 'lesson' (screens + interactive) or 'quiz' (12/15 exam questions)
   const [activeLessonId, setActiveLessonId] = useState<string>(() => {
     if (initialLessonId && initialLessonId !== 'module_quiz' && initialLessonId !== moduleData.moduleId) {
       return initialLessonId;
@@ -108,9 +126,20 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     return Boolean(savedSession?.quizFinished);
   });
 
+  // Deterministic shuffled option mappings per question: array of [0..3] permutations
+  const [questionShuffles, setQuestionShuffles] = useState<number[][]>(() => {
+    if (
+      Array.isArray(savedSession?.questionShuffles) &&
+      savedSession.questionShuffles.length === moduleData.quiz.length
+    ) {
+      return savedSession.questionShuffles;
+    }
+    return generateQuestionShuffles(moduleData.quiz.length);
+  });
+
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Sync state to localStorage on every change
+  // Sync state to localStorage / Telegram CloudStorage on every change
   useEffect(() => {
     try {
       const payload = {
@@ -121,9 +150,10 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
         quizScore,
         selectedQuizOption,
         quizFinished,
+        questionShuffles,
         savedAt: Date.now()
       };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
+      setStorageItem(storageKey, JSON.stringify(payload));
     } catch {
       // Ignore quota errors
     }
@@ -135,17 +165,29 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     quizIdx,
     quizScore,
     selectedQuizOption,
-    quizFinished
+    quizFinished,
+    questionShuffles
   ]);
 
   // Current lesson object
   const currentLesson: CurriculumLesson =
     moduleData.lessons.find((l) => l.lessonId === activeLessonId) || moduleData.lessons[0];
 
-  const totalLessonScreens = currentLesson.screens.length;
-  // If interactive exists, it's step `totalLessonScreens`. The step after that is completion.
+  const totalTheoryScreens = currentLesson.screens.length;
+  const hasMediaSim = Boolean(currentLesson.mediaSpec);
   const hasInteractive = Boolean(currentLesson.interactive);
-  const maxStep = totalLessonScreens + (hasInteractive ? 1 : 0);
+
+  // Total steps in this lesson:
+  // 0 .. totalTheoryScreens - 1: Theory screens
+  // totalTheoryScreens (if hasMediaSim): Media Simulation briefing screen
+  // totalTheoryScreens + (hasMediaSim ? 1 : 0) (if hasInteractive): Interactive Lab
+  // maxStep: Lesson Summary / Complete Screen
+  const maxStep = totalTheoryScreens + (hasMediaSim ? 1 : 0) + (hasInteractive ? 1 : 0);
+
+  const isTheoryScreen = currentScreenIdx < totalTheoryScreens;
+  const isMediaSimScreen = hasMediaSim && currentScreenIdx === totalTheoryScreens;
+  const isInteractiveScreen = hasInteractive && currentScreenIdx === (totalTheoryScreens + (hasMediaSim ? 1 : 0));
+  const isLessonCompleteScreen = currentScreenIdx === maxStep;
 
   // Scroll to top when changing screens or questions
   useEffect(() => {
@@ -197,6 +239,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       setSelectedQuizOption(null);
       setQuizScore(0);
       setQuizFinished(false);
+      setQuestionShuffles(generateQuestionShuffles(moduleData.quiz.length));
     }
     setZeroEmotion('talking');
     setZeroComment(
@@ -225,15 +268,17 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   };
 
   // ----------------------------------------------------
-  // Quiz Question Submission
+  // Quiz Question Submission with Shuffled Options
   // ----------------------------------------------------
   const currentQuizQ: QuizQuestion = moduleData.quiz[quizIdx];
+  const currentShuffle = questionShuffles[quizIdx] || [0, 1, 2, 3];
 
-  const handleSelectQuizOption = (optIdx: number) => {
+  const handleSelectQuizOption = (btnIdx: number) => {
     if (selectedQuizOption !== null) return; // Block repeat clicks!
-    setSelectedQuizOption(optIdx);
+    setSelectedQuizOption(btnIdx);
 
-    const isCorrect = optIdx === currentQuizQ.correctIndex;
+    const originalOptionIdx = currentShuffle[btnIdx];
+    const isCorrect = originalOptionIdx === currentQuizQ.correctIndex;
     recordQuizAttempt(currentQuizQ.topicTags || ['cybersecurity-fundamentals'], isCorrect);
 
     if (isCorrect) {
@@ -278,6 +323,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     setSelectedQuizOption(null);
     setQuizScore(0);
     setQuizFinished(false);
+    setQuestionShuffles(generateQuestionShuffles(moduleData.quiz.length));
     setZeroEmotion('idle');
   };
 
@@ -377,7 +423,8 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   // ====================================================
   if (isQuizMode) {
     const isAnswered = selectedQuizOption !== null;
-    const isCurrentCorrect = selectedQuizOption === currentQuizQ.correctIndex;
+    const isCurrentCorrect =
+      selectedQuizOption !== null && currentShuffle[selectedQuizOption] === currentQuizQ.correctIndex;
     const quizProgress = Math.round(((quizIdx + 1) / moduleData.quiz.length) * 100);
 
     return (
@@ -420,11 +467,12 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             {currentQuizQ.question}
           </h3>
 
-          {/* 4 Option Buttons (Locked after click) */}
+          {/* 4 Shuffled Option Buttons (Locked after click) */}
           <div className="space-y-2 pt-1">
-            {currentQuizQ.options.map((opt, idx) => {
-              const isSelected = selectedQuizOption === idx;
-              const isCorrectTarget = idx === currentQuizQ.correctIndex;
+            {currentShuffle.map((origIdx, btnIdx) => {
+              const opt = currentQuizQ.options[origIdx];
+              const isSelected = selectedQuizOption === btnIdx;
+              const isCorrectTarget = origIdx === currentQuizQ.correctIndex;
 
               let btnClass = 'bg-[#031508] border-white/10 text-gray-200 hover:border-[#00ff66]/50 hover:bg-[#00ff66]/5';
 
@@ -440,14 +488,14 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
               return (
                 <button
-                  key={idx}
+                  key={btnIdx}
                   type="button"
                   disabled={isAnswered}
-                  onClick={() => handleSelectQuizOption(idx)}
+                  onClick={() => handleSelectQuizOption(btnIdx)}
                   className={`w-full p-3 rounded border text-left text-xs leading-relaxed transition-all flex items-start justify-between cursor-pointer min-h-[46px] ${btnClass}`}
                 >
                   <div className="flex items-start gap-2 pr-2">
-                    <span className="font-mono text-gray-400 font-bold">{idx + 1}.</span>
+                    <span className="font-mono text-gray-400 font-bold">{btnIdx + 1}.</span>
                     <span className="font-sans">{opt}</span>
                   </div>
                   {isAnswered && isCorrectTarget && (
@@ -499,10 +547,6 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   // ====================================================
   // 3. LESSON SCREEN-BY-SCREEN PLAYER
   // ====================================================
-  const isTheoryScreen = currentScreenIdx < totalLessonScreens;
-  const isInteractiveScreen = hasInteractive && currentScreenIdx === totalLessonScreens;
-  const isLessonCompleteScreen = currentScreenIdx === maxStep;
-
   // Active theory screen
   const activeScreen: CurriculumScreen | undefined = currentLesson.screens[currentScreenIdx];
 
@@ -528,7 +572,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             ? 'УРОК ЗАВЕРШЁН'
             : isInteractiveScreen
             ? 'ИНТЕРАКТИВНАЯ ЛАБА'
-            : `ЭКРАН ${currentScreenIdx + 1} ИЗ ${totalLessonScreens}`}
+            : isMediaSimScreen
+            ? 'ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ'
+            : `ЭКРАН ${currentScreenIdx + 1} ИЗ ${totalTheoryScreens}`}
         </span>
       </div>
 
@@ -564,7 +610,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
           className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border border-[#00e5ff]/30 bg-[#001720] text-[#00e5ff] hover:bg-[#00e5ff]/20 flex-shrink-0 cursor-pointer"
         >
           <Award className="w-3 h-3" />
-          <span>ЭКЗАМЕН (12 В.)</span>
+          <span>ЭКЗАМЕН ({moduleData.quiz.length} В.)</span>
         </button>
       </div>
 
@@ -658,14 +704,33 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               onClick={handleNextScreen}
               className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
             >
-              <span>{currentScreenIdx + 1 < totalLessonScreens ? 'ДАЛЕЕ' : hasInteractive ? 'К ЛАБЕ' : 'ЗАВЕРШИТЬ'}</span>
+              <span>
+                {currentScreenIdx + 1 < totalTheoryScreens
+                  ? 'ДАЛЕЕ'
+                  : hasMediaSim
+                  ? 'К СИМУЛЯЦИИ'
+                  : hasInteractive
+                  ? 'К ЛАБЕ'
+                  : 'ЗАВЕРШИТЬ'}
+              </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* SCREEN TYPE B: INTERACTIVE LAB SCREEN */}
+      {/* SCREEN TYPE B: MEDIA SIMULATION BRIEFING SCREEN */}
+      {isMediaSimScreen && currentLesson.mediaSpec && (
+        <MediaSimCard
+          mediaSpec={currentLesson.mediaSpec}
+          lessonTitle={currentLesson.title}
+          onPrev={handlePrevScreen}
+          onNext={handleNextScreen}
+          nextLabel={hasInteractive ? 'ПЕРЕЙТИ К ПРАКТИКУМУ' : 'ЗАВЕРШИТЬ УРОК'}
+        />
+      )}
+
+      {/* SCREEN TYPE C: INTERACTIVE LAB SCREEN */}
       {isInteractiveScreen && currentLesson.interactive && (
         <div className="space-y-4">
           {currentLesson.interactive.type === 'role_matcher' && (

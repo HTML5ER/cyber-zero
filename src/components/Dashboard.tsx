@@ -1,7 +1,6 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
-import { MODULE_01_DATA } from '../data/module01Data';
-import { MODULE_02_DATA } from '../data/module02Data';
+import { getNextIncompleteCurriculumAction } from '../data/curriculumRegistry';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
 import { ASCII_BANNER } from '../utils/asciiArt';
@@ -11,29 +10,14 @@ import { Play, FileText, Zap, ShieldAlert, BookOpen } from 'lucide-react';
 export const Dashboard: React.FC = () => {
   const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
 
-  // Check completion of Module 1 & Module 2
-  const isModule1ExamDone = user.completedNodes.includes(MODULE_01_DATA.moduleId);
-  const isModule2ExamDone = user.completedNodes.includes(MODULE_02_DATA.moduleId);
-
-  // Active module in curriculum: Module 2 if Module 1 is complete, otherwise Module 1
-  const activeModule = isModule1ExamDone ? MODULE_02_DATA : MODULE_01_DATA;
-
-  const nextLesson =
-    activeModule.lessons.find((l) => !user.completedNodes.includes(l.lessonId)) ||
-    activeModule.lessons[0];
-
-  const allLessonsDone = activeModule.lessons.every((l) =>
-    user.completedNodes.includes(l.lessonId)
-  );
+  // Determine current active item dynamically via Curriculum Registry
+  const nextAction = getNextIncompleteCurriculumAction(user.completedNodes);
+  const activeModule = nextAction.module;
   const isModuleExamDone = user.completedNodes.includes(activeModule.moduleId);
-
-  const targetNodeId = allLessonsDone && !isModuleExamDone
-    ? (activeModule.moduleNumber === 2 ? 'module_02_quiz' : 'module_01_quiz')
-    : nextLesson.lessonId;
-
   const completedLessonsCount = activeModule.lessons.filter((l) =>
     user.completedNodes.includes(l.lessonId)
   ).length;
+  const allLessonsDone = completedLessonsCount === activeModule.lessons.length;
 
   const moduleProgress = isModuleExamDone
     ? 100
@@ -94,17 +78,17 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <h3 className="text-base sm:text-lg font-bold text-[#caffd8] mb-1">
-              {isModule1ExamDone && isModule2ExamDone
-                ? 'МОДУЛИ 1 И 2 ПОЛНОСТЬЮ ОСВОЕНЫ!'
+              {nextAction.isAllCompleted
+                ? 'ВСЕ МОДУЛИ ПРОГРАММЫ ПОЛНОСТЬЮ ОСВОЕНЫ!'
                 : allLessonsDone && !isModuleExamDone
                 ? `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${activeModule.moduleNumber} (${activeModule.quiz.length} ВОПРОСОВ)`
-                : nextLesson.title}
+                : nextAction.label}
             </h3>
             <p className="text-xs text-[#00ff66]/70 leading-relaxed mb-4">
-              {isModule1ExamDone && isModule2ExamDone
+              {nextAction.isAllCompleted
                 ? 'Все фундаментальные навыки и техники атак сданы на отлично. Переходи к расследованиям инцидентов и CTF-челленджам.'
                 : allLessonsDone && !isModuleExamDone
-                ? `Все уроки пройдены! Пройди экзаменационное тестирование из ${activeModule.quiz.length} вопросов для подтверждения квалификации (+${activeModule.examXp || 300} XP).`
+                ? `Все уроки пройдены! Пройди экзаменационное тестирование из ${activeModule.quiz.length} вопросов для подтверждения квалификации (+${activeModule.examXp || 250} XP).`
                 : activeModule.subtitle}
             </p>
 
@@ -122,7 +106,7 @@ export const Dashboard: React.FC = () => {
               [УРОКОВ СДАНО: {completedLessonsCount} / {activeModule.lessons.length}]
             </div>
             <button
-              onClick={() => handleStartNode(targetNodeId)}
+              onClick={() => handleStartNode(nextAction.targetNodeId)}
               className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] hover:shadow-[0_0_15px_#00ff66] transition-all cursor-pointer"
             >
               <Play className="w-4 h-4 fill-black" />

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
 import { computeStateIntegrity, verifyStateIntegrity } from '../utils/cryptoValidator';
+import { setStorageItem, syncUserProgressWithCloud } from '../utils/storage';
 
 export interface GameContextType {
   user: UserProfile;
@@ -154,19 +155,28 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Telegram WebApp lifecycle initialization
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const tg = (window as unknown as { Telegram?: { WebApp?: { ready: () => void; expand: () => void } } }).Telegram?.WebApp;
+      const tg = (window as unknown as { Telegram?: { WebApp?: { ready?: () => void; expand?: () => void } } }).Telegram?.WebApp;
       if (tg) {
-        tg.ready();
-        tg.expand();
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
       }
     }
   }, []);
 
-  // Save signed state to localStorage on change
+  // CloudStorage hydration check
+  useEffect(() => {
+    syncUserProgressWithCloud(STORAGE_KEY, user).then((merged) => {
+      if (merged) {
+        setUser(merged);
+      }
+    });
+  }, []);
+
+  // Save signed state to localStorage and sync to Telegram CloudStorage on change
   useEffect(() => {
     try {
       const integritySignature = computeStateIntegrity(user);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, integritySignature }));
+      setStorageItem(STORAGE_KEY, JSON.stringify({ user, integritySignature }));
     } catch {
       // Ignore quota exceeded
     }

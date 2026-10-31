@@ -1,8 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
-import { MODULE_01_DATA } from '../data/module01Data';
-import { MODULE_02_DATA } from '../data/module02Data';
+import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
 import { sound } from '../utils/soundEffects';
 import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
 
@@ -11,10 +10,17 @@ export const RoadmapView: React.FC = () => {
   const tabsContainerRef = useRef<HTMLDivElement>(null);
 
   const [selectedModuleNum, setSelectedModuleNum] = useState<number>(() => {
-    return user.completedNodes.includes(MODULE_01_DATA.moduleId) ? 2 : 1;
+    const firstModule = CURRICULUM_MODULES_LIST[0];
+    const secondModule = CURRICULUM_MODULES_LIST[1];
+    if (firstModule && user.completedNodes.includes(firstModule.moduleId) && secondModule) {
+      return secondModule.moduleNumber;
+    }
+    return firstModule ? firstModule.moduleNumber : 1;
   });
 
-  const activeModuleData = selectedModuleNum === 2 ? MODULE_02_DATA : MODULE_01_DATA;
+  const activeModuleData =
+    CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === selectedModuleNum) ||
+    CURRICULUM_MODULES_LIST[0];
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
 
@@ -129,48 +135,73 @@ export const RoadmapView: React.FC = () => {
         </p>
       </div>
 
-      {/* Featured Modular Course: Modules 1 & 2 (Fundamental IT Skills) */}
+      {/* Featured Modular Course: Modules 1..5 (Fundamental IT Skills) */}
       {activeSectorId === 0 && (
         <div className="border border-[#00ff66]/50 bg-[#020d05] p-4 rounded-lg shadow-[0_0_15px_rgba(0,255,102,0.15)] space-y-3">
-          {/* Module Selector Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#00ff66]/20">
-            <button
-              type="button"
-              onClick={() => {
-                sound.playBeep(980, 0.03);
-                setSelectedModuleNum(1);
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                selectedModuleNum === 1
-                  ? 'bg-[#00ff66] text-black shadow-[0_0_10px_rgba(0,255,102,0.3)]'
-                  : 'bg-black/60 border border-white/10 text-gray-400 hover:text-white hover:border-[#00ff66]/30'
-              }`}
-            >
-              {user.completedNodes.includes(MODULE_01_DATA.moduleId) && (
-                <CheckCircle2 className={`w-3.5 h-3.5 ${selectedModuleNum === 1 ? 'text-black' : 'text-[#00ff66]'}`} />
-              )}
-              МОДУЛЬ 1 // ПОТРЕБНОСТЬ В ИБ
-            </button>
+          {/* M01..M05 Compact Mobile Touch Selector */}
+          <div className="grid grid-cols-5 gap-1.5 pb-2 border-b border-[#00ff66]/20">
+            {[
+              { num: 1, code: 'M01', title: 'Основы ИБ' },
+              { num: 2, code: 'M02', title: 'Атаки и техники' },
+              { num: 3, code: 'M03', title: 'Безопасность ОС' },
+              { num: 4, code: 'M04', title: 'Сети и крипто' },
+              { num: 5, code: 'M05', title: 'Облака и K8s' }
+            ].map((slot) => {
+              const mod = CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === slot.num);
+              const isAvailable = Boolean(mod);
+              const isSelected = selectedModuleNum === slot.num;
+              const isExamDone = mod && user.completedNodes.includes(mod.moduleId);
 
-            <button
-              type="button"
-              onClick={() => {
-                sound.playBeep(980, 0.03);
-                setSelectedModuleNum(2);
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                selectedModuleNum === 2
-                  ? 'bg-[#00ff66] text-black shadow-[0_0_10px_rgba(0,255,102,0.3)]'
-                  : 'bg-black/60 border border-white/10 text-gray-400 hover:text-white hover:border-[#00ff66]/30'
-              }`}
-            >
-              {user.completedNodes.includes(MODULE_02_DATA.moduleId) && (
-                <CheckCircle2 className={`w-3.5 h-3.5 ${selectedModuleNum === 2 ? 'text-black' : 'text-[#00ff66]'}`} />
-              )}
-              МОДУЛЬ 2 // АТАКИ И ТЕХНИКИ
-            </button>
+              if (isAvailable && mod) {
+                return (
+                  <button
+                    key={slot.num}
+                    type="button"
+                    onClick={() => {
+                      sound.playBeep(980, 0.03);
+                      setSelectedModuleNum(slot.num);
+                    }}
+                    className={`min-h-[46px] rounded p-1 flex flex-col items-center justify-center transition-all cursor-pointer border ${
+                      isSelected
+                        ? 'bg-[#00ff66] text-black border-[#00ff66] font-bold shadow-[0_0_12px_rgba(0,255,102,0.4)]'
+                        : isExamDone
+                        ? 'bg-[#00170a] border-[#00ff66]/50 text-[#00ff66] hover:bg-[#00ff66]/10'
+                        : 'bg-black/70 border-white/10 text-gray-300 hover:border-[#00ff66]/40 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span className="font-mono text-xs font-bold">{slot.code}</span>
+                      {isExamDone && (
+                        <CheckCircle2 className={`w-3 h-3 ${isSelected ? 'text-black' : 'text-[#00ff66]'}`} />
+                      )}
+                    </div>
+                    <span className="text-[9px] font-mono opacity-80 leading-tight">
+                      {isExamDone ? 'СДАН ✓' : 'АКТИВЕН'}
+                    </span>
+                  </button>
+                );
+              }
+
+              // Locked future module slot (M03..M05)
+              return (
+                <button
+                  key={slot.num}
+                  type="button"
+                  onClick={() => sound.playError()}
+                  title={`${slot.code}: ${slot.title} (Скоро)`}
+                  className="min-h-[46px] rounded p-1 flex flex-col items-center justify-center border border-dashed border-white/15 bg-black/40 text-gray-500 cursor-not-allowed opacity-60"
+                >
+                  <div className="flex items-center gap-0.5 text-gray-500">
+                    <Lock className="w-2.5 h-2.5" />
+                    <span className="font-mono text-[11px] font-bold">{slot.code}</span>
+                  </div>
+                  <span className="text-[8px] font-mono text-gray-600 tracking-tighter">СКОРО</span>
+                </button>
+              );
+            })}
           </div>
 
+          {/* Module Passport Card Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/10 pb-2.5">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded bg-[#00ff66]/20 text-[#00ff66]">
@@ -199,6 +230,24 @@ export const RoadmapView: React.FC = () => {
           <p className="text-xs text-gray-300 font-sans leading-relaxed">
             {activeModuleData.subtitle}
           </p>
+
+          {/* Module Metrics Row */}
+          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-[#00ff66]/80 bg-black/40 p-2 rounded border border-white/5">
+            <span className="bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/20">
+              ⏱ {activeModuleData.estimatedMinutes} МИН
+            </span>
+            <span className="bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/20">
+              УРОКОВ: {activeModuleData.lessons.filter((l) => user.completedNodes.includes(l.lessonId)).length} / {activeModuleData.lessons.length}
+            </span>
+            <span className="bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/20">
+              АТТЕСТАЦИЯ:{' '}
+              {user.completedNodes.includes(activeModuleData.moduleId) ? (
+                <span className="text-[#00ff66] font-bold">СДАНА (+XP) ✓</span>
+              ) : (
+                <span className="text-gray-400">ТРЕБУЕТСЯ</span>
+              )}
+            </span>
+          </div>
 
           {/* Lessons List Chips */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -234,9 +283,7 @@ export const RoadmapView: React.FC = () => {
             <button
               type="button"
               onClick={() =>
-                handleOpenModularLesson(
-                  selectedModuleNum === 2 ? 'module_02_quiz' : 'module_01_quiz'
-                )
+                handleOpenModularLesson(`module_0${activeModuleData.moduleNumber}_quiz`)
               }
               className={`p-2 rounded border text-left flex items-center justify-between text-xs font-mono transition-all cursor-pointer ${
                 user.completedNodes.includes(activeModuleData.moduleId)
@@ -249,7 +296,7 @@ export const RoadmapView: React.FC = () => {
                 <span className="font-bold">Финальный экзамен модуля</span>
               </div>
               <span className="text-[10px] bg-[#00e5ff]/10 px-1.5 py-0.5 rounded border border-[#00e5ff]/30 text-[#00e5ff]">
-                {activeModuleData.quiz.length} вопр. (+{activeModuleData.examXp || (selectedModuleNum === 2 ? 300 : 250)} XP)
+                {activeModuleData.quiz.length} вопр. (+{activeModuleData.examXp || 250} XP)
               </span>
             </button>
           </div>

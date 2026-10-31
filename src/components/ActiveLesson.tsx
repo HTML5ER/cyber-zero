@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
-import { MODULE_01_DATA } from '../data/module01Data';
-import { MODULE_02_DATA } from '../data/module02Data';
+import { resolveModuleByNodeId } from '../data/curriculumRegistry';
 import { ModularLessonPlayer } from './curriculum/ModularLessonPlayer';
 import { ConstructZero } from './ConstructZero';
 import { sound } from '../utils/soundEffects';
@@ -33,40 +32,13 @@ export const ActiveLesson: React.FC = () => {
     setCurrentView 
   } = useGame();
 
-  // If activeNodeId is part of Modular Curriculum (Module 2), route to ModularLessonPlayer with MODULE_02_DATA!
-  const isModule2Lesson =
-    activeNodeId === 'mod_02_attacks_concepts_techniques' ||
-    Boolean(activeNodeId && activeNodeId.startsWith('les_2_')) ||
-    activeNodeId === 'module_02_quiz' ||
-    activeNodeId === 'module_quiz_2';
-
-  if (isModule2Lesson) {
+  // Check if activeNodeId belongs to any registered Modular Curriculum module (M01..M05)
+  const curriculumTarget = resolveModuleByNodeId(activeNodeId);
+  if (curriculumTarget) {
     return (
       <ModularLessonPlayer
-        moduleData={MODULE_02_DATA}
-        initialLessonId={
-          activeNodeId === 'module_02_quiz' || activeNodeId === 'module_quiz_2'
-            ? 'module_quiz'
-            : (activeNodeId || 'les_2_1')
-        }
-        onBackToRoadmap={() => setCurrentView('roadmap')}
-      />
-    );
-  }
-
-  // If activeNodeId is part of Modular Curriculum (Module 1), route to ModularLessonPlayer with MODULE_01_DATA!
-  const isModule1Lesson =
-    !activeNodeId ||
-    activeNodeId === 'mod_01_need_for_cybersecurity' ||
-    activeNodeId.startsWith('les_1_') ||
-    activeNodeId === 'module_quiz' ||
-    activeNodeId === 'module_01_quiz';
-
-  if (isModule1Lesson) {
-    return (
-      <ModularLessonPlayer
-        moduleData={MODULE_01_DATA}
-        initialLessonId={activeNodeId === 'module_01_quiz' ? 'module_quiz' : (activeNodeId || 'les_1_1')}
+        moduleData={curriculumTarget.module}
+        initialLessonId={curriculumTarget.mode === 'quiz' ? 'module_quiz' : curriculumTarget.lessonId}
         onBackToRoadmap={() => setCurrentView('roadmap')}
       />
     );
