@@ -3,7 +3,7 @@ import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
 import { sound } from '../utils/soundEffects';
-import { CheckCircle2, Lock, Play, Skull, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
+import { CheckCircle2, Lock, Play, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
 
 export const RoadmapView: React.FC = () => {
   const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
@@ -50,18 +50,8 @@ export const RoadmapView: React.FC = () => {
     }
   };
 
-  const handleOpenNode = (nodeId: string, isLocked: boolean) => {
-    if (isLocked) {
-      sound.playError();
-      return;
-    }
-    sound.playBeep(1150, 0.05);
-    setActiveNodeId(nodeId);
-    setCurrentView('lesson');
-  };
-
-  const isSector0Complete = SECTORS_DATA[0].nodes.every((n) => user.completedNodes.includes(n.id));
-
+  const isSector0Complete = CURRICULUM_MODULES_LIST.every((m) => user.completedNodes.includes(m.moduleId));
+  const completedModulesCount = CURRICULUM_MODULES_LIST.filter((m) => user.completedNodes.includes(m.moduleId)).length;
 
   return (
     <div className="space-y-6 pb-16">
@@ -126,8 +116,10 @@ export const RoadmapView: React.FC = () => {
               {currentSector.title}
             </h2>
           </div>
-          <div className="text-xs text-[#00ff66]/60">
-            ПРОГРЕСС: {currentSector.nodes.filter((n) => user.completedNodes.includes(n.id)).length} / {currentSector.nodes.length} УЗЛОВ
+          <div className="text-xs text-[#00ff66]/60 font-mono">
+            {activeSectorId === 0
+              ? `ПРОГРЕСС: ${completedModulesCount} / 5 МОДУЛЕЙ`
+              : 'СТАТУС: ЗАБЛОКИРОВАНО'}
           </div>
         </div>
         <p className="text-xs text-[#00ff66]/70">
@@ -219,11 +211,20 @@ export const RoadmapView: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => handleOpenModularLesson(activeModuleData.lessons[0].lessonId)}
+              onClick={() => {
+                const incompleteLesson = activeModuleData.lessons.find((l) => !user.completedNodes.includes(l.lessonId));
+                if (incompleteLesson) {
+                  handleOpenModularLesson(incompleteLesson.lessonId);
+                } else {
+                  handleOpenModularLesson(`module_0${activeModuleData.moduleNumber}_quiz`);
+                }
+              }}
               className="flex items-center gap-1.5 bg-[#00ff66] text-black font-bold px-3 py-1.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)] self-start sm:self-auto"
             >
               <Play className="w-3.5 h-3.5 fill-black" />
-              ОТКРЫТЬ МОДУЛЬ {activeModuleData.moduleNumber}
+              {activeModuleData.lessons.some((l) => user.completedNodes.includes(l.lessonId))
+                ? `ПРОДОЛЖИТЬ МОДУЛЬ ${activeModuleData.moduleNumber}`
+                : `ОТКРЫТЬ МОДУЛЬ ${activeModuleData.moduleNumber}`}
             </button>
           </div>
 
@@ -303,126 +304,23 @@ export const RoadmapView: React.FC = () => {
         </div>
       )}
 
-      {/* Interactive Topology Skill Tree */}
-      <div className="relative py-4 max-w-xl mx-auto">
-        {/* Connecting central cable line */}
-        <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-[#00ff66]/20 z-0"></div>
-
-        <div className="space-y-8 relative z-10">
-          {currentSector.nodes.map((node, index) => {
-            const isCompleted = user.completedNodes.includes(node.id);
-            // Available if first node or previous node is completed
-            const isAvailable = index === 0 || user.completedNodes.includes(currentSector.nodes[index - 1].id);
-            const isLocked = !isCompleted && !isAvailable;
-
-            const isEven = index % 2 === 0;
-
-            return (
-              <div 
-                key={node.id}
-                className={`flex items-center gap-4 ${isEven ? 'flex-row' : 'flex-row-reverse'}`}
-              >
-                {/* Node Card */}
-                <div 
-                  onClick={() => handleOpenNode(node.id, isLocked)}
-                  className={`w-1/2 p-3 rounded border transition-all cursor-pointer ${
-                    isCompleted
-                      ? 'bg-[#021508]/80 border-[#00ff66] shadow-[0_0_12px_rgba(0,255,102,0.2)]'
-                      : isAvailable
-                      ? 'bg-[#020a05] border-[#00ff66] animate-pulse hover:shadow-[0_0_15px_#00ff66]'
-                      : 'bg-[#010402] border-gray-800 opacity-60 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10px] font-bold mb-1">
-                    <span className={isCompleted ? 'text-[#00ff66]' : isAvailable ? 'text-[#00ff66]' : 'text-gray-500'}>
-                      {node.code}
-                    </span>
-                    {isCompleted ? (
-                      <span className="text-[#00ff66] flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> СДАНО
-                      </span>
-                    ) : isAvailable ? (
-                      <span className="text-[#00ff66] font-bold">ДОСТУПНО</span>
-                    ) : (
-                      <span className="text-gray-500 flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> ЗАБЛОКИРОВАНО
-                      </span>
-                    )}
-                  </div>
-
-                  <h4 className="text-xs font-bold text-[#caffd8] line-clamp-2 mb-1">
-                    {node.title.replace(/^\[.*?\]\s*/, '')}
-                  </h4>
-
-                  <div className="text-[10px] text-[#00ff66]/50 truncate">
-                    {node.externalLab.platform}: {node.externalLab.roomName}
-                  </div>
-                </div>
-
-                {/* Central Connector Circle */}
-                <div 
-                  onClick={() => handleOpenNode(node.id, isLocked)}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center border-2 cursor-pointer transition-transform hover:scale-110 select-none ${
-                    isCompleted
-                      ? 'bg-[#00ff66] border-white text-black shadow-[0_0_15px_#00ff66]'
-                      : isAvailable
-                      ? 'bg-[#020804] border-[#00ff66] text-[#00ff66] animate-bounce'
-                      : 'bg-black border-gray-800 text-gray-700'
-                  }`}
-                >
-                  {isCompleted ? (
-                    <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
-                  ) : isAvailable ? (
-                    <Play className="w-4 h-4 fill-current ml-0.5" />
-                  ) : (
-                    <Lock className="w-4 h-4" />
-                  )}
-                </div>
-
-                {/* Placeholder spacer for alternating zigzag layout */}
-                <div className="w-1/2"></div>
-              </div>
-            );
-          })}
-
-          {/* Sector Boss Challenge Node (Boss Fight) */}
-          <div className="pt-6 text-center">
-            <div 
-              onClick={() => {
-                if (!isSector0Complete) {
-                  sound.playError();
-                  return;
-                }
-                sound.playBeep(1400, 0.08);
-                setActiveNodeId('boss_fight_0');
-                setCurrentView('lesson');
-              }}
-              className={`max-w-md mx-auto p-4 rounded border-2 transition-all cursor-pointer ${
-                isSector0Complete
-                  ? 'border-[#ff3366] bg-[#1a0208] shadow-[0_0_20px_rgba(255,51,102,0.4)] hover:scale-102'
-                  : 'border-gray-800 bg-[#060204] opacity-60 cursor-not-allowed'
-              }`}
-            >
-              <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#ff3366] mb-1">
-                <Skull className="w-4 h-4" />
-                <span>ИТОГОВАЯ КОНТРОЛЬНАЯ // BOSS CHALLENGE</span>
-                <Skull className="w-4 h-4" />
-              </div>
-              <h3 className="text-sm font-bold text-[#ffd5df] mb-2">
-                {currentSector.bossChallenge.title}
-              </h3>
-              <p className="text-[11px] text-[#ff809b] mb-3">
-                {isSector0Complete 
-                  ? 'Все 6 узлов сданы! Приступайте к криминалистическому анализу скомпрометированного хоста и защите Incident Report.'
-                  : 'Заблокировано. Пройдите все 6 обучающих узлов сектора для открытия финального испытания.'}
-              </p>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-white bg-[#ff3366]/30 py-1.5 px-3 rounded inline-block">
-                {isSector0Complete ? '[НАЧАТЬ БОСС-РЕЙД →]' : '[УЗЛЫ НЕ ЗАВЕРШЕНЫ]'}
-              </div>
-            </div>
+      {/* Locked Higher Sectors Placeholder */}
+      {activeSectorId > 0 && (
+        <div className="border border-[#00ff66]/20 bg-[#020d05] p-6 rounded-lg text-center space-y-3 max-w-xl mx-auto my-6">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#00ff66]/10 border border-[#00ff66]/30 text-[#00ff66]">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h3 className="text-sm font-bold text-[#caffd8] uppercase font-mono">
+            {currentSector.title} // ЗАБЛОКИРОВАНО
+          </h3>
+          <p className="text-xs text-gray-400 max-w-md mx-auto leading-relaxed">
+            {currentSector.description}
+          </p>
+          <div className="text-[10px] font-mono text-[#00ff66]/80 bg-black/60 py-1.5 px-3 rounded inline-block border border-white/10">
+            ТРЕБУЕТСЯ: Завершить аттестацию по всем модулям Сектора 0 (Fundamental IT Skills)
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
