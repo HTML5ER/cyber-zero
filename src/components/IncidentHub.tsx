@@ -13,6 +13,7 @@ import {
   type ReportEvaluationResult
 } from '../utils/reportEvaluator';
 import { exportCase, importCase, type CaseSharePackage } from '../utils/caseSharing';
+import { copyToClipboard } from '../utils/clipboard';
 import confetti from 'canvas-confetti';
 import { 
   FileText, 
@@ -1222,11 +1223,13 @@ export const IncidentHub: React.FC = () => {
                 <div className="flex items-center justify-between text-[11px] text-[#c2f7ff] mb-1">
                   <span>ШИФР-ТОКЕН КЕЙСА (ДЛЯ ПРЯМОЙ ОТПРАВКИ В ЧАТ):</span>
                   <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(exportPackage.cipherToken);
-                      setCopiedToken(true);
-                      setTimeout(() => setCopiedToken(false), 2000);
-                      sound.playKeyClick();
+                    onClick={async () => {
+                      const ok = await copyToClipboard(exportPackage.cipherToken);
+                      if (ok) {
+                        setCopiedToken(true);
+                        setTimeout(() => setCopiedToken(false), 2000);
+                        sound.playKeyClick();
+                      }
                     }}
                     className="text-[#00e5ff] hover:text-white flex items-center gap-1 text-[10px]"
                   >
@@ -1244,11 +1247,13 @@ export const IncidentHub: React.FC = () => {
                 <div className="flex items-center justify-between text-[11px] text-[#c2f7ff] mb-1">
                   <span>ВЕБ-ССЫЛКА С ПАРАМЕТРОМ ?case=:</span>
                   <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(exportPackage.webUrl);
-                      setCopiedWeb(true);
-                      setTimeout(() => setCopiedWeb(false), 2000);
-                      sound.playKeyClick();
+                    onClick={async () => {
+                      const ok = await copyToClipboard(exportPackage.webUrl);
+                      if (ok) {
+                        setCopiedWeb(true);
+                        setTimeout(() => setCopiedWeb(false), 2000);
+                        sound.playKeyClick();
+                      }
                     }}
                     className="text-[#00e5ff] hover:text-white flex items-center gap-1 text-[10px]"
                   >
@@ -1267,11 +1272,13 @@ export const IncidentHub: React.FC = () => {
                   <span>ССЫЛКА TELEGRAM MINI APP (?startapp=...):</span>
                   {exportPackage.isTelegramSupported && exportPackage.telegramUrl && (
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(exportPackage.telegramUrl!);
-                        setCopiedTg(true);
-                        setTimeout(() => setCopiedTg(false), 2000);
-                        sound.playKeyClick();
+                      onClick={async () => {
+                        const ok = await copyToClipboard(exportPackage.telegramUrl!);
+                        if (ok) {
+                          setCopiedTg(true);
+                          setTimeout(() => setCopiedTg(false), 2000);
+                          sound.playKeyClick();
+                        }
                       }}
                       className="text-[#00e5ff] hover:text-white flex items-center gap-1 text-[10px]"
                     >

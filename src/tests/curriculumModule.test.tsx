@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MODULE_01_DATA } from '../data/module01Data';
 import { CiaTriadCards } from '../components/curriculum/CiaTriadCards';
 import { RoleMatcherLab } from '../components/curriculum/RoleMatcherLab';
@@ -7,6 +7,7 @@ import { PracticalLab } from '../components/curriculum/PracticalLab';
 import { IncidentTriageLab } from '../components/curriculum/IncidentTriageLab';
 import { ModularLessonPlayer } from '../components/curriculum/ModularLessonPlayer';
 import { GameProvider } from '../context/GameContext';
+import { copyToClipboard } from '../utils/clipboard';
 
 describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', () => {
   describe('Data Integrity & Verbatim Requirements', () => {
@@ -150,7 +151,9 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
         const copyBtns = screen.getAllByRole('button', { name: /СКОПИРОВАТЬ КОМАНДУ/i });
         expect(copyBtns.length).toBeGreaterThanOrEqual(1);
 
-        fireEvent.click(copyBtns[0]);
+        await act(async () => {
+          fireEvent.click(copyBtns[0]);
+        });
         expect(navigator.clipboard.writeText).toHaveBeenCalled();
       }
     });
@@ -229,6 +232,119 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       // Next Question button appears
       const nextQBtn = screen.getByRole('button', { name: /СЛЕДУЮЩИЙ ВОПРОС/i });
       expect(nextQBtn).toBeDefined();
+    });
+
+    it('restores in-progress exam state from localStorage when Telegram WebView reloads', () => {
+      const storageKey = `cz_module_session_${MODULE_01_DATA.moduleId}`;
+      const savedExamState = {
+        activeLessonId: 'les_1_1',
+        isQuizMode: true,
+        currentScreenIdx: 0,
+        quizIdx: 9, // Question 10 (0-indexed 9)
+        quizScore: 8,
+        selectedQuizOption: null,
+        quizFinished: false
+      };
+      localStorage.setItem(storageKey, JSON.stringify(savedExamState));
+
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_01_DATA}
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // Should automatically restore to Question 10 of 12!
+      expect(screen.getByText(/ВОПРОС 10 ИЗ 12/i)).toBeDefined();
+      expect(screen.getByText(MODULE_01_DATA.quiz[9].question)).toBeDefined();
+
+      // Clean up
+      localStorage.removeItem(storageKey);
+    });
+
+    it('restores in-progress lesson screen index from localStorage', () => {
+      const storageKey = `cz_module_session_${MODULE_01_DATA.moduleId}`;
+      const savedLessonState = {
+        activeLessonId: 'les_1_1',
+        isQuizMode: false,
+        currentScreenIdx: 1, // Screen 2
+        quizIdx: 0,
+        quizScore: 0,
+        selectedQuizOption: null,
+        quizFinished: false
+      };
+      localStorage.setItem(storageKey, JSON.stringify(savedLessonState));
+
+      const onBack = vi.fn();
+      render(
+        <GameProvider>
+          <ModularLessonPlayer
+            moduleData={MODULE_01_DATA}
+            onBackToRoadmap={onBack}
+          />
+        </GameProvider>
+      );
+
+      // Should restore directly at Screen 2
+      expect(screen.getByRole('heading', { name: /Классификация атакующих \(Threat Actors\)/i })).toBeDefined();
+      expect(screen.getByText(/ЭКРАН 2 ИЗ 3/i)).toBeDefined();
+
+      // Clean up
+      localStorage.removeItem(storageKey);
+    });
+  });
+
+  describe('TMA Android WebView Clipboard Fallback & Persistence', () => {
+    it('uses navigator.clipboard.writeText when permitted', async () => {
+      const writeTextMock = vi.fn().mockResolvedValue(undefined);
+      Object.assign(navigator, {
+        clipboard: { writeText: writeTextMock }
+      });
+
+      const res = await copyToClipboard('Get-NetTCPConnection');
+      expect(res).toBe(true);
+      expect(writeTextMock).toHaveBeenCalledWith('Get-NetTCPConnection');
+    });
+
+    it('falls back to document.execCommand copy when writeText throws NotAllowedError', async () => {
+      const writeTextMock = vi.fn().mockRejectedValue(new DOMException('NotAllowedError', 'NotAllowedError'));
+      Object.assign(navigator, {
+        clipboard: { writeText: writeTextMock }
+      });
+
+      const execCommandMock = vi.fn().mockReturnValue(true);
+      document.execCommand = execCommandMock;
+
+      const res = await copyToClipboard('ss -tulnp');
+      expect(res).toBe(true);
+      expect(writeTextMock).toHaveBeenCalledWith('ss -tulnp');
+      expect(execCommandMock).toHaveBeenCalledWith('copy');
+    });
+
+    it('restores checked lab steps from localStorage in PracticalLab', () => {
+      const interactive = MODULE_01_DATA.lessons[1].interactive;
+      if (interactive?.type === 'practical_lab') {
+        const storageKey = `cz_lab_${interactive.title.replace(/\s+/g, '_')}`;
+        // Pre-save steps 1 and 2 as completed
+        localStorage.setItem(storageKey, JSON.stringify([1, 2]));
+
+        const onComplete = vi.fn();
+        render(
+          <PracticalLab
+            interactive={interactive}
+            onComplete={onComplete}
+          />
+        );
+
+        // Header shows 2 / 4 steps completed
+        expect(screen.getByText(/ЧЕК-ЛИСТ:/i)).toBeDefined();
+        expect(screen.getByText('2')).toBeDefined();
+
+        localStorage.removeItem(storageKey);
+      }
     });
   });
 });

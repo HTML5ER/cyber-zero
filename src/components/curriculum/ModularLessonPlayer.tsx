@@ -32,28 +32,111 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   onBackToRoadmap
 }) => {
   const { user, addXp, completeNode, recordQuizAttempt } = useGame();
+  const storageKey = `cz_module_session_${moduleData.moduleId}`;
 
-  // Active view: 'lesson' (screens + interactive) or 'quiz' (12 exam questions) or 'module_overview'
-  const [activeLessonId, setActiveLessonId] = useState<string>(
-    initialLessonId || moduleData.lessons[0].lessonId
-  );
-  const [isQuizMode, setIsQuizMode] = useState<boolean>(initialLessonId === 'module_quiz');
+  // Helper to read initial saved state
+  const getSavedSession = () => {
+    try {
+      if (typeof window === 'undefined') return null;
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        return JSON.parse(raw);
+      }
+    } catch {
+      // Ignore
+    }
+    return null;
+  };
+
+  const savedSession = getSavedSession();
+
+  // Active view: 'lesson' (screens + interactive) or 'quiz' (12 exam questions)
+  const [activeLessonId, setActiveLessonId] = useState<string>(() => {
+    if (initialLessonId && initialLessonId !== 'module_quiz' && initialLessonId !== moduleData.moduleId) {
+      return initialLessonId;
+    }
+    if (savedSession?.activeLessonId && moduleData.lessons.some((l) => l.lessonId === savedSession.activeLessonId)) {
+      return savedSession.activeLessonId;
+    }
+    return moduleData.lessons[0].lessonId;
+  });
+
+  const [isQuizMode, setIsQuizMode] = useState<boolean>(() => {
+    if (initialLessonId === 'module_quiz') return true;
+    if (initialLessonId && initialLessonId !== moduleData.moduleId) return false;
+    return Boolean(savedSession?.isQuizMode);
+  });
 
   // Lesson Screen state (0-indexed for screens)
-  // Total steps in a lesson = screens.length + (interactive ? 1 : 0) + 1 (Lesson summary)
-  const [currentScreenIdx, setCurrentScreenIdx] = useState<number>(0);
+  const [currentScreenIdx, setCurrentScreenIdx] = useState<number>(() => {
+    if (initialLessonId && initialLessonId !== savedSession?.activeLessonId) {
+      return 0;
+    }
+    if (typeof savedSession?.currentScreenIdx === 'number') {
+      return Math.max(0, savedSession.currentScreenIdx);
+    }
+    return 0;
+  });
 
   // ZERO reaction state
   const [zeroEmotion, setZeroEmotion] = useState<'idle' | 'talking' | 'grinning' | 'angry' | 'glitch'>('idle');
   const [zeroComment, setZeroComment] = useState<string | null>(null);
 
-  // Final Quiz state
-  const [quizIdx, setQuizIdx] = useState<number>(0);
-  const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(null);
-  const [quizScore, setQuizScore] = useState<number>(0);
-  const [quizFinished, setQuizFinished] = useState<boolean>(false);
+  // Final Quiz state (Persisted so users never lose progress on 10/12 if Telegram WebView reloads)
+  const [quizIdx, setQuizIdx] = useState<number>(() => {
+    if (typeof savedSession?.quizIdx === 'number' && savedSession.quizIdx >= 0 && savedSession.quizIdx < moduleData.quiz.length) {
+      return savedSession.quizIdx;
+    }
+    return 0;
+  });
+
+  const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(() => {
+    if (typeof savedSession?.selectedQuizOption === 'number') {
+      return savedSession.selectedQuizOption;
+    }
+    return null;
+  });
+
+  const [quizScore, setQuizScore] = useState<number>(() => {
+    if (typeof savedSession?.quizScore === 'number') {
+      return savedSession.quizScore;
+    }
+    return 0;
+  });
+
+  const [quizFinished, setQuizFinished] = useState<boolean>(() => {
+    return Boolean(savedSession?.quizFinished);
+  });
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Sync state to localStorage on every change
+  useEffect(() => {
+    try {
+      const payload = {
+        activeLessonId,
+        isQuizMode,
+        currentScreenIdx,
+        quizIdx,
+        quizScore,
+        selectedQuizOption,
+        quizFinished,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    storageKey,
+    activeLessonId,
+    isQuizMode,
+    currentScreenIdx,
+    quizIdx,
+    quizScore,
+    selectedQuizOption,
+    quizFinished
+  ]);
 
   // Current lesson object
   const currentLesson: CurriculumLesson =
@@ -109,10 +192,12 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   const handleStartExam = () => {
     sound.playBeep(1200, 0.05);
     setIsQuizMode(true);
-    setQuizIdx(0);
-    setSelectedQuizOption(null);
-    setQuizScore(0);
-    setQuizFinished(false);
+    if (quizFinished) {
+      setQuizIdx(0);
+      setSelectedQuizOption(null);
+      setQuizScore(0);
+      setQuizFinished(false);
+    }
     setZeroEmotion('talking');
     setZeroComment(
       'Финальный экзамен модуля! 12 вопросов без права на ошибку. Проверь свое понимание триады CIA и киберугроз.'
@@ -172,8 +257,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       // Exam finished!
       setQuizFinished(true);
       sound.playSuccess();
-      const finalScore = quizScore + (selectedQuizOption === currentQuizQ.correctIndex ? 1 : 0);
-      const pct = Math.round((finalScore / moduleData.quiz.length) * 100);
+      const pct = Math.round((quizScore / moduleData.quiz.length) * 100);
 
       if (pct >= 75) {
         completeNode(moduleData.moduleId);

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { PracticalLabInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
+import { copyToClipboard } from '../../utils/clipboard';
 import { Terminal, Copy, Check, CheckSquare, Square, ArrowRight } from 'lucide-react';
 
 interface PracticalLabProps {
@@ -14,8 +15,31 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
   onComplete,
   onZeroReact
 }) => {
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const storageKey = `cz_lab_${interactive.title.replace(/\s+/g, '_')}`;
+
+  const [completedSteps, setCompletedSteps] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore
+    }
+    return [];
+  });
+
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
+
+  // Sync completed steps to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(completedSteps));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [completedSteps, storageKey]);
 
   const toggleStep = (stepNumber: number) => {
     sound.playKeyClick();
@@ -36,15 +60,14 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
   };
 
   const copyCommand = async (command: string, stepNumber: number) => {
-    try {
-      await navigator.clipboard.writeText(command);
+    const success = await copyToClipboard(command);
+    if (success) {
       sound.playBeep(1200, 0.04);
       setCopiedStepIdx(stepNumber);
       setTimeout(() => setCopiedStepIdx(null), 2000);
-    } catch {
-      // Fallback
-      setCopiedStepIdx(stepNumber);
-      setTimeout(() => setCopiedStepIdx(null), 2000);
+    } else {
+      sound.playError();
+      console.warn('[CYBER//ZERO] Could not copy to clipboard. Please copy manually.');
     }
   };
 
