@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MODULE_01_DATA } from '../data/module01Data';
 import { MODULE_02_DATA } from '../data/module02Data';
 import { MODULE_03_DATA } from '../data/module03Data';
+import { MODULE_04_DATA } from '../data/module04Data';
 import {
   CURRICULUM_MODULES_LIST,
   CURRICULUM_MODULES_MAP,
@@ -648,21 +649,171 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
     });
   });
 
+  describe('Curriculum Module 4 (Protecting the Organization)', () => {
+    describe('Data Integrity & Verbatim Requirements', () => {
+      it('should have correct module 4 metadata and exactly 4 lessons', () => {
+        expect(MODULE_04_DATA.moduleId).toBe('mod_04_protecting_the_organization');
+        expect(MODULE_04_DATA.moduleNumber).toBe(4);
+        expect(MODULE_04_DATA.title).toBe('Защита организации');
+        expect(MODULE_04_DATA.subtitle).toContain('Архитектура NGFW, IDS/IPS, AAA, SIEM, NetFlow');
+        expect(MODULE_04_DATA.estimatedMinutes).toBe(65);
+        expect(MODULE_04_DATA.examXp).toBe(400);
+        expect(MODULE_04_DATA.completionMessage).toContain('Блестящая работа, архитектор!');
+        expect(MODULE_04_DATA.lessons.length).toBe(4);
+      });
+
+      it('should verify Lesson 4.1 structure, mediaSpec and incident_triage interactive', () => {
+        const l1 = MODULE_04_DATA.lessons[0];
+        expect(l1.lessonId).toBe('les_4_1');
+        expect(l1.screens.length).toBe(3);
+        expect(l1.screens[0].bullets?.length).toBe(4);
+        expect(l1.screens[1].bullets?.length).toBe(3);
+        expect(l1.screens[2].bullets?.length).toBe(3);
+        expect(l1.mediaSpec?.durationSec).toBe(45);
+        expect(l1.mediaSpec?.voiceoverText).toContain('IDS и IPS');
+
+        expect(l1.interactive?.type).toBe('incident_triage');
+        if (l1.interactive?.type === 'incident_triage') {
+          expect(l1.interactive.incidents.length).toBe(4);
+          expect(l1.interactive.incidents[0].violatedPillar).toBe('Confidentiality');
+          expect(l1.interactive.incidents[1].violatedPillar).toBe('Availability');
+          expect(l1.interactive.incidents[2].violatedPillar).toBe('Confidentiality');
+          expect(l1.interactive.incidents[3].violatedPillar).toBe('Integrity');
+          l1.interactive.incidents.forEach((inc) => {
+            expect(inc.missingControl.length).toBeGreaterThan(15);
+          });
+        }
+      });
+
+      it('should verify Lesson 4.2 structure and practical_lab steps (nftables, Get-NetFirewallProfile, auth.log, NetFlow)', () => {
+        const l2 = MODULE_04_DATA.lessons[1];
+        expect(l2.lessonId).toBe('les_4_2');
+        expect(l2.screens.length).toBe(3);
+        expect(l2.interactive?.type).toBe('practical_lab');
+
+        if (l2.interactive?.type === 'practical_lab') {
+          expect(l2.interactive.steps.length).toBe(4);
+          expect(l2.interactive.steps[0].command).toContain('nft list ruleset');
+          expect(l2.interactive.steps[1].command).toContain('Get-NetFirewallProfile');
+          expect(l2.interactive.steps[2].command).toContain('grep "Failed password"');
+          expect(l2.interactive.steps[3].command).toContain('Get-NetTCPConnection');
+        }
+      });
+
+      it('should verify Lesson 4.3 structure (5 phases of pentest, 4 risk strategies) and role_matcher', () => {
+        const l3 = MODULE_04_DATA.lessons[2];
+        expect(l3.lessonId).toBe('les_4_3');
+        expect(l3.screens.length).toBe(2);
+        expect(l3.screens[0].bullets?.length).toBe(5);
+        expect(l3.screens[1].bullets?.length).toBe(4);
+        expect(l3.interactive?.type).toBe('role_matcher');
+
+        if (l3.interactive?.type === 'role_matcher') {
+          expect(l3.interactive.optionsPool.length).toBe(6);
+          expect(l3.interactive.cases.length).toBe(6);
+          l3.interactive.cases.forEach((c) => {
+            expect(l3.interactive?.type === 'role_matcher' && l3.interactive.optionsPool).toContain(c.correctAnswer);
+            expect(c.explanation.length).toBeGreaterThan(15);
+          });
+        }
+      });
+
+      it('should verify Lesson 4.4 structure (CSIRT/SOC, NIST CSF, ISO 27001) and mediaSpec', () => {
+        const l4 = MODULE_04_DATA.lessons[3];
+        expect(l4.lessonId).toBe('les_4_4');
+        expect(l4.screens.length).toBe(2);
+        expect(l4.screens[0].bullets?.length).toBe(3);
+        expect(l4.screens[1].bullets?.length).toBe(7);
+        expect(l4.interactive).toBeNull();
+        expect(l4.mediaSpec?.durationSec).toBe(45);
+        expect(l4.mediaSpec?.visualDescription).toContain('NIST CSF');
+        expect(l4.mediaSpec?.voiceoverText).toContain('Security Playbooks');
+      });
+
+      it('should verify exactly 15 final exam questions with valid options, explanations and no tags field', () => {
+        expect(MODULE_04_DATA.quiz.length).toBe(15);
+        MODULE_04_DATA.quiz.forEach((q, idx) => {
+          expect(q.id).toBe(`q4_${idx + 1}`);
+          expect(q.options.length).toBe(4);
+          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex).toBeLessThan(4);
+          expect(q.explanation.length).toBeGreaterThan(20);
+          // Strict requirement: no tags or topicTags defined
+          expect((q as any).tags).toBeUndefined();
+          expect((q as any).topicTags).toBeUndefined();
+        });
+      });
+    });
+
+    describe('ModularLessonPlayer with Module 4', () => {
+      it('renders Lesson 4.1 in ModularLessonPlayer and allows navigating screens', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_04_DATA}
+              initialLessonId="les_4_1"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Screen 1
+        expect(screen.getByText(/Эволюция межсетевых экранов: от пакетного фильтра до NGFW/i)).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 1 ИЗ 3/i)).toBeDefined();
+
+        // Click Next
+        const nextBtn = screen.getByRole('button', { name: /ДАЛЕЕ/i });
+        fireEvent.click(nextBtn);
+
+        // Screen 2
+        expect(screen.getByRole('heading', { name: /IDS против IPS: пассивный радар или активный перехватчик/i })).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 2 ИЗ 3/i)).toBeDefined();
+      });
+
+      it('renders 15 exam questions in Module 4 quiz and handles answers with immediate feedback', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_04_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Question 1
+        expect(screen.getByText(/ВОПРОС 1 ИЗ 15/i)).toBeDefined();
+        expect(screen.getByText(/В чём заключается ключевое архитектурное различие между системой обнаружения вторжений \(IDS\) и системой предотвращения вторжений \(IPS\)\?/i)).toBeDefined();
+
+        // Select correct option (index 1)
+        const correctOption = screen.getByText(/IDS подключается пассивно \(например, к зеркальному SPAN-порту\), анализирует копию трафика и только генерирует алерты, тогда как IPS ставится в разрыв канала \(Inline\) и блокирует вредоносные пакеты на лету/i);
+        fireEvent.click(correctOption);
+
+        // Explanation must be revealed immediately
+        expect(screen.getByText(/IDS работает вне прямого потока \(Out-of-Band\) с копией трафика и не может остановить сам первый пакет атаки/i)).toBeDefined();
+      });
+    });
+  });
+
   // =========================================================================
   // TASK 1: UNIFIED CURRICULUM REGISTRY TESTS
   // =========================================================================
   describe('Unified Curriculum Registry (curriculumRegistry.ts)', () => {
-    it('contains registered modules M01, M02, and M03 in CURRICULUM_MODULES_LIST', () => {
-      expect(CURRICULUM_MODULES_LIST.length).toBe(3);
+    it('contains registered modules M01, M02, M03, and M04 in CURRICULUM_MODULES_LIST', () => {
+      expect(CURRICULUM_MODULES_LIST.length).toBe(4);
       expect(CURRICULUM_MODULES_LIST[0].moduleId).toBe('mod_01_need_for_cybersecurity');
       expect(CURRICULUM_MODULES_LIST[1].moduleId).toBe('mod_02_attacks_concepts_techniques');
       expect(CURRICULUM_MODULES_LIST[2].moduleId).toBe('mod_03_protecting_data_and_privacy');
+      expect(CURRICULUM_MODULES_LIST[3].moduleId).toBe('mod_04_protecting_the_organization');
       expect(CURRICULUM_MODULES_MAP['mod_01_need_for_cybersecurity']).toBe(MODULE_01_DATA);
       expect(CURRICULUM_MODULES_MAP['mod_02_attacks_concepts_techniques']).toBe(MODULE_02_DATA);
       expect(CURRICULUM_MODULES_MAP['mod_03_protecting_data_and_privacy']).toBe(MODULE_03_DATA);
+      expect(CURRICULUM_MODULES_MAP['mod_04_protecting_the_organization']).toBe(MODULE_04_DATA);
     });
 
-    it('resolves direct lesson IDs across Module 1, Module 2, and Module 3', () => {
+    it('resolves direct lesson IDs across Module 1, Module 2, Module 3, and Module 4', () => {
       const resM1L1 = resolveModuleByNodeId('les_1_1');
       expect(resM1L1).not.toBeNull();
       expect(resM1L1?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
@@ -680,6 +831,12 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(resM3L2?.module.moduleId).toBe(MODULE_03_DATA.moduleId);
       expect(resM3L2?.mode).toBe('lesson');
       expect(resM3L2?.lessonId).toBe('les_3_2');
+
+      const resM4L2 = resolveModuleByNodeId('les_4_2');
+      expect(resM4L2).not.toBeNull();
+      expect(resM4L2?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(resM4L2?.mode).toBe('lesson');
+      expect(resM4L2?.lessonId).toBe('les_4_2');
     });
 
     it('resolves quiz aliases and numbered patterns', () => {
@@ -703,9 +860,18 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
 
       expect(resolveModuleByNodeId('module_quiz_03')?.module.moduleId).toBe(MODULE_03_DATA.moduleId);
       expect(resolveModuleByNodeId('module_quiz_03')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_04_quiz')?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_04_quiz')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_quiz_4')?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz_4')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_quiz_04')?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz_04')?.mode).toBe('quiz');
     });
 
-    it('resolves module IDs to their first lesson', () => {
+    it('resolves module IDs to their first lesson both via full ID and prefix', () => {
       const m1Res = resolveModuleByNodeId('mod_01_need_for_cybersecurity');
       expect(m1Res?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
       expect(m1Res?.mode).toBe('lesson');
@@ -720,6 +886,18 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(m3Res?.module.moduleId).toBe(MODULE_03_DATA.moduleId);
       expect(m3Res?.mode).toBe('lesson');
       expect(m3Res?.lessonId).toBe('les_3_1');
+
+      // M04 full ID match
+      const m4Res = resolveModuleByNodeId('mod_04_protecting_the_organization');
+      expect(m4Res?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(m4Res?.mode).toBe('lesson');
+      expect(m4Res?.lessonId).toBe('les_4_1');
+
+      // M04 short prefix match
+      const m4PrefixRes = resolveModuleByNodeId('mod_04');
+      expect(m4PrefixRes?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(m4PrefixRes?.mode).toBe('lesson');
+      expect(m4PrefixRes?.lessonId).toBe('les_4_1');
     });
 
     it('resolves null or empty nodeId to default Module 1 Lesson 1, and invalid string to null', () => {
@@ -761,8 +939,27 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(m03Action.targetNodeId).toBe('les_3_1');
       expect(m03Action.isAllCompleted).toBe(false);
 
-      // 5. Modules 1, 2, and 3 completed -> all completed flag
-      const allDone = ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques', 'mod_03_protecting_data_and_privacy'];
+      // 5. Modules 1, 2, and 3 completed -> advances to Module 4 Lesson 4.1
+      const m01ToM03Done = ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques', 'mod_03_protecting_data_and_privacy'];
+      const m04Action = getNextIncompleteCurriculumAction(m01ToM03Done);
+      expect(m04Action.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(m04Action.targetNodeId).toBe('les_4_1');
+      expect(m04Action.isAllCompleted).toBe(false);
+
+      // 6. All M04 lessons completed, M04 exam pending
+      const m04LessonsDone = [...m01ToM03Done, 'les_4_1', 'les_4_2', 'les_4_3', 'les_4_4'];
+      const examM04Action = getNextIncompleteCurriculumAction(m04LessonsDone);
+      expect(examM04Action.module.moduleId).toBe(MODULE_04_DATA.moduleId);
+      expect(examM04Action.targetNodeId).toBe('module_04_quiz');
+      expect(examM04Action.label).toContain('ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 4');
+
+      // 7. Modules 1, 2, 3, and 4 completed -> all completed flag
+      const allDone = [
+        'mod_01_need_for_cybersecurity',
+        'mod_02_attacks_concepts_techniques',
+        'mod_03_protecting_data_and_privacy',
+        'mod_04_protecting_the_organization'
+      ];
       const finishAction = getNextIncompleteCurriculumAction(allDone);
       expect(finishAction.isAllCompleted).toBe(true);
       expect(finishAction.label).toContain('КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН');
@@ -1069,7 +1266,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
     });
 
-    it('switches between M01, M02 and M03 when clicking tabs', () => {
+    it('switches between M01, M02, M03, and M04 when clicking tabs', () => {
       render(
         <GameProvider>
           <RoadmapView />
@@ -1094,6 +1291,15 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(screen.getByText(/Харденинг ОС, безопасность Wi-Fi \(WPA3\)/i)).toBeDefined();
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 3/i)).toBeDefined();
 
+      // Click M04
+      const m04Btn = screen.getByRole('button', { name: /M04/i });
+      fireEvent.click(m04Btn);
+
+      // Card updates to Module 4
+      expect(screen.getByText('Защита организации')).toBeDefined();
+      expect(screen.getByText(/Архитектура NGFW, IDS\/IPS, AAA, SIEM, NetFlow/i)).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 4/i)).toBeDefined();
+
       // Switch back to M01
       const m01Btn = screen.getByRole('button', { name: /M01/i });
       fireEvent.click(m01Btn);
@@ -1101,22 +1307,22 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
     });
 
-    it('locked slots M04 and M05 indicate СКОРО and do not switch active module', () => {
+    it('locked slot M05 indicates СКОРО and does not switch active module', () => {
       render(
         <GameProvider>
           <RoadmapView />
         </GameProvider>
       );
 
-      // Check locked M04
+      // Check active M04 status
       const m04Btn = screen.getByRole('button', { name: /M04/i });
-      expect(m04Btn.textContent).toContain('СКОРО');
+      expect(m04Btn.textContent).toContain('АКТИВЕН');
 
       // Check locked M05
       const m05Btn = screen.getByRole('button', { name: /M05/i });
       expect(m05Btn.textContent).toContain('СКОРО');
 
-      fireEvent.click(m04Btn);
+      fireEvent.click(m05Btn);
       // Still stays on active M01
       expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();

@@ -2,6 +2,7 @@ import type { CurriculumModule } from '../types';
 import { MODULE_01_DATA } from './module01Data';
 import { MODULE_02_DATA } from './module02Data';
 import { MODULE_03_DATA } from './module03Data';
+import { MODULE_04_DATA } from './module04Data';
 
 /**
  * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M05).
@@ -10,7 +11,8 @@ import { MODULE_03_DATA } from './module03Data';
 export const CURRICULUM_MODULES_LIST: CurriculumModule[] = [
   MODULE_01_DATA,
   MODULE_02_DATA,
-  MODULE_03_DATA
+  MODULE_03_DATA,
+  MODULE_04_DATA
 ];
 
 export const CURRICULUM_MODULES_MAP: Record<string, CurriculumModule> = Object.fromEntries(
@@ -57,7 +59,7 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
     return {
       module: mod,
       mode: 'lesson',
-      lessonId: mod.lessons[0].lessonId
+      lessonId: mod.lessons[0]?.lessonId
     };
   }
 
@@ -82,7 +84,9 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
       return {
         module: matchedModule,
         mode: 'lesson',
-        lessonId: nodeId
+        lessonId: nodeId.startsWith('mod_')
+          ? matchedModule.lessons[0]?.lessonId
+          : nodeId
       };
     }
   }
