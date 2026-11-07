@@ -366,3 +366,242 @@ export const BLITZ_TRIVIA: BlitzTriviaQuestion[] = [
     topicTags: ['vulnerabilities', 'zero-day']
   }
 ];
+
+/**
+ * CYBER//ZERO SECTOR 1 BLITZ COMMANDS (CLI SPEED ASSEMBLY)
+ * Advanced CLI speed assembly challenges aligned with Sector 1 (Modules M06..M10).
+ */
+export const SECTOR_01_BLITZ_COMMANDS: BlitzCommandTask[] = [
+  {
+    id: 'cmd_s1_1',
+    minModule: 6,
+    minSector: 1,
+    scenario: 'Запустить полуоткрытое SYN-сканирование всех 65535 TCP-портов целевого хоста 10.129.2.28',
+    targetCommand: 'nmap -sS -p- 10.129.2.28',
+    tokens: ['nmap', '-sS', '-p-', '10.129.2.28', '-sT', '-sU', '--open', '-Pn'],
+    topicTags: ['nmap', 'syn-scan', 'ports']
+  },
+  {
+    id: 'cmd_s1_2',
+    minModule: 6,
+    minSector: 1,
+    scenario: 'Определить версии демонов и запустить скрипты NSE по умолчанию для хоста 10.129.2.28',
+    targetCommand: 'nmap -sV -sC 10.129.2.28',
+    tokens: ['nmap', '-sV', '-sC', '10.129.2.28', '-sS', '-O', '-A', '--script'],
+    topicTags: ['nmap', 'nse', 'version-detection']
+  },
+  {
+    id: 'cmd_s1_3',
+    minModule: 8,
+    minSector: 1,
+    scenario: 'Запросить трансфер DNS-зоны target.corp с авторитетного сервера ns1.target.corp',
+    targetCommand: 'dig axfr @ns1.target.corp target.corp',
+    tokens: ['dig', 'axfr', '@ns1.target.corp', 'target.corp', 'any', 'host', '-t', 'zone'],
+    topicTags: ['dns', 'axfr', 'dig']
+  },
+  {
+    id: 'cmd_s1_4',
+    minModule: 10,
+    minSector: 1,
+    scenario: 'Отфильтровать в дамп-файле capture.pcap только входящие HTTP-запросы с помощью tshark',
+    targetCommand: 'tshark -r capture.pcap -Y http.request',
+    tokens: ['tshark', '-r', 'capture.pcap', '-Y', 'http.request', 'tcpdump', '-nn', 'port'],
+    topicTags: ['tshark', 'wireshark', 'packet-analysis']
+  },
+  {
+    id: 'cmd_s1_5',
+    minModule: 10,
+    minSector: 1,
+    scenario: 'Пробросить локальный порт 8080 на внутренний порт 80 шлюза jump.corp',
+    targetCommand: 'ssh -L 8080:127.0.0.1:80 user@jump.corp',
+    tokens: ['ssh', '-L', '8080:127.0.0.1:80', 'user@jump.corp', '-R', '-D', '1080', '-N'],
+    topicTags: ['ssh-port-forwarding', 'tunnels', 'pivoting']
+  },
+  {
+    id: 'cmd_s1_6',
+    minModule: 10,
+    minSector: 1,
+    scenario: 'Создать динамический SOCKS5-прокси на порту 1080 через SSH-соединение с jump.corp',
+    targetCommand: 'ssh -D 1080 user@jump.corp',
+    tokens: ['ssh', '-D', '1080', 'user@jump.corp', '-L', '8080', '-p', '2222'],
+    topicTags: ['socks-proxy', 'ssh-dynamic', 'pivoting']
+  },
+  {
+    id: 'cmd_s1_7',
+    minModule: 7,
+    minSector: 1,
+    scenario: 'Вывести текущие записи ARP-соседей канального уровня в Linux',
+    targetCommand: 'ip neigh show',
+    tokens: ['ip', 'neigh', 'show', 'arp', '-a', 'route', 'dev', 'eth0'],
+    topicTags: ['linux-cli', 'ip-neigh', 'arp']
+  },
+  {
+    id: 'cmd_s1_8',
+    minModule: 6,
+    minSector: 1,
+    scenario: 'Запустить перехват трафика на интерфейсе eth0 для порта 80 без DNS-резолвинга',
+    targetCommand: 'tcpdump -nn -i eth0 port 80',
+    tokens: ['tcpdump', '-nn', '-i', 'eth0', 'port', '80', 'host', 'tshark'],
+    topicTags: ['tcpdump', 'packet-capture', 'bpf']
+  },
+  {
+    id: 'cmd_s1_9',
+    minModule: 9,
+    minSector: 1,
+    scenario: 'Подключиться к подозрительному порту 2121 через Netcat в числовом подробном режиме',
+    targetCommand: 'nc -nv 10.129.2.28 2121',
+    tokens: ['nc', '-nv', '10.129.2.28', '2121', 'telnet', 'curl', 'ping', '-z'],
+    topicTags: ['netcat', 'cli-tools', 'troubleshooting']
+  },
+  {
+    id: 'cmd_s1_10',
+    minModule: 8,
+    minSector: 1,
+    scenario: 'Выполнить пассивный поиск поддоменов target.corp в тихом режиме через subfinder',
+    targetCommand: 'subfinder -d target.corp -silent',
+    tokens: ['subfinder', '-d', 'target.corp', '-silent', 'amass', 'enum', '-all', 'dig'],
+    topicTags: ['subfinder', 'reconnaissance', 'dns']
+  }
+];
+
+/**
+ * CYBER//ZERO SECTOR 1 BLITZ TRIVIA QUESTIONS
+ * High-speed sprint trivia covering Modules M06..M10.
+ */
+export const SECTOR_01_BLITZ_TRIVIA: BlitzTriviaQuestion[] = [
+  {
+    id: 'triv_s1_1',
+    minModule: 6,
+    minSector: 1,
+    question: 'Какой транспортный протокол модели OSI гарантирует доставку и строгий порядок пакетов через 3-Way Handshake?',
+    options: ['TCP', 'UDP', 'ICMP', 'IGMP'],
+    correctIndex: 0,
+    topicTags: ['tcp', 'osi-model', 'handshake']
+  },
+  {
+    id: 'triv_s1_2',
+    minModule: 7,
+    minSector: 1,
+    question: 'Сколько полезных адресов для хостов доступно в подсети IPv4 с маской /24?',
+    options: ['254 адреса', '256 адресов', '512 адресов', '128 адресов'],
+    correctIndex: 0,
+    topicTags: ['subnetting', 'cidr', 'ipv4']
+  },
+  {
+    id: 'triv_s1_3',
+    minModule: 7,
+    minSector: 1,
+    question: 'Какой IP-адрес сервиса метаданных IMDS в облаках AWS/GCP часто эксплуатируется через уязвимости SSRF?',
+    options: ['169.254.169.254', '127.0.0.1', '192.168.1.1', '10.0.0.1'],
+    correctIndex: 0,
+    topicTags: ['cloud-security', 'imds', 'ssrf']
+  },
+  {
+    id: 'triv_s1_4',
+    minModule: 7,
+    minSector: 1,
+    question: 'Какая атака канального уровня подменяет соответствие MAC-адреса шлюза через фальшивые ответы Gratuitous ARP?',
+    options: ['ARP Poisoning / Spoofing', 'DNS Poisoning', 'SYN Flood', 'BGP Hijacking'],
+    correctIndex: 0,
+    topicTags: ['arp', 'mitm', 'network-attacks']
+  },
+  {
+    id: 'triv_s1_5',
+    minModule: 8,
+    minSector: 1,
+    question: 'Какой тип ресурсной записи DNS используется для публикации белого списка доверенных IP-адресов почтовых серверов (SPF)?',
+    options: ['TXT', 'MX', 'CNAME', 'PTR'],
+    correctIndex: 0,
+    topicTags: ['dns', 'spf', 'email-security']
+  },
+  {
+    id: 'triv_s1_6',
+    minModule: 8,
+    minSector: 1,
+    question: 'Какая строжайшая политика DMARC предписывает почтовым серверам немедленно отклонять и отбрасывать поддельные письма?',
+    options: ['p=reject', 'p=none', 'p=quarantine', 'p=audit'],
+    correctIndex: 0,
+    topicTags: ['dmarc', 'email-defense', 'anti-spoofing']
+  },
+  {
+    id: 'triv_s1_7',
+    minModule: 8,
+    minSector: 1,
+    question: 'Какой порт по умолчанию слушает служба удаленного управления Windows Remote Management (WinRM) по протоколу HTTP?',
+    options: ['5985', '5986', '445', '3389'],
+    correctIndex: 0,
+    topicTags: ['winrm', 'windows-ports', 'networking']
+  },
+  {
+    id: 'triv_s1_8',
+    minModule: 8,
+    minSector: 1,
+    question: 'Какая критическая уязвимость протокола SMBv1 была использована червем WannaCry для удаленного выполнения кода (RCE)?',
+    options: ['EternalBlue (MS17-010)', 'Heartbleed', 'Shellshock', 'BlueKeep'],
+    correctIndex: 0,
+    topicTags: ['smb', 'eternalblue', 'rce']
+  },
+  {
+    id: 'triv_s1_9',
+    minModule: 8,
+    minSector: 1,
+    question: 'Какой инструмент часто используется для отравления широковещательных запросов LLMNR/NetBIOS и перехвата хэшей NetNTLMv2?',
+    options: ['Responder', 'Nmap', 'Wireshark', 'Hydra'],
+    correctIndex: 0,
+    topicTags: ['responder', 'llmnr', 'ntlm']
+  },
+  {
+    id: 'triv_s1_10',
+    minModule: 9,
+    minSector: 1,
+    question: 'Что означает статус порта filtered в отчете сканера Nmap?',
+    options: ['Пакеты зондирования отброшены брандмауэром без ответа либо заблокированы ICMP', 'Порт открыт и принимает данные', 'Порт закрыт и вернул пакет RST', 'На порту обнаружен вирус'],
+    correctIndex: 0,
+    topicTags: ['nmap', 'port-states', 'firewalls']
+  },
+  {
+    id: 'triv_s1_11',
+    minModule: 9,
+    minSector: 1,
+    question: 'Какая опция Nmap позволяет гарантированно дождаться ответа от службы с искусственной задержкой баннера в 15 секунд?',
+    options: ['--min-rtt-timeout 15s', '-T5', '--max-retries 0', '-sU'],
+    correctIndex: 0,
+    topicTags: ['nmap', 'rtt', 'timeouts']
+  },
+  {
+    id: 'triv_s1_12',
+    minModule: 10,
+    minSector: 1,
+    question: 'Какая функция Wireshark реконструирует разрозненные сегменты в непрерывный читаемый диалог прикладного уровня?',
+    options: ['Follow TCP Stream', 'Export Objects', 'Protocol Hierarchy', 'Expert Information'],
+    correctIndex: 0,
+    topicTags: ['wireshark', 'follow-tcp-stream', 'forensics']
+  },
+  {
+    id: 'triv_s1_13',
+    minModule: 10,
+    minSector: 1,
+    question: 'Какой ключ SSH создает динамический локальный SOCKS5-прокси для маршрутизации трафика утилит через туннель?',
+    options: ['-D', '-L', '-R', '-X'],
+    correctIndex: 0,
+    topicTags: ['ssh-dynamic', 'socks-proxy', 'pivoting']
+  },
+  {
+    id: 'triv_s1_14',
+    minModule: 10,
+    minSector: 1,
+    question: 'Какое решение Microsoft устраняет вектор Pass-the-Hash за счет уникализации паролей локального администратора на каждом хосте?',
+    options: ['LAPS (Local Administrator Password Solution)', 'BitLocker', 'AppLocker', 'Windows Defender'],
+    correctIndex: 0,
+    topicTags: ['laps', 'pass-the-hash', 'active-directory']
+  },
+  {
+    id: 'triv_s1_15',
+    minModule: 10,
+    minSector: 1,
+    question: 'Какая аномалия дерева процессов в системе EDR однозначно указывает на исполнение веб-шелла?',
+    options: ['Процесс веб-сервера (nginx/w3wp.exe) порождает cmd.exe или sh', 'Процесс explorer.exe запускает браузер Chrome', 'Процесс svchost.exe запускает службу времени', 'Процесс spoolsv.exe отправляет файл на печать'],
+    correctIndex: 0,
+    topicTags: ['edr', 'process-tree', 'webshell-detection']
+  }
+];

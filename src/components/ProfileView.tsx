@@ -8,7 +8,10 @@ import {
   Flame, 
   Trophy,
   CheckCircle2,
-  Lock
+  Lock,
+  Crosshair,
+  ShieldAlert,
+  Swords
 } from 'lucide-react';
 
 const BADGES = [
@@ -165,6 +168,96 @@ export const ProfileView: React.FC = () => {
         </div>
       </div>
 
+      {/* Specialization Profile: Red vs Blue Affinity Widget */}
+      {(() => {
+        const affinity = user.affinityStats || { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 };
+        const safeRedScore = Math.max(0, Number(affinity.redScore) || 0);
+        const safeBlueScore = Math.max(0, Number(affinity.blueScore) || 0);
+        const totalScore = safeRedScore + safeBlueScore;
+        const rawRedPercent = totalScore > 0 ? Math.round((safeRedScore / totalScore) * 100) : 50;
+        const redPercent = Math.max(0, Math.min(100, isNaN(rawRedPercent) ? 50 : rawRedPercent));
+        const bluePercent = 100 - redPercent;
+
+        let verdictTitle = 'Тактический баланс (Purple Mindset)';
+        let verdictBadge = 'PURPLE // 50/50';
+        let verdictColor = 'text-[#caffd8] border-[#00ff66]/40 bg-[#00ff66]/10';
+
+        const safeRedAttempts = Math.max(0, Number(affinity.redAttempts) || 0);
+        const safeBlueAttempts = Math.max(0, Number(affinity.blueAttempts) || 0);
+
+        if (totalScore === 0 && safeRedAttempts === 0 && safeBlueAttempts === 0) {
+          verdictTitle = 'Инициализация профиля (Purple Mindset)';
+          verdictBadge = 'PENDING // 0 XP';
+          verdictColor = 'text-gray-400 border-gray-700 bg-black/40';
+        } else if (safeRedScore > safeBlueScore * 1.25) {
+          verdictTitle = 'Уклон в атаку и разведку (Red Team Affinity)';
+          verdictBadge = 'RED OPS // OFFENSIVE';
+          verdictColor = 'text-[#ff3366] border-[#ff3366]/40 bg-[#ff3366]/10';
+        } else if (safeBlueScore > safeRedScore * 1.25) {
+          verdictTitle = 'Уклон в форензику и защиту (Blue Team Affinity)';
+          verdictBadge = 'BLUE DEF // DEFENSIVE';
+          verdictColor = 'text-[#00e5ff] border-[#00e5ff]/40 bg-[#00e5ff]/10';
+        }
+
+        return (
+          <div className="border border-[#00e5ff]/40 bg-[#020a0d] p-5 rounded space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00e5ff]/20 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Swords className="w-4 h-4 text-[#00e5ff]" />
+                <h3 className="text-sm font-bold text-[#caffd8] tracking-wider uppercase">
+                  ПРОФИЛЬ СПЕЦИАЛИЗАЦИИ: RED vs BLUE AFFINITY
+                </h3>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border self-start sm:self-auto ${verdictColor}`}>
+                {verdictBadge}
+              </span>
+            </div>
+
+            {/* Split Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-[#ff3366] flex items-center gap-1">
+                  <Crosshair className="w-3.5 h-3.5" /> RED OPS: {redPercent}%
+                </span>
+                <span className="text-[#00e5ff] flex items-center gap-1">
+                  <ShieldAlert className="w-3.5 h-3.5" /> BLUE DEFENSE: {bluePercent}%
+                </span>
+              </div>
+
+              <div className="w-full h-3 rounded overflow-hidden flex bg-black border border-white/20">
+                <div
+                  className="bg-[#ff3366] h-full transition-all duration-300 shadow-[0_0_8px_#ff3366]"
+                  style={{ width: `${redPercent}%` }}
+                />
+                <div
+                  className="bg-[#00e5ff] h-full transition-all duration-300 shadow-[0_0_8px_#00e5ff]"
+                  style={{ width: `${bluePercent}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] text-gray-500 font-mono pt-0.5">
+                <span>{safeRedScore} XP ({safeRedAttempts} попыток)</span>
+                <span>{safeBlueScore} XP ({safeBlueAttempts} попыток)</span>
+              </div>
+            </div>
+
+            {/* Dynamic Verdict Card */}
+            <div className="p-3 bg-black/60 border border-white/10 rounded space-y-1">
+              <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-bold">
+                ТАКТИЧЕСКИЙ ВЕРДИКТ СИСТЕМЫ //
+              </span>
+              <div className="text-xs font-bold text-white font-sans flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#00e5ff]" />
+                {verdictTitle}
+              </div>
+              <p className="text-[11px] text-gray-400 font-sans leading-relaxed pt-0.5">
+                Телеметрия формируется на базе интерактивных сетевых лаб Сектора 1: точности подбора флагов сканирования, анализа артефактов и взвешенности тактических решений.
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Network Tiers (Duolingo Style Weekly Leagues) */}
       <div className="border border-[#00e5ff]/40 bg-[#02080a] p-5 rounded space-y-3">
         <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2">
@@ -175,6 +268,12 @@ export const ProfileView: React.FC = () => {
           <span className="text-[10px] text-[#00e5ff] bg-[#00e5ff]/10 px-2 py-0.5 rounded border border-[#00e5ff]/30">
             СУБНЕТ: GATEWAY TIER
           </span>
+        </div>
+
+        {/* ДЕМО плашка */}
+        <div className="bg-[#ffb000]/10 border border-[#ffb000]/40 text-[#ffb000] text-xs px-3 py-2 rounded flex items-center gap-2 font-bold">
+          <span className="text-sm">⚠</span>
+          <span>ДЕМО: рейтинг будет доступен позже</span>
         </div>
 
         <p className="text-xs text-[#00e5ff]/70 leading-relaxed">

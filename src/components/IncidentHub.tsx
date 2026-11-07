@@ -3,7 +3,7 @@ import { useGame } from '../context/GameContext';
 import { DAILY_INCIDENT_DOSSIERS, READY_MADE_PRACTICE_CASES } from '../data/incidentsData';
 import type { IncidentDossier, PracticeCase, PracticeTask } from '../types';
 import { sound } from '../utils/soundEffects';
-import { verifyHash } from '../utils/cryptoValidator';
+import { verifyHash, hashWithSalt } from '../utils/cryptoValidator';
 import { generateCaseLogs, filterSiemLogs, type SiemLogEntry } from '../utils/logGenerator';
 import { createVfsSession, type VfsSession } from '../utils/vfsEngine';
 import {
@@ -36,7 +36,8 @@ export const IncidentHub: React.FC = () => {
   const {
     user,
     completeCase,
-    addXp,
+    claimReward,
+    checkAndUpdateStreak,
     saveReport,
     deductLife,
     communityCases,
@@ -147,14 +148,19 @@ export const IncidentHub: React.FC = () => {
     setVfsInput('');
   };
 
+  // Dossier completion state including claimed rewards
+  const isDossierClaimed = Boolean(user.claimedRewards?.includes('dossier:' + selectedDossier.id));
+  const isVerdictCompleted = verdictSolved || isDossierClaimed;
+
   // Verdict submission handler (Daily Dossier)
   const handleVerdictSubmit = (idx: number) => {
-    if (verdictSolved) return;
+    if (isVerdictCompleted) return;
     setVerdictOption(idx);
     if (idx === selectedDossier.verdictQuestion.correctIndex) {
       sound.playSuccess();
       setVerdictSolved(true);
-      addXp(100);
+      claimReward('dossier:' + selectedDossier.id, 100);
+      checkAndUpdateStreak();
       confetti({ particleCount: 50, spread: 60 });
     } else {
       sound.playError();
@@ -174,7 +180,7 @@ export const IncidentHub: React.FC = () => {
     if (isCorrect) {
       sound.playSuccess();
       setTaskStatus((prev) => ({ ...prev, [task.id]: true }));
-      addXp(50);
+      claimReward('task:' + (selectedCase ? selectedCase.id : activeCaseId || '') + ':' + task.id, 50);
     } else {
       sound.playError();
       setTaskStatus((prev) => ({ ...prev, [task.id]: false }));
@@ -195,10 +201,17 @@ export const IncidentHub: React.FC = () => {
   const handleVfsCommandSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!vfsInput.trim()) return;
-    const res = vfsSession.execute(vfsInput);
-    setVfsLogs((prev) => [...prev, { cmd: vfsInput, output: res.output }]);
+    const cmdToRun = vfsInput;
     setVfsInput('');
-    sound.playKeyClick();
+    try {
+      const res = vfsSession.execute(cmdToRun);
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output }]);
+      sound.playKeyClick();
+    } catch (err) {
+      sound.playError();
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}` }]);
+    }
   };
 
   // Submit Practice Case Report through Heuristic Rubric Evaluator
@@ -303,7 +316,7 @@ export const IncidentHub: React.FC = () => {
     }
 
     sound.playSuccess();
-    addXp(150);
+    claimReward('publish:' + hashWithSalt(customTitle.trim() + ':' + customAnswer.trim()), 150);
   };
 
   // Handle manual P2P import from token or URL
@@ -471,10 +484,10 @@ export const IncidentHub: React.FC = () => {
                   return (
                     <button
                       key={idx}
-                      disabled={verdictSolved}
+                      disabled={isVerdictCompleted}
                       onClick={() => handleVerdictSubmit(idx)}
                       className={`w-full text-left p-2.5 rounded border text-xs transition-all ${
-                        verdictSolved && isCorrect
+                        isVerdictCompleted && isCorrect
                           ? 'border-[#00ff66] bg-[#00ff66]/20 text-[#00ff66] font-bold'
                           : isSelected && !isCorrect
                           ? 'border-[#ff3366] bg-[#ff3366]/20 text-[#ff3366]'
@@ -487,7 +500,7 @@ export const IncidentHub: React.FC = () => {
                 })}
               </div>
 
-              {verdictSolved && (
+              {isVerdictCompleted && (
                 <div className="mt-3 p-2 bg-[#00ff66]/10 border border-[#00ff66] text-[#00ff66] text-xs rounded">
                   ✓ Вердикт подтвержден! Кейс закрыт в зачет дневного стрейка.
                 </div>
@@ -790,9 +803,15 @@ export const IncidentHub: React.FC = () => {
                         <button
                           key={qCmd}
                           onClick={() => {
-                            const res = vfsSession.execute(qCmd);
-                            setVfsLogs((prev) => [...prev, { cmd: qCmd, output: res.output }]);
-                            sound.playKeyClick();
+                            try {
+                              const res = vfsSession.execute(qCmd);
+                              setVfsLogs((prev) => [...prev, { cmd: qCmd, output: res.output }]);
+                              sound.playKeyClick();
+                            } catch (err) {
+                              sound.playError();
+                              const errorMsg = err instanceof Error ? err.message : String(err);
+                              setVfsLogs((prev) => [...prev, { cmd: qCmd, output: `bash: internal error: ${errorMsg}` }]);
+                            }
                           }}
                           className="bg-black/60 border border-gray-800 text-[#00ff66]/70 hover:border-[#00ff66] hover:text-[#00ff66] px-2 py-0.5 rounded transition-all cursor-pointer"
                         >
@@ -868,8 +887,9 @@ export const IncidentHub: React.FC = () => {
                 </span>
 
                 {selectedCase.tasks.map((task) => {
-                  const isSuccess = taskStatus[task.id] === true;
-                  const isFail = taskStatus[task.id] === false;
+                  const isTaskClaimed = Boolean(selectedCase && user.claimedRewards?.includes(`task:${selectedCase.id}:${task.id}`));
+                  const isSuccess = taskStatus[task.id] === true || isTaskClaimed;
+                  const isFail = taskStatus[task.id] === false && !isTaskClaimed;
 
                   return (
                     <div key={task.id} className="p-3 bg-black/60 border border-[#00ff66]/20 rounded text-xs space-y-2">

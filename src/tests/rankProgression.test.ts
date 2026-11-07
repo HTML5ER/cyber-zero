@@ -16,7 +16,7 @@ describe('CyberZero Qualification & Rank Engine (rankRegistry)', () => {
     lives: 5,
     maxLives: 5,
     streak: 1,
-    lastActiveDate: new Date().toISOString(),
+    lastActiveDate: '2026-11-05',
     completedNodes: [],
     completedCases: [],
     savedReports: [],
@@ -25,7 +25,7 @@ describe('CyberZero Qualification & Rank Engine (rankRegistry)', () => {
     solvedBlitzCount: 0,
     soundEnabled: true,
     theme: 'matrix',
-    tamperDetected: false,
+    claimedRewards: [],
     ...overrides
   });
 

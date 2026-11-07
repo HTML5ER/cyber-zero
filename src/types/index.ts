@@ -67,13 +67,19 @@ export interface UserProfile {
   lastActiveDate: string; // YYYY-MM-DD
   completedNodes: string[];
   completedCases: string[];
+  claimedRewards: string[];
   solvedBlitzCount: number;
   savedReports: IncidentReport[];
   unlockedBadges: string[];
   soundEnabled: boolean;
   theme: ThemeType;
   skillTelemetry?: Record<string, SkillStat>;
-  tamperDetected?: boolean;
+  affinityStats?: {
+    redScore: number;
+    blueScore: number;
+    redAttempts: number;
+    blueAttempts: number;
+  };
 }
 
 export interface QuizQuestion {
@@ -284,10 +290,73 @@ export interface IncidentTriageInteractive {
   incidents: IncidentTriageCase[];
 }
 
+export interface CliBuilderRound {
+  roundId: string;
+  title: string;
+  scenario: string;
+  affinityTag: 'red' | 'blue';
+  terminalContext: string; // Предшествующий лог или вывод (например, порт 2121 с задержкой 15 сек)
+  targetCommand: string; // Точная эталонная команда
+  acceptedVariants?: string[]; // Допустимые эквивалентные перестановки флагов
+  tokensPool: string[]; // Плашки для сборки (включая ложные флаги-ловушки)
+  successOutput: string;
+  explanation: string;
+}
+
+export interface CliBuilderInteractive {
+  type: 'cli_builder';
+  title: string;
+  rounds: CliBuilderRound[];
+}
+
+export interface LogInspectorCase {
+  caseId: string;
+  title: string;
+  briefing: string;
+  affinityTag: 'red' | 'blue';
+  artifactName: string; // Например, "capture_arp_mitm.log" или "searchcode_dump.nix"
+  lines: string[]; // 8-14 строк лога/кода/HTTP-пакета
+  targetLineIndex: number; // 0-indexed правильная строка
+  explanation: string;
+}
+
+export interface LogInspectorInteractive {
+  type: 'log_inspector';
+  title: string;
+  cases: LogInspectorCase[];
+}
+
+export interface VectorTriageOption {
+  optionId: string;
+  label: string;
+  metricsBadge: string; // Например: "Успех: 10 | Сложность: +4 | Ущерб: 0 (Итого: 14)" или "Системный фикс vs Костыль"
+  isOptimal: boolean;
+  consequenceLog: string; // Что произошло на сервере после выбора
+  explanation: string;
+}
+
+export interface VectorTriageScenario {
+  scenarioId: string;
+  title: string;
+  roleBadge: 'RED TEAM // EXPLOIT PLAN' | 'BLUE TEAM // REMEDIATION';
+  affinityTag: 'red' | 'blue';
+  context: string;
+  options: VectorTriageOption[];
+}
+
+export interface VectorTriageInteractive {
+  type: 'vector_triage';
+  title: string;
+  scenarios: VectorTriageScenario[];
+}
+
 export type LessonInteractive =
   | RoleMatcherInteractive
   | PracticalLabInteractive
   | IncidentTriageInteractive
+  | CliBuilderInteractive
+  | LogInspectorInteractive
+  | VectorTriageInteractive
   | null;
 
 export interface CurriculumLesson {
@@ -301,6 +370,7 @@ export interface CurriculumLesson {
 export interface CurriculumModule {
   moduleId: string;
   moduleNumber: number;
+  sectorId?: number;
   title: string;
   subtitle: string;
   estimatedMinutes: number;
@@ -309,4 +379,5 @@ export interface CurriculumModule {
   lessons: CurriculumLesson[];
   quiz: QuizQuestion[];
 }
+
 

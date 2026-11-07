@@ -54,7 +54,10 @@ const SectorNodeLesson: React.FC = () => {
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
   const isBossFight = activeNodeId === 'boss_fight_0';
-  const currentNode = currentSector.nodes.find((n) => n.id === activeNodeId) || currentSector.nodes[0];
+  const currentNode =
+    currentSector.nodes.find((n) => n.id === activeNodeId) ||
+    currentSector.nodes[0] ||
+    SECTORS_DATA[0].nodes[0];
 
 
   // Stage in lesson: 0 = Theory, 1 = Hands-on CLI, 2 = Mandatory CTF Lab, 3 = Quiz, 4 = Boss Report / Victory
@@ -347,10 +350,17 @@ const SectorNodeLesson: React.FC = () => {
   const handleVfsCommand = (e: React.FormEvent) => {
     e.preventDefault();
     if (!vfsInput.trim()) return;
-    const res = vfsSession.execute(vfsInput);
-    sound.playKeyClick();
-    setVfsLogs((prev) => [...prev, { cmd: vfsInput, output: res.output }]);
+    const cmdToRun = vfsInput;
     setVfsInput('');
+    try {
+      const res = vfsSession.execute(cmdToRun);
+      sound.playKeyClick();
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output }]);
+    } catch (err) {
+      sound.playError();
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}` }]);
+    }
   };
 
   const stageTitles = ['1. ТЕОРИЯ', '2. CLI ПРАКТИКА', '3. CTF ПОЛИГОН', '4. КВИЗ', '5. РЕЗУЛЬТАТ'];

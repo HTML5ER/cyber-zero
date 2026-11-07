@@ -29,9 +29,17 @@ export const Dashboard: React.FC = () => {
 
   const dailyIncident = DAILY_INCIDENT_DOSSIERS[0]; // Stuxnet today
 
+  const hasSector1Unlocked =
+    user.completedNodes.includes('mod_05_legal_ethics_and_career') ||
+    user.completedNodes.includes('module_05_quiz') ||
+    user.completedNodes.includes('module_quiz_05') ||
+    user.completedNodes.includes('module_5_quiz') ||
+    user.completedNodes.includes('module_quiz_5') ||
+    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:0*[6-9]|[1-9]\d+)/.test(id));
+
   const handleStartNode = (nodeId: string) => {
     sound.playBeep(1200, 0.05);
-    setActiveSectorId(0);
+    setActiveSectorId(activeModule.sectorId ?? 0);
     setActiveNodeId(nodeId);
     setCurrentView('lesson');
   };
@@ -256,7 +264,11 @@ export const Dashboard: React.FC = () => {
           </p>
 
           <div className="flex items-center justify-between text-[11px] text-[#ffb000]/60">
-            <span>РЕЖИМ: АДАПТИВНЫЙ ПОД СЕКТОР 0</span>
+            <span>
+              {hasSector1Unlocked
+                ? 'РЕЖИМ: СЕКТОР 0 + СЕКТОР 1 (NETWORKING)'
+                : 'РЕЖИМ: АДАПТИВНЫЙ ПОД СЕКТОР 0'}
+            </span>
             <span className="group-hover:translate-x-1 transition-transform text-[#ffb000] font-bold">
               ЗАПУСТИТЬ ТАЙМЕР →
             </span>

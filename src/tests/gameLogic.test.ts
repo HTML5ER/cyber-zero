@@ -1,11 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import type { UserProfile } from '../types';
-import { computeStateIntegrity, verifyStateIntegrity } from '../utils/cryptoValidator';
-import { getRankByXp } from '../context/GameContext';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { GameProvider, useGame, getRankByXp, getLocalDateString } from '../context/GameContext';
 
 describe('CyberZero Gamification Engine (gameLogic)', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.useRealTimers();
   });
 
   describe('Rank Progression', () => {
@@ -53,6 +57,91 @@ describe('CyberZero Gamification Engine (gameLogic)', () => {
       expect(lives).toBe(0);
     });
 
+    it('should return correct stillAlive boolean synchronously from deductLife in GameContext', () => {
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+
+      // Start with 5 lives
+      expect(result.current.user.lives).toBe(5);
+
+      let alive: boolean = false;
+      act(() => {
+        alive = result.current.deductLife(); // 5 -> 4
+      });
+      expect(alive).toBe(true);
+      expect(result.current.user.lives).toBe(4);
+
+      act(() => {
+        alive = result.current.deductLife(); // 4 -> 3
+      });
+      expect(alive).toBe(true);
+      expect(result.current.user.lives).toBe(3);
+
+      act(() => {
+        alive = result.current.deductLife(); // 3 -> 2
+      });
+      expect(alive).toBe(true);
+      expect(result.current.user.lives).toBe(2);
+
+      act(() => {
+        alive = result.current.deductLife(); // 2 -> 1
+      });
+      expect(alive).toBe(true);
+      expect(result.current.user.lives).toBe(1);
+
+      act(() => {
+        alive = result.current.deductLife(); // 1 -> 0
+      });
+      expect(alive).toBe(false); // No lives left!
+      expect(result.current.user.lives).toBe(0);
+
+      // Deducting when already 0 lives remains dead and clamped at 0
+      act(() => {
+        alive = result.current.deductLife(); // 0 -> 0
+      });
+      expect(alive).toBe(false);
+      expect(result.current.user.lives).toBe(0);
+    });
+
+    it('should accurately report stillAlive across rapid consecutive deductions in the same event tick', () => {
+      localStorage.setItem(
+        'cyberzero_player_state_v1',
+        JSON.stringify({
+          user: {
+            id: 'usr_two_hp',
+            username: 'fragile_net',
+            xp: 50,
+            lives: 2,
+            maxLives: 5,
+            streak: 1,
+            lastActiveDate: '2026-11-05',
+            completedNodes: [],
+            completedCases: [],
+            claimedRewards: [],
+            solvedBlitzCount: 0,
+            savedReports: [],
+            unlockedBadges: [],
+            soundEnabled: true,
+            theme: 'matrix'
+          }
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.lives).toBe(2);
+
+      let firstCallAlive = false;
+      let secondCallAlive = true;
+
+      act(() => {
+        firstCallAlive = result.current.deductLife(); // 2 -> 1 (still alive!)
+        secondCallAlive = result.current.deductLife(); // 1 -> 0 (dead!)
+      });
+
+      expect(firstCallAlive).toBe(true);
+      expect(secondCallAlive).toBe(false);
+      expect(result.current.user.lives).toBe(0);
+    });
+
     it('should restore lives up to maximum (5 HP)', () => {
       let lives = 1;
       const maxLives = 5;
@@ -68,65 +157,276 @@ describe('CyberZero Gamification Engine (gameLogic)', () => {
     });
   });
 
-  describe('Daily Streak Tracking', () => {
-    const calculateStreak = (lastActiveDate: string, currentStreak: number, today: string): number => {
-      if (lastActiveDate === today) return currentStreak;
-      const yesterday = new Date(new Date(today).getTime() - 86400000).toISOString().split('T')[0];
-      return lastActiveDate === yesterday ? currentStreak + 1 : 1;
-    };
+  describe('Daily Streak Tracking with Local Date', () => {
+    it('formats local Date correctly into YYYY-MM-DD', () => {
+      const sample = new Date(2026, 9, 31, 23, 45, 0); // Oct 31, 2026
+      expect(getLocalDateString(sample)).toBe('2026-10-31');
 
-    it('should increment streak when active on consecutive days', () => {
-      const yesterday = '2026-10-28';
-      const today = '2026-10-29';
-      expect(calculateStreak(yesterday, 3, today)).toBe(4);
+      const janSample = new Date(2027, 0, 5, 2, 10, 0); // Jan 5, 2027
+      expect(getLocalDateString(janSample)).toBe('2027-01-05');
     });
 
-    it('should keep current streak if already active today', () => {
-      const today = '2026-10-29';
-      expect(calculateStreak(today, 4, today)).toBe(4);
+    it('advances streak across days using vi.setSystemTime', () => {
+      vi.useFakeTimers();
+      const initialDate = new Date(2026, 10, 10, 10, 0, 0); // 2026-11-10
+      vi.setSystemTime(initialDate);
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.lastActiveDate).toBe('2026-11-10');
+      expect(result.current.user.streak).toBe(1);
+
+      // Calling checkAndUpdateStreak on the same day does not advance streak
+      act(() => {
+        result.current.checkAndUpdateStreak();
+      });
+      expect(result.current.user.streak).toBe(1);
+      expect(result.current.user.lastActiveDate).toBe('2026-11-10');
+
+      // Advance to the next day: 2026-11-11
+      const nextDay = new Date(2026, 10, 11, 14, 0, 0);
+      vi.setSystemTime(nextDay);
+
+      act(() => {
+        result.current.checkAndUpdateStreak();
+      });
+      expect(result.current.user.streak).toBe(2);
+      expect(result.current.user.lastActiveDate).toBe('2026-11-11');
+
+      // Advance 2 days ahead (missing Nov 12): 2026-11-13
+      const skippedDay = new Date(2026, 10, 13, 9, 0, 0);
+      vi.setSystemTime(skippedDay);
+
+      act(() => {
+        result.current.checkAndUpdateStreak();
+      });
+      // Streak broken, resets to 1
+      expect(result.current.user.streak).toBe(1);
+      expect(result.current.user.lastActiveDate).toBe('2026-11-13');
     });
 
-    it('should reset streak to 1 if more than 1 day was missed', () => {
-      const twoDaysAgo = '2026-10-27';
-      const today = '2026-10-29';
-      expect(calculateStreak(twoDaysAgo, 15, today)).toBe(1);
+    it('advances streak across new year boundary (Dec 31 -> Jan 01)', () => {
+      vi.useFakeTimers();
+      const dec31 = new Date(2026, 11, 31, 23, 30, 0); // 2026-12-31 late evening
+      vi.setSystemTime(dec31);
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.lastActiveDate).toBe('2026-12-31');
+      expect(result.current.user.streak).toBe(1);
+
+      // Roll clock into New Year: 2027-01-01 morning
+      const jan01 = new Date(2027, 0, 1, 9, 15, 0);
+      vi.setSystemTime(jan01);
+
+      act(() => {
+        result.current.checkAndUpdateStreak();
+      });
+
+      expect(result.current.user.streak).toBe(2);
+      expect(result.current.user.lastActiveDate).toBe('2027-01-01');
     });
   });
 
-  describe('Storage Anti-Tamper & State Integrity', () => {
-    it('should compute and verify valid signature for legitimate state', () => {
-      const state: Partial<UserProfile> = {
-        id: 'usr_valid_01',
-        xp: 450,
-        lives: 5,
-        streak: 3,
-        completedNodes: ['node_0_1', 'node_0_2'],
-        completedCases: []
-      };
+  describe('Single-Claim Reward Engine (claimReward)', () => {
+    it('grants XP and registers reward only once, refusing subsequent claims', () => {
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
 
-      const sig = computeStateIntegrity(state as UserProfile);
-      expect(verifyStateIntegrity(state as UserProfile, sig)).toBe(true);
+      expect(result.current.user.xp).toBe(0);
+      expect(result.current.user.claimedRewards).toEqual([]);
+
+      // 1. Claim dossier verdict reward (+100 XP)
+      let claimed: boolean = false;
+      act(() => {
+        claimed = result.current.claimReward('dossier:dossier_stuxnet', 100);
+      });
+      expect(claimed).toBe(true);
+      expect(result.current.user.xp).toBe(100);
+      expect(result.current.user.claimedRewards).toContain('dossier:dossier_stuxnet');
+
+      // 2. Attempt duplicate claim for same dossier
+      act(() => {
+        claimed = result.current.claimReward('dossier:dossier_stuxnet', 100);
+      });
+      expect(claimed).toBe(false);
+      expect(result.current.user.xp).toBe(100); // XP unchanged!
+
+      // 3. Claim different reward (task reward: +50 XP)
+      act(() => {
+        claimed = result.current.claimReward('task:case_apt29:task_01', 50);
+      });
+      expect(claimed).toBe(true);
+      expect(result.current.user.xp).toBe(150);
+      expect(result.current.user.claimedRewards).toContain('task:case_apt29:task_01');
+
+      // 4. Duplicate task claim
+      act(() => {
+        claimed = result.current.claimReward('task:case_apt29:task_01', 50);
+      });
+      expect(claimed).toBe(false);
+      expect(result.current.user.xp).toBe(150);
+
+      // 5. Custom case publish claim (+150 XP)
+      act(() => {
+        claimed = result.current.claimReward('publish:hash_abc_123', 150);
+      });
+      expect(claimed).toBe(true);
+      expect(result.current.user.xp).toBe(300);
+      expect(result.current.user.claimedRewards).toHaveLength(3);
     });
 
-    it('should reject state when XP or lives are manually forged without signature', () => {
-      const legitState: Partial<UserProfile> = {
-        id: 'usr_player_01',
-        xp: 300,
-        lives: 5,
-        streak: 1,
-        completedNodes: ['node_0_1'],
-        completedCases: []
-      };
+    it('rejects duplicate claims attempted within the exact same event loop batch', () => {
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
 
-      const sig = computeStateIntegrity(legitState as UserProfile);
+      let r1 = false;
+      let r2 = true;
 
-      // Hacker changes XP in localStorage directly to 99999
-      const hackedState = { ...legitState, xp: 99999 };
-      expect(verifyStateIntegrity(hackedState as UserProfile, sig)).toBe(false);
+      act(() => {
+        r1 = result.current.claimReward('dossier:dossier_batch_test', 100);
+        r2 = result.current.claimReward('dossier:dossier_batch_test', 100);
+      });
 
-      // Hacker gives himself 99 lives
-      const hackedLives = { ...legitState, lives: 99 };
-      expect(verifyStateIntegrity(hackedLives as UserProfile, sig)).toBe(false);
+      expect(r1).toBe(true);
+      expect(r2).toBe(false);
+      expect(result.current.user.xp).toBe(100);
+      expect(result.current.user.claimedRewards).toEqual(['dossier:dossier_batch_test']);
+    });
+
+    it('safely handles empty or invalid reward IDs without modifying state', () => {
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+
+      let res = true;
+      act(() => {
+        res = result.current.claimReward('', 100);
+      });
+      expect(res).toBe(false);
+      expect(result.current.user.xp).toBe(0);
+      expect(result.current.user.claimedRewards).toEqual([]);
+    });
+  });
+
+  describe('Legacy Save State Migration', () => {
+    const STORAGE_KEY = 'cyberzero_player_state_v1';
+
+    it('seamlessly loads old saves with integritySignature without rolling back', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          user: {
+            id: 'usr_legacy_signed',
+            username: 'agent_zero',
+            xp: 1500,
+            lives: 4,
+            maxLives: 5,
+            streak: 7,
+            lastActiveDate: '2026-11-01',
+            completedNodes: ['node_0_1', 'node_0_2'],
+            completedCases: ['case_stuxnet'],
+            solvedBlitzCount: 5,
+            savedReports: [],
+            unlockedBadges: [],
+            soundEnabled: true,
+            theme: 'cyan'
+          },
+          integritySignature: '9f8a3c4b1234567890abcdef'
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.id).toBe('usr_legacy_signed');
+      expect(result.current.user.xp).toBe(1500);
+      expect(result.current.user.lives).toBe(4);
+      expect(result.current.user.streak).toBe(7);
+      expect(result.current.user.theme).toBe('cyan');
+      expect(result.current.user.claimedRewards).toEqual([]);
+      expect((result.current.user as unknown as { tamperDetected?: boolean }).tamperDetected).toBeUndefined();
+    });
+
+    it('seamlessly loads old saves packaged as { user, signature }', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          user: {
+            id: 'usr_legacy_alt_sig',
+            username: 'cyber_phoenix',
+            xp: 750,
+            lives: 3,
+            maxLives: 5,
+            streak: 3,
+            lastActiveDate: '2026-10-30',
+            completedNodes: ['mod_01'],
+            completedCases: [],
+            solvedBlitzCount: 2,
+            savedReports: [],
+            unlockedBadges: [],
+            soundEnabled: false,
+            theme: 'amber'
+          },
+          signature: 'legacy_signature_token'
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.id).toBe('usr_legacy_alt_sig');
+      expect(result.current.user.xp).toBe(750);
+      expect(result.current.user.soundEnabled).toBe(false);
+      expect(result.current.user.theme).toBe('amber');
+      expect(result.current.user.claimedRewards).toEqual([]);
+    });
+
+    it('seamlessly loads direct UserProfile objects saved without wrapper', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          id: 'usr_direct_profile',
+          username: 'direct_operator',
+          xp: 2200,
+          lives: 5,
+          maxLives: 5,
+          streak: 12,
+          lastActiveDate: '2026-11-05',
+          completedNodes: ['mod_01', 'mod_02'],
+          completedCases: ['case_solarwinds'],
+          claimedRewards: ['dossier:dossier_stuxnet'],
+          solvedBlitzCount: 4,
+          savedReports: [],
+          unlockedBadges: ['badge_first_boot'],
+          soundEnabled: true,
+          theme: 'matrix'
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.id).toBe('usr_direct_profile');
+      expect(result.current.user.xp).toBe(2200);
+      expect(result.current.user.streak).toBe(12);
+      expect(result.current.user.claimedRewards).toContain('dossier:dossier_stuxnet');
+    });
+
+    it('sanitizes legacy save containing tamperDetected flag and uninitialized arrays', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          user: {
+            id: 'usr_tampered_legacy',
+            username: 'reformed_hacker',
+            xp: 9999,
+            lives: 5,
+            maxLives: 5,
+            streak: 5,
+            lastActiveDate: '2026-11-04',
+            tamperDetected: true // Old anti-cheat flag
+            // claimedRewards, completedNodes, skillTelemetry omitted on purpose
+          },
+          integritySignature: 'invalid_old_hash'
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.id).toBe('usr_tampered_legacy');
+      expect(result.current.user.xp).toBe(9999);
+      expect(result.current.user.claimedRewards).toEqual([]);
+      expect(result.current.user.completedNodes).toEqual([]);
+      expect(result.current.user.skillTelemetry).toEqual({});
+      expect((result.current.user as unknown as { tamperDetected?: boolean }).tamperDetected).toBeUndefined();
     });
   });
 

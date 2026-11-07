@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { GameProvider, useGame } from './context/GameContext';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
@@ -7,48 +7,88 @@ import { ActiveLesson } from './components/ActiveLesson';
 import { IncidentHub } from './components/IncidentHub';
 import { BlitzArcade } from './components/BlitzArcade';
 import { ProfileView } from './components/ProfileView';
-import { ConstructZero } from './components/ConstructZero';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
 
 const MainLayout: React.FC = () => {
-  const { currentView, user, addCommunityCase, setActiveCaseId, setCurrentView, dismissTamperWarning } = useGame();
+  const { currentView, user, addCommunityCase, setActiveCaseId, setCurrentView } = useGame();
+  const handledCaseRef = useRef<string | null>(null);
 
-  // Parse community case from URL query (?case=...) or Telegram start_param (case_... / c_...)
+  // Parse community case from URL query (?case=...), URL hash (#case=...), or Telegram start_param (case_... / c_...)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    let targetParam: string | null = null;
+    const checkUrlCase = () => {
+      let targetParam: string | null = null;
 
-    // 1. Check browser URL search params (?case=... or ?startapp=...)
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const caseParam = urlParams.get('case');
-      const startAppParam = urlParams.get('startapp');
-      if (caseParam) targetParam = caseParam;
-      else if (startAppParam) targetParam = startAppParam;
-    } catch {
-      // Ignore
-    }
-
-    // 2. Check Telegram Mini App start_param
-    try {
-      const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } }).Telegram?.WebApp;
-      const tgStartParam = tg?.initDataUnsafe?.start_param;
-      if (!targetParam && tgStartParam) {
-        targetParam = tgStartParam;
+      // 1. Check browser URL search params (?case=... or ?startapp=...)
+      try {
+        const searchStr = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
+        if (searchStr) {
+          const matchCase = searchStr.match(/(?:^|&)case=([^&]*)/);
+          const matchStartApp = searchStr.match(/(?:^|&)startapp=([^&]*)/) || searchStr.match(/(?:^|&)tgWebAppStartParam=([^&]*)/);
+          if (matchCase) {
+            targetParam = decodeURIComponent(matchCase[1]);
+          } else if (matchStartApp) {
+            targetParam = decodeURIComponent(matchStartApp[1]);
+          }
+        }
+      } catch {
+        // Ignore
       }
-    } catch {
-      // Ignore
-    }
 
-    if (targetParam) {
-      const imported = importCase(targetParam);
-      if (imported) {
-        addCommunityCase(imported);
-        setActiveCaseId(imported.id);
-        setCurrentView('incidents');
+      // 2. Check browser URL hash (#case=... or #startapp=...)
+      try {
+        if (!targetParam && window.location.hash) {
+          const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+          if (hashStr) {
+            const matchCase = hashStr.match(/(?:^|&)case=([^&]*)/);
+            const matchStartApp = hashStr.match(/(?:^|&)startapp=([^&]*)/) || hashStr.match(/(?:^|&)tgWebAppStartParam=([^&]*)/);
+            if (matchCase) {
+              targetParam = decodeURIComponent(matchCase[1]);
+            } else if (matchStartApp) {
+              targetParam = decodeURIComponent(matchStartApp[1]);
+            } else if (hashStr.startsWith('case_') || hashStr.startsWith('c_')) {
+              targetParam = hashStr;
+            }
+          }
+        }
+      } catch {
+        // Ignore
       }
-    }
+
+      // 3. Check Telegram Mini App start_param
+      try {
+        const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } }).Telegram?.WebApp;
+        const tgStartParam = tg?.initDataUnsafe?.start_param;
+        if (!targetParam && tgStartParam) {
+          targetParam = tgStartParam;
+        }
+      } catch {
+        // Ignore
+      }
+
+      if (targetParam && handledCaseRef.current !== targetParam) {
+        handledCaseRef.current = targetParam;
+        const importedCase = importCase(targetParam);
+        if (importedCase) {
+          const confirmed = typeof window.confirm === 'function'
+            ? window.confirm(`Импортировать кейс "${importedCase.title}" от ${importedCase.author}?`)
+            : true;
+          if (confirmed) {
+            addCommunityCase(importedCase);
+            setActiveCaseId(importedCase.id);
+            setCurrentView('incidents');
+          }
+        }
+      }
+    };
+
+    checkUrlCase();
+    window.addEventListener('hashchange', checkUrlCase);
+    return () => {
+      window.removeEventListener('hashchange', checkUrlCase);
+    };
   }, [addCommunityCase, setActiveCaseId, setCurrentView]);
 
   const getThemeClass = () => {
@@ -68,15 +108,6 @@ const MainLayout: React.FC = () => {
 
       {/* Main Terminal Body */}
       <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 relative z-10">
-        {user.tamperDetected && (
-          <div className="mb-4">
-            <ConstructZero
-              emotion="glitch"
-              customMessage="Ты реально думал, что сможешь подкрутить себе XP и жизни в LocalStorage, чумба? В киберпространстве ZERO такие дешевые трюки не катят. Все нелегитимные накрутки откатаны, а твоя дека взята на карандаш."
-              onDismiss={dismissTamperWarning}
-            />
-          </div>
-        )}
         {currentView === 'dashboard' && <Dashboard />}
         {currentView === 'roadmap' && <RoadmapView />}
         {currentView === 'lesson' && <ActiveLesson />}
@@ -102,7 +133,9 @@ const MainLayout: React.FC = () => {
 export default function App() {
   return (
     <GameProvider>
-      <MainLayout />
+      <ErrorBoundary>
+        <MainLayout />
+      </ErrorBoundary>
     </GameProvider>
   );
 }

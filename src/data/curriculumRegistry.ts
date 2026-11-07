@@ -3,16 +3,42 @@ import { MODULE_01_DATA } from './module01Data';
 import { MODULE_02_DATA } from './module02Data';
 import { MODULE_03_DATA } from './module03Data';
 import { MODULE_04_DATA } from './module04Data';
+import { MODULE_05_DATA } from './module05Data';
+import { MODULE_06_DATA } from './module06Data';
+import { MODULE_07_DATA } from './module07Data';
+import { MODULE_08_DATA } from './module08Data';
+import { MODULE_09_DATA } from './module09Data';
+import { MODULE_10_DATA } from './module10Data';
 
 /**
- * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M05).
- * Fully dynamic architecture without hardcoded module if/else checks.
+ * Sector 0 Modules (M01..M05: Fundamental IT Skills)
  */
-export const CURRICULUM_MODULES_LIST: CurriculumModule[] = [
+export const SECTOR_0_MODULES_LIST: CurriculumModule[] = [
   MODULE_01_DATA,
   MODULE_02_DATA,
   MODULE_03_DATA,
-  MODULE_04_DATA
+  MODULE_04_DATA,
+  MODULE_05_DATA
+];
+
+/**
+ * Sector 1 Modules (M06..M10: Network Security & Traffic Analysis)
+ */
+export const SECTOR_1_MODULES_LIST: CurriculumModule[] = [
+  MODULE_06_DATA,
+  MODULE_07_DATA,
+  MODULE_08_DATA,
+  MODULE_09_DATA,
+  MODULE_10_DATA
+];
+
+/**
+ * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M10).
+ * Fully dynamic architecture without hardcoded module if/else checks.
+ */
+export const CURRICULUM_MODULES_LIST: CurriculumModule[] = [
+  ...SECTOR_0_MODULES_LIST,
+  ...SECTOR_1_MODULES_LIST
 ];
 
 export const CURRICULUM_MODULES_MAP: Record<string, CurriculumModule> = Object.fromEntries(
@@ -39,12 +65,12 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
     };
   }
 
-  // 1. Generic quiz alias matching (e.g. module_quiz, module_01_quiz, module_quiz_02, module_quiz_3)
+  // 1. Generic quiz alias matching (e.g. module_quiz, module_01_quiz, module_quiz_02, module_quiz_3, module_10_quiz)
   if (nodeId === 'module_quiz') {
     return { module: CURRICULUM_MODULES_LIST[0], mode: 'quiz' };
   }
 
-  const quizMatch = nodeId.match(/^module_(?:0?(\d+)_quiz|quiz_0?(\d+))$/);
+  const quizMatch = nodeId.match(/^module_(?:0*(\d+)_quiz|quiz_0*(\d+))$/);
   if (quizMatch) {
     const modNum = parseInt(quizMatch[1] || quizMatch[2], 10);
     const matchedModule = CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === modNum);
@@ -75,18 +101,17 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
     }
   }
 
-  // 4. Dynamic module/lesson prefix matching (e.g. les_1_*, les_2_*, les_3_*, mod_01_*)
-  const prefixMatch = nodeId.match(/^(?:les|mod)_0?(\d+)/);
+  // 4. Dynamic module/lesson prefix matching (e.g. les_1_*, les_6_*, les_10_*, mod_01_*, mod_10_*)
+  const prefixMatch = nodeId.match(/^(?:les|mod)_0*(\d+)/);
   if (prefixMatch) {
     const modNum = parseInt(prefixMatch[1], 10);
     const matchedModule = CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === modNum);
     if (matchedModule) {
+      const exactLesson = matchedModule.lessons.find((l) => l.lessonId === nodeId);
       return {
         module: matchedModule,
         mode: 'lesson',
-        lessonId: nodeId.startsWith('mod_')
-          ? matchedModule.lessons[0]?.lessonId
-          : nodeId
+        lessonId: exactLesson ? exactLesson.lessonId : matchedModule.lessons[0]?.lessonId
       };
     }
   }
@@ -109,7 +134,8 @@ export function getNextIncompleteCurriculumAction(completedNodes: string[] = [])
   for (const mod of CURRICULUM_MODULES_LIST) {
     const isModuleExamDone =
       completedNodes.includes(mod.moduleId) ||
-      completedNodes.includes(`module_0${mod.moduleNumber}_quiz`);
+      completedNodes.includes(`module_0${mod.moduleNumber}_quiz`) ||
+      completedNodes.includes(`module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`);
 
     if (!isModuleExamDone) {
       // Find first incomplete lesson in this module
@@ -125,7 +151,7 @@ export function getNextIncompleteCurriculumAction(completedNodes: string[] = [])
       // All lessons done -> exam is next!
       return {
         module: mod,
-        targetNodeId: `module_0${mod.moduleNumber}_quiz`,
+        targetNodeId: `module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`,
         label: `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${mod.moduleNumber} (${mod.quiz.length} ВОПРОСОВ)`,
         isAllCompleted: false
       };
@@ -136,7 +162,7 @@ export function getNextIncompleteCurriculumAction(completedNodes: string[] = [])
   const lastModule = CURRICULUM_MODULES_LIST[CURRICULUM_MODULES_LIST.length - 1];
   return {
     module: lastModule,
-    targetNodeId: `module_0${lastModule.moduleNumber}_quiz`,
+    targetNodeId: `module_${String(lastModule.moduleNumber).padStart(2, '0')}_quiz`,
     label: 'КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН!',
     isAllCompleted: true
   };

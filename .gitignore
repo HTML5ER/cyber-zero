@@ -31,3 +31,7 @@ cyber-zero/
 .env
 .env.*
 !.env.example
+
+# Repomix artifacts
+repomix-output.xml
+repomix-output.md

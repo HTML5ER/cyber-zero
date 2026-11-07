@@ -1,28 +1,37 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
-import { computeStateIntegrity, verifyStateIntegrity } from '../utils/cryptoValidator';
 import { setStorageItem, syncUserProgressWithCloud } from '../utils/storage';
 import { computeUserRank } from '../data/rankRegistry';
+
+export function getLocalDateString(d: Date = new Date()): string {
+  const targetDate = isNaN(d.getTime()) ? new Date() : d;
+  const year = targetDate.getFullYear();
+  const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+  const day = String(targetDate.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export interface GameContextType {
   user: UserProfile;
   deductLife: () => boolean; // returns true if still alive
   restoreLives: (amount?: number) => void;
   addXp: (amount: number) => void;
+  claimReward: (id: string, xp: number) => boolean;
+  checkAndUpdateStreak: () => void;
   completeNode: (nodeId: string) => void;
   completeCase: (caseId: string) => void;
   saveReport: (report: Omit<IncidentReport, 'id' | 'createdAt'>) => void;
   toggleSound: () => void;
   setTheme: (theme: ThemeType) => void;
   recordQuizAttempt: (tags: string[], isSuccess: boolean) => void;
+  recordAffinityAttempt: (side: 'red' | 'blue', isSuccess: boolean) => void;
   activeSectorId: number;
   setActiveSectorId: (id: number) => void;
   activeNodeId: string | null;
   setActiveNodeId: (id: string | null) => void;
   currentView: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile';
   setCurrentView: (view: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile') => void;
-  dismissTamperWarning: () => void;
   communityCases: PracticeCase[];
   addCommunityCase: (newCase: PracticeCase) => void;
   activeCaseId: string | null;
@@ -46,7 +55,7 @@ export const getRankByXp = (xp: number): UserRank => {
   return 'Ghost in the Shell';
 };
 
-const INITIAL_USER: UserProfile = {
+const createInitialUser = (): UserProfile => ({
   id: 'usr_' + Math.random().toString(36).substring(2, 9),
   username: 'net_intruder_0x',
   rank: 'trainee',
@@ -54,30 +63,37 @@ const INITIAL_USER: UserProfile = {
   lives: 5,
   maxLives: 5,
   streak: 1,
-  lastActiveDate: new Date().toISOString().split('T')[0],
+  lastActiveDate: getLocalDateString(),
   completedNodes: [],
   completedCases: [],
+  claimedRewards: [],
   solvedBlitzCount: 0,
   savedReports: [],
   unlockedBadges: ['badge_first_boot'],
   soundEnabled: true,
   theme: 'matrix',
   skillTelemetry: {},
-  tamperDetected: false
-};
+  affinityStats: {
+    redScore: 0,
+    blueScore: 0,
+    redAttempts: 0,
+    blueAttempts: 0
+  }
+});
+
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile>(() => {
-    let baseUser = INITIAL_USER;
+    let baseUser = createInitialUser();
     if (typeof window !== 'undefined') {
       const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string; first_name?: string } } } } }).Telegram?.WebApp;
       const tgUser = tg?.initDataUnsafe?.user;
       if (tgUser && (tgUser.username || tgUser.first_name)) {
         baseUser = {
-          ...INITIAL_USER,
-          username: tgUser.username || tgUser.first_name || INITIAL_USER.username
+          ...baseUser,
+          username: tgUser.username || tgUser.first_name || baseUser.username
         };
       }
     }
@@ -86,50 +102,32 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Check signed payload format
-        if (parsed && parsed.integritySignature && parsed.user) {
-          const isValid = verifyStateIntegrity(parsed.user, parsed.integritySignature);
-          if (isValid) {
-            const restoredUser = {
-              ...baseUser,
-              ...parsed.user,
-              skillTelemetry: parsed.user.skillTelemetry || {},
-              tamperDetected: false
-            };
-            return {
-              ...restoredUser,
-              rank: computeUserRank(restoredUser).id
-            };
-          } else {
-            // Tamper detected! Rollback illegitimately patched XP/lives
-            const legitimateMaxXp =
-              (parsed.user.completedNodes?.length || 0) * 150 +
-              (parsed.user.completedCases?.length || 0) * 250 +
-              (parsed.user.savedReports?.length || 0) * 200 +
-              (parsed.user.solvedBlitzCount || 0) * 75;
+        const loadedUser = parsed && typeof parsed === 'object'
+          ? (parsed.user || (typeof parsed.xp === 'number' ? parsed : null))
+          : null;
 
-            const safeXp = Math.min(parsed.user.xp || 0, legitimateMaxXp);
-            const restoredUser = {
-              ...baseUser,
-              ...parsed.user,
-              xp: safeXp,
-              lives: 5,
-              skillTelemetry: parsed.user.skillTelemetry || {},
-              tamperDetected: true
-            };
-            return {
-              ...restoredUser,
-              rank: computeUserRank(restoredUser).id
-            };
-          }
-        } else if (parsed && typeof parsed.xp === 'number') {
-          // Backward compatibility for unsigned first-load state
-          const restoredUser = {
+        if (loadedUser) {
+          const { tamperDetected: _obsoleteTamper, ...sanitizedUser } = loadedUser as Record<string, unknown>;
+          const restoredUser: UserProfile = {
             ...baseUser,
-            ...parsed,
-            skillTelemetry: parsed.skillTelemetry || {},
-            tamperDetected: false
+            ...(sanitizedUser as unknown as Partial<UserProfile>),
+            claimedRewards: Array.isArray(loadedUser.claimedRewards) ? loadedUser.claimedRewards : [],
+            completedNodes: Array.isArray(loadedUser.completedNodes) ? loadedUser.completedNodes : [],
+            completedCases: Array.isArray(loadedUser.completedCases) ? loadedUser.completedCases : [],
+            savedReports: Array.isArray(loadedUser.savedReports) ? loadedUser.savedReports : [],
+            unlockedBadges: Array.isArray(loadedUser.unlockedBadges) ? loadedUser.unlockedBadges : ['badge_first_boot'],
+            streak: typeof loadedUser.streak === 'number' && !isNaN(loadedUser.streak) ? loadedUser.streak : 1,
+            skillTelemetry: loadedUser.skillTelemetry || {},
+            affinityStats: loadedUser.affinityStats && typeof loadedUser.affinityStats === 'object'
+              ? {
+                  redScore: Number(loadedUser.affinityStats.redScore) || 0,
+                  blueScore: Number(loadedUser.affinityStats.blueScore) || 0,
+                  redAttempts: Number(loadedUser.affinityStats.redAttempts) || 0,
+                  blueAttempts: Number(loadedUser.affinityStats.blueAttempts) || 0
+                }
+              : { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 }
           };
+          delete (restoredUser as unknown as { tamperDetected?: boolean }).tamperDetected;
           return {
             ...restoredUser,
             rank: computeUserRank(restoredUser).id
@@ -181,19 +179,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // CloudStorage hydration check
+  const initialUserRef = React.useRef(user);
   useEffect(() => {
-    syncUserProgressWithCloud(STORAGE_KEY, user).then((merged) => {
+    syncUserProgressWithCloud(STORAGE_KEY, initialUserRef.current).then((merged) => {
       if (merged) {
         setUser(merged);
       }
     });
   }, []);
 
-  // Save signed state to localStorage and sync to Telegram CloudStorage on change
+  // Save state to localStorage and sync to Telegram CloudStorage on change
   useEffect(() => {
     try {
-      const integritySignature = computeStateIntegrity(user);
-      setStorageItem(STORAGE_KEY, JSON.stringify({ user, integritySignature }));
+      setStorageItem(STORAGE_KEY, JSON.stringify({ user }));
     } catch {
       // Ignore quota exceeded
     }
@@ -219,18 +217,55 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const deductLife = (): boolean => {
-    sound.playError();
-    let stillAlive = true;
+  const claimedRewardsRef = React.useRef<Set<string>>(new Set(user.claimedRewards || []));
+  useEffect(() => {
+    claimedRewardsRef.current = new Set(user.claimedRewards || []);
+  }, [user.claimedRewards]);
+
+  const claimReward = (id: string, xpAmount: number): boolean => {
+    if (!id || typeof id !== 'string') return false;
+    if (claimedRewardsRef.current.has(id) || (user.claimedRewards && user.claimedRewards.includes(id))) {
+      return false;
+    }
+    claimedRewardsRef.current.add(id);
     setUser((prev) => {
-      const newLives = Math.max(0, prev.lives - 1);
-      stillAlive = newLives > 0;
-      return {
+      const existing = prev.claimedRewards || [];
+      if (existing.includes(id)) {
+        return prev;
+      }
+      const newXp = prev.xp + xpAmount;
+      const candidateUser = {
         ...prev,
-        lives: newLives,
-        lastLifeLostTimestamp: Date.now()
+        claimedRewards: [...existing, id],
+        xp: newXp
+      };
+      const newRank = computeUserRank(candidateUser).id;
+      if (newRank !== prev.rank) {
+        sound.playSuccess();
+      }
+      return {
+        ...candidateUser,
+        rank: newRank
       };
     });
+    return true;
+  };
+
+  const livesRef = React.useRef(user.lives);
+  useEffect(() => {
+    livesRef.current = user.lives;
+  }, [user.lives]);
+
+  const deductLife = (): boolean => {
+    sound.playError();
+    const currentLives = typeof livesRef.current === 'number' ? Math.min(user.lives, livesRef.current) : user.lives;
+    const stillAlive = currentLives > 1;
+    livesRef.current = Math.max(0, currentLives - 1);
+    setUser((prev) => ({
+      ...prev,
+      lives: Math.max(0, prev.lives - 1),
+      lastLifeLostTimestamp: Date.now()
+    }));
     return stillAlive;
   };
 
@@ -243,12 +278,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const checkAndUpdateStreak = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = getLocalDateString(now);
     setUser((prev) => {
       if (prev.lastActiveDate === today) return prev;
       
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      const newStreak = prev.lastActiveDate === yesterday ? prev.streak + 1 : 1;
+      const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
+      const yesterday = getLocalDateString(yesterdayDate);
+      const currentStreak = typeof prev.streak === 'number' && !isNaN(prev.streak) ? prev.streak : 0;
+      const newStreak = prev.lastActiveDate === yesterday ? currentStreak + 1 : 1;
       
       return {
         ...prev,
@@ -361,6 +399,23 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  const recordAffinityAttempt = (side: 'red' | 'blue', isSuccess: boolean) => {
+    setUser((prev) => {
+      const cur = prev.affinityStats || { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 };
+      const nextStats = {
+        ...cur,
+        redAttempts: side === 'red' ? cur.redAttempts + 1 : cur.redAttempts,
+        blueAttempts: side === 'blue' ? cur.blueAttempts + 1 : cur.blueAttempts,
+        redScore: side === 'red' && isSuccess ? cur.redScore + 10 : cur.redScore,
+        blueScore: side === 'blue' && isSuccess ? cur.blueScore + 10 : cur.blueScore
+      };
+      return {
+        ...prev,
+        affinityStats: nextStats
+      };
+    });
+  };
+
   const toggleSound = () => {
     setUser((prev) => {
       const nextVal = !prev.soundEnabled;
@@ -375,10 +430,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser((prev) => ({ ...prev, theme }));
   };
 
-  const dismissTamperWarning = () => {
-    setUser((prev) => ({ ...prev, tamperDetected: false }));
-  };
-
   return (
     <GameContext.Provider
       value={{
@@ -386,19 +437,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deductLife,
         restoreLives,
         addXp,
+        claimReward,
+        checkAndUpdateStreak,
         completeNode,
         completeCase,
         saveReport,
         toggleSound,
         setTheme,
         recordQuizAttempt,
+        recordAffinityAttempt,
         activeSectorId,
         setActiveSectorId,
         activeNodeId,
         setActiveNodeId,
         currentView,
         setCurrentView,
-        dismissTamperWarning,
         communityCases,
         addCommunityCase,
         activeCaseId,

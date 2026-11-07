@@ -1,6 +1,5 @@
 import type { UserProfile } from '../types';
 import { computeUserRank } from '../data/rankRegistry';
-import { computeStateIntegrity, verifyStateIntegrity } from './cryptoValidator';
 
 /**
  * CYBER//ZERO Hybrid Storage
@@ -144,12 +143,6 @@ export async function syncUserProgressWithCloud(
 
     if (!cloudUser) return null;
 
-    // Check integrity signature if available
-    if (parsedCloud?.integritySignature && !verifyStateIntegrity(cloudUser, parsedCloud.integritySignature)) {
-      console.warn('[CYBER//ZERO Storage] Cloud state signature mismatch, skipping untrusted cloud progress');
-      return null;
-    }
-
     // Merge strategy:
     // completedNodes -> Set union
     const mergedNodes = Array.from(new Set([...(localUser.completedNodes || []), ...(cloudUser.completedNodes || [])]));
@@ -161,12 +154,28 @@ export async function syncUserProgressWithCloud(
     const mergedBadges = Array.from(new Set([...(localUser.unlockedBadges || []), ...(cloudUser.unlockedBadges || [])]));
     // solvedBlitzCount -> Math.max
     const mergedBlitz = Math.max(localUser.solvedBlitzCount || 0, cloudUser.solvedBlitzCount || 0);
+    // claimedRewards -> Set union
+    const mergedClaimedRewards = Array.from(new Set([...(localUser.claimedRewards || []), ...(cloudUser.claimedRewards || [])]));
+    // affinityStats -> metric max
+    const localAffinity = localUser.affinityStats || { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 };
+    const cloudAffinity = cloudUser?.affinityStats || { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 };
+    const mergedAffinity = {
+      redScore: Math.max(localAffinity.redScore || 0, cloudAffinity.redScore || 0),
+      blueScore: Math.max(localAffinity.blueScore || 0, cloudAffinity.blueScore || 0),
+      redAttempts: Math.max(localAffinity.redAttempts || 0, cloudAffinity.redAttempts || 0),
+      blueAttempts: Math.max(localAffinity.blueAttempts || 0, cloudAffinity.blueAttempts || 0)
+    };
 
     const hasNewProgress =
       mergedNodes.length > (localUser.completedNodes?.length || 0) ||
       mergedXp > (localUser.xp || 0) ||
       mergedCases.length > (localUser.completedCases?.length || 0) ||
-      mergedBadges.length > (localUser.unlockedBadges?.length || 0);
+      mergedBadges.length > (localUser.unlockedBadges?.length || 0) ||
+      mergedClaimedRewards.length > (localUser.claimedRewards?.length || 0) ||
+      mergedAffinity.redScore > (localUser.affinityStats?.redScore || 0) ||
+      mergedAffinity.blueScore > (localUser.affinityStats?.blueScore || 0) ||
+      mergedAffinity.redAttempts > (localUser.affinityStats?.redAttempts || 0) ||
+      mergedAffinity.blueAttempts > (localUser.affinityStats?.blueAttempts || 0);
 
     if (!hasNewProgress) {
       return null;
@@ -186,12 +195,13 @@ export async function syncUserProgressWithCloud(
       completedCases: mergedCases,
       unlockedBadges: mergedBadges,
       solvedBlitzCount: mergedBlitz,
-      tamperDetected: false
+      claimedRewards: mergedClaimedRewards,
+      affinityStats: mergedAffinity
     };
+    delete (mergedUser as unknown as { tamperDetected?: boolean }).tamperDetected;
 
-    // Re-sign and write back to storage
-    const integritySignature = computeStateIntegrity(mergedUser);
-    setStorageItem(storageKey, JSON.stringify({ user: mergedUser, integritySignature }));
+    // Write back to storage
+    setStorageItem(storageKey, JSON.stringify({ user: mergedUser }));
 
     return mergedUser;
   } catch (err) {

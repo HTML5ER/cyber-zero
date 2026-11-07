@@ -29,11 +29,11 @@ export interface ExportedCasePayload {
   v: number;
   title: string;
   author: string;
-  diff: 'Easy' | 'Medium' | 'Hard' | 'ZeroDay';
+  diff?: 'Easy' | 'Medium' | 'Hard' | 'ZeroDay';
   scen: string;
   sys: string;
-  logs: { name: string; text: string }[];
-  tasks: { id: string; q: string; hash: string; hint: string }[];
+  logs: { name?: string; src?: string; text: string }[];
+  tasks: { id?: string; q: string; hash: string; hint: string }[];
 }
 
 export interface CaseSharePackage {
@@ -85,6 +85,7 @@ export function exportCase(
     logs: [
       {
         name: 'incident_evidence.log',
+        src: 'incident_evidence.log',
         text: draft.rawLogs.trim()
       }
     ],
@@ -134,25 +135,46 @@ export function importCase(rawInput: string): PracticeCase | null {
   let cleaned = rawInput.trim();
 
   // Extract payload from full URLs or query strings if present
-  if (cleaned.includes('?case=')) {
+  if (cleaned.includes('#case=')) {
+    cleaned = cleaned.split('#case=')[1];
+  } else if (cleaned.includes('?case=')) {
     cleaned = cleaned.split('?case=')[1];
   } else if (cleaned.includes('&case=')) {
     cleaned = cleaned.split('&case=')[1];
+  } else if (cleaned.includes('#startapp=')) {
+    cleaned = cleaned.split('#startapp=')[1];
   } else if (cleaned.includes('?startapp=')) {
     cleaned = cleaned.split('?startapp=')[1];
   } else if (cleaned.includes('&startapp=')) {
     cleaned = cleaned.split('&startapp=')[1];
+  } else if (cleaned.includes('tgWebAppStartParam=')) {
+    cleaned = cleaned.split('tgWebAppStartParam=')[1];
   } else if (cleaned.includes('start_param=')) {
     cleaned = cleaned.split('start_param=')[1];
+  } else if (cleaned.startsWith('#case=')) {
+    cleaned = cleaned.slice(6);
   } else if (cleaned.startsWith('case=')) {
     cleaned = cleaned.slice(5);
+  } else if (cleaned.startsWith('#startapp=')) {
+    cleaned = cleaned.slice(10);
   } else if (cleaned.startsWith('startapp=')) {
     cleaned = cleaned.slice(9);
+  } else if (cleaned.startsWith('#')) {
+    cleaned = cleaned.slice(1);
   }
 
   // Strip trailing query parameters if any (e.g. &tgWebAppVersion=...)
   if (cleaned.includes('&')) {
     cleaned = cleaned.split('&')[0];
+  }
+
+  // Decode percent-encoded characters if present
+  if (cleaned.includes('%')) {
+    try {
+      cleaned = decodeURIComponent(cleaned);
+    } catch {
+      // Fallback
+    }
   }
 
   // Strip token prefix if present
@@ -195,27 +217,95 @@ export function importCase(rawInput: string): PracticeCase | null {
 
   try {
     const payload = JSON.parse(jsonStr) as ExportedCasePayload;
-    if (!payload.title || !payload.tasks || payload.tasks.length === 0) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       return null;
+    }
+
+    // Required string fields: title, author, scen, sys (each <= 20000 chars)
+    if (typeof payload.title !== 'string' || payload.title.length > 20000 || !payload.title.trim()) {
+      return null;
+    }
+    if (typeof payload.author !== 'string' || payload.author.length > 20000) {
+      return null;
+    }
+    if (typeof payload.scen !== 'string' || payload.scen.length > 20000) {
+      return null;
+    }
+    if (typeof payload.sys !== 'string' || payload.sys.length > 20000) {
+      return null;
+    }
+
+    if (payload.v !== undefined && typeof payload.v !== 'number') {
+      return null;
+    }
+    if (payload.diff !== undefined && !['Easy', 'Medium', 'Hard', 'ZeroDay'].includes(payload.diff)) {
+      return null;
+    }
+
+    // Validate logs (must be array, <= 5 logs)
+    if (!Array.isArray(payload.logs) || payload.logs.length > 5) {
+      return null;
+    }
+    for (const log of payload.logs) {
+      if (!log || typeof log !== 'object' || Array.isArray(log)) {
+        return null;
+      }
+      if (typeof log.text !== 'string' || log.text.length > 20000) {
+        return null;
+      }
+      const hasSrc = typeof log.src === 'string' && log.src.length <= 20000;
+      const hasName = typeof log.name === 'string' && log.name.length <= 20000;
+      if (!hasSrc && !hasName) {
+        return null;
+      }
+      if (log.src !== undefined && !hasSrc) {
+        return null;
+      }
+      if (log.name !== undefined && !hasName) {
+        return null;
+      }
+    }
+
+    // Validate tasks (must be array, 1..5 tasks)
+    if (!Array.isArray(payload.tasks) || payload.tasks.length < 1 || payload.tasks.length > 5) {
+      return null;
+    }
+    const HEX_64_REGEX = /^[0-9a-f]{64}$/i;
+    for (const t of payload.tasks) {
+      if (!t || typeof t !== 'object' || Array.isArray(t)) {
+        return null;
+      }
+      if (typeof t.q !== 'string' || t.q.length > 20000) {
+        return null;
+      }
+      if (typeof t.hint !== 'string' || t.hint.length > 20000) {
+        return null;
+      }
+      if (typeof t.hash !== 'string' || !HEX_64_REGEX.test(t.hash)) {
+        return null;
+      }
+      if (t.id !== undefined && (typeof t.id !== 'string' || t.id.length > 20000)) {
+        return null;
+      }
     }
 
     const practiceCase: PracticeCase = {
       id: `comm_${Math.random().toString(36).substring(2, 9)}`,
-      title: `[COMMUNITY] ${payload.title}`,
+      title: `[COMMUNITY] ${payload.title.trim()}`,
       sectorId: 0,
       difficulty: payload.diff || 'Medium',
       scenario: payload.scen || 'Пользовательский сценарий расследования.',
       targetSystem: payload.sys || 'Isolated Target Node',
       isCommunity: true,
       author: payload.author || 'Anonymous',
-      artifactsLogs: (payload.logs || []).map((l) => ({
-        filename: l.name,
+      artifactsLogs: payload.logs.map((l) => ({
+        filename: (typeof l.src === 'string' && l.src.trim()) || (typeof l.name === 'string' && l.name.trim()) || 'incident_evidence.log',
         content: l.text
       })),
-      tasks: payload.tasks.map((t) => ({
-        id: t.id,
+      tasks: payload.tasks.map((t, idx) => ({
+        id: typeof t.id === 'string' && t.id.trim() ? t.id : `user_t_${idx + 1}`,
         description: t.q,
-        expectedHash: t.hash,
+        expectedHash: t.hash.toLowerCase(),
         hint: t.hint
       }))
     };

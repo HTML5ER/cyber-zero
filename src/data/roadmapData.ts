@@ -191,7 +191,7 @@ L3 cache:                        12 MiB
           validationType: 'flag_hash',
           promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
-            'c7f039ba24970ae0fb96f8f266c56bb3e2951ce2e416d8d533644695e6dc79ad' // FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}
+            'f66abbf41ecdadcb477f5c3974b8e412839e5bc7fbbe0e5ff627a24d71f0eb7a' // FLAG{w1f1_802_11_h4ndsh4k3_c4ptur3d}
           ],
           flagFormatHelp: 'Найдите подтверждающий флаг после прохождения модуля по беспроводным сетям на TryHackMe'
         },
@@ -281,8 +281,8 @@ sysadmin  1204  0.0  0.0  14200  4100 pts/0    R+   01:14   0:00 ps aux
           validationType: 'artifact_verification',
           promptHint: 'Введи имя обнаруженного скрытого файла или токен',
           acceptedHashes: [
-            '95a249f02bd686e38790a3cb60ec1b01a15dca0498c87c0429953255ddbea7cf', // ...Hiding-From-You
-            '5499b9c0d8f516f14746c2149740dc73a92bc10a5ff9c7ff19ed121723a5cbf0', // .hidden
+            '90e0daef4800bf04f88b31b05526243788a362b790060215e8f10c7fac2db6e1', // ...Hiding-From-You
+            '861de68e9943d649c8e45f4242e33e3c2b0de11f752570e9badd3d93622d1bb1', // .hidden
             'bb3f21266b2e07dd62cfc2c9614616dd663e47039e7fcfb1f522ad80472e1bce'  // legacy flag
           ],
           flagFormatHelp: 'Найдите скрытый файл в каталоге inhere с помощью ls -la на сервере OverTheWire'
@@ -373,8 +373,8 @@ sysadmin  1204  0.0  0.0  14200  4100 pts/0    R+   01:14   0:00 ps aux
           validationType: 'artifact_verification',
           promptHint: 'Введи имя найденного SUID-бинарника или пароль',
           acceptedHashes: [
-            'f8dd1cdd59dc410c2e860d4e6bb48afe13a67f51640e2c4940bd18e46d6aa3e0', // bandit20-do
-            '97edce22a8cb2c948dfe2d64c1d4e7b14829073947922a9c53cc14b6b1919c30', // /home/bandit19/bandit20-do
+            '7332b5fa3d4a75867b0a31c8200532bbd383b3ebde10d09f8007c8cdbce3b2bf', // bandit20-do
+            'ccd554816c1c9df989e201da8f83ccb595e0d78065b72be28e871f097d6f481d', // /home/bandit19/bandit20-do
             'e5f3c2df1c19a447a5f405c160e7eaeaf6bdb3df7abb7e72c9e5bd106600abaf'  // legacy flag
           ],
           flagFormatHelp: 'Исследуйте каталог /home/bandit19 на наличие исполняемых файлов со специальным битом SUID'
@@ -454,7 +454,7 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
           validationType: 'flag_hash',
           promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
-            '8b0a98399667978640a5188de9b8e192a0c84d3728d892a01d904219235d46a4' // FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}
+            '5553c9d3ca9b726c7ca37b397c11d8533be76ba1fa31b6dbec8f4652e5ca3164' // FLAG{w1nd0ws_r3g1stry_run_k3y_p3rs1st}
           ],
           flagFormatHelp: 'Исследуйте подозрительный ключ автозапуска реестра в комнате TryHackMe и введите флаг'
         },
@@ -530,7 +530,7 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
           validationType: 'flag_hash',
           promptHint: 'Формат флага: FLAG{...}',
           acceptedHashes: [
-            '6071be99c47d4dbd45ab05b51aeb1622f014d4091e66707572ef0956f41527a6' // FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}
+            'd9874049eaa0755d2f8a976bd67b426e05f5c050b2ded8d9d2b193144bd0fc00' // FLAG{v1rtu4l1z4t10n_k3rn3l_vmx_3n4bl3d}
           ],
           flagFormatHelp: 'Выполните задания по аудиту виртуализации на полигоне TryHackMe и введите флаг'
         },
@@ -580,7 +580,60 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
       title: 'БОСС-РЕЙД СЕКТОРА 1: Анализ перехваченного PCAP дампа сетевой атаки',
       scenario: 'Служба сетевого мониторинга выгрузила дамп трафика pcap. Злоумышленник провел ARP Spoofing и осуществил перехват учетных записей.',
       logs: '192.168.1.100 is-at 00:0c:29:ab:cd:ef (ARP Poisoning detected)\nHTTP POST /login.php User=admin&Pass=SuperSecret123',
-      questions: [],
+      questions: [
+        {
+          id: 'boss1_q1',
+          question: 'Какой тип сетевой атаки канального уровня зафиксирован в дампе строкой "192.168.1.100 is-at 00:0c:29:ab:cd:ef"?',
+          options: [
+            'SYN-флуд на порт 80',
+            'ARP Spoofing / Cache Poisoning (подмена MAC-адреса хоста)',
+            'DNS amplification через открытый резолвер',
+            'BGP Hijacking на внешнем маршрутизаторе'
+          ],
+          correctIndex: 1,
+          explanation: 'Запись "192.168.1.100 is-at [MAC]" в виде несанкционированного Gratuitous ARP указывает на отравление таблицы сопоставления IP и MAC адресов для перехвата сетевого потока (Man-in-the-Middle).',
+          topicTags: ['arp', 'arp-spoofing', 'mitm', 'network-attacks']
+        },
+        {
+          id: 'boss1_q2',
+          question: 'Какая критическая архитектурная ошибка привела к перехвату пароля администратора в дампе "HTTP POST /login.php User=admin&Pass=SuperSecret123"?',
+          options: [
+            'Использование слишком длинного пароля',
+            'Передача конфиденциальных учетных данных по незашифрованному протоколу HTTP вместо HTTPS/TLS',
+            'Слишком короткий таймаут TCP-сессии',
+            'Отсутствие у сервера адреса IPv6'
+          ],
+          correctIndex: 1,
+          explanation: 'Протокол HTTP передает данные открытым текстом. При наличии атакующего на пути трафика (MITM) все пароли и сессионные куки перехватываются без необходимости взлома криптографии.',
+          topicTags: ['cleartext', 'http', 'tls', 'credentials']
+        },
+        {
+          id: 'boss1_q3',
+          question: 'Какой синтаксис команды SSH позволяет аудитору безопасно туннелировать веб-интерфейс изолированного хоста 192.168.1.100 на локальный порт 8080 через шлюз gateway?',
+          options: [
+            'ssh -L 8080:192.168.1.100:80 user@gateway',
+            'ssh -R 80:192.168.1.100:8080 user@gateway',
+            'ssh -D 8080 user@192.168.1.100',
+            'ssh -p 8080 user@gateway'
+          ],
+          correctIndex: 0,
+          explanation: 'Синтаксис ssh -L [local_port]:[target_ip]:[target_port] [jump_host] настраивает локальный проброс портов (Local Port Forwarding), открывая доступ к изолированному веб-сервису.',
+          topicTags: ['ssh', 'port-forwarding', 'pivoting', 'tunneling']
+        },
+        {
+          id: 'boss1_q4',
+          question: 'Почему автоматизированный скан Nmap со стандартным таймингом -T4 может не обнаружить открытый порт службы, если демон отвечает с задержкой 15 секунд (Tarpit)?',
+          options: [
+            'Порт блокируется операционной системой Kali Linux',
+            'Таймаут зондирования Nmap при -T4 составляет менее 1 секунды, из-за чего сканер считает медленный порт недоступным',
+            'Nmap сканирует только четные номера портов',
+            'Задержка в 15 секунд вызывает перезагрузку коммутатора'
+          ],
+          correctIndex: 1,
+          explanation: 'При профиле -T4 сканер ожидает ответа доли секунды. Если порт выдерживает 15-секундную паузу перед отправкой баннера, зонд Nmap закрывается раньше времени. Для решения требуется опция --min-rtt-timeout 15s.',
+          topicTags: ['nmap', 'timing', 'tarpit', 'reconnaissance']
+        }
+      ],
       requiredReport: true
     },
     nodes: []

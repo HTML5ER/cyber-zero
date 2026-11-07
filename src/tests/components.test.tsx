@@ -7,6 +7,7 @@ import { RoleMatcherLab } from '../components/curriculum/RoleMatcherLab';
 import { IncidentTriageLab } from '../components/curriculum/IncidentTriageLab';
 import { MODULE_01_DATA } from '../data/module01Data';
 import { GameProvider, useGame } from '../context/GameContext';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import type { RoleMatcherInteractive, IncidentTriageInteractive } from '../types';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
@@ -176,6 +177,185 @@ describe('CyberZero UI Components & ASCII Frame Consistency', () => {
       expect(screen.getByText(/Порог не пройден \(требуется минимум 50%\)/i)).toBeDefined();
       expect(screen.queryByRole('button', { name: /ПРОДОЛЖИТЬ/i })).toBeNull();
       expect(onComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ErrorBoundary Terminal Fallback', () => {
+    it('catches render errors and displays cyberpunk terminal fallback screen with reload button', () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const reloadMock = vi.fn();
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        value: { ...originalLocation, reload: reloadMock },
+        writable: true
+      });
+
+      const BrokenComponent: React.FC = () => {
+        throw new Error('CORRUPTED_CYBERDECK_MEMORY_DUMP');
+      };
+
+      render(
+        <ErrorBoundary>
+          <BrokenComponent />
+        </ErrorBoundary>
+      );
+
+      // Terminal header
+      expect(screen.getByText(/СИСТЕМНЫЙ СБОЙ \/\/ КРИТИЧЕСКАЯ ОШИБКА ЯДРА/i)).toBeDefined();
+      expect(screen.getByText(/KERNEL_PANIC: RENDER_FAULT_DETECTED/i)).toBeDefined();
+
+      // Error message
+      expect(screen.getByText(/CORRUPTED_CYBERDECK_MEMORY_DUMP/i)).toBeDefined();
+
+      // Reload button
+      const reloadBtn = screen.getByRole('button', { name: /Перезапустить/i });
+      expect(reloadBtn).toBeDefined();
+
+      fireEvent.click(reloadBtn);
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+
+      consoleErrorSpy.mockRestore();
+      Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true
+      });
+    });
+  });
+
+  describe('ProfileView Leaderboard Demo Banner', () => {
+    it('renders explicit DEMO badge above network tiers table', async () => {
+      const { ProfileView } = await import('../components/ProfileView');
+      render(
+        <GameProvider>
+          <ProfileView />
+        </GameProvider>
+      );
+
+      const demoNotice = screen.getByText(/ДЕМО: рейтинг будет доступен позже/i);
+      expect(demoNotice).toBeDefined();
+    });
+  });
+
+  describe('App URL Case Import with window.confirm', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      vi.clearAllMocks();
+    });
+
+    it('prompts window.confirm and imports case only when confirmed', async () => {
+      const { compressToEncodedURIComponent } = await import('lz-string');
+      const App = (await import('../App')).default;
+
+      const validPayload = {
+        v: 1,
+        title: 'Custom Infiltration',
+        author: 'GhostSec',
+        diff: 'Hard' as const,
+        scen: 'Investigate infiltration',
+        sys: 'Debian 12 Target',
+        logs: [{ src: 'auth.log', text: 'accepted password' }],
+        tasks: [{ id: 't1', q: 'Target?', hint: 'look at log', hash: 'a'.repeat(64) }]
+      };
+      const token = compressToEncodedURIComponent(JSON.stringify(validPayload));
+
+      // 1. User cancels confirm
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const originalLocation = window.location;
+
+      // Mock URL hash with #case=...
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...originalLocation,
+          search: '',
+          hash: `#case=${token}`
+        },
+        writable: true
+      });
+
+      const { unmount } = render(<App />);
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        'Импортировать кейс "[COMMUNITY] Custom Infiltration" от GhostSec?'
+      );
+      // Case not activated because user refused
+      expect(screen.queryByText(/РЕДАКТОР ОТЧЕТА/i)).toBeNull();
+
+      unmount();
+
+      // 2. User accepts confirm
+      confirmSpy.mockReturnValue(true);
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...originalLocation,
+          search: `?case=${token}`,
+          hash: ''
+        },
+        writable: true
+      });
+
+      render(<App />);
+      expect(confirmSpy).toHaveBeenCalledWith(
+        'Импортировать кейс "[COMMUNITY] Custom Infiltration" от GhostSec?'
+      );
+
+      // Restoring location
+      Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true
+      });
+    });
+
+    it('prompts window.confirm when hashchange event fires with #case=...', async () => {
+      const { compressToEncodedURIComponent } = await import('lz-string');
+      const App = (await import('../App')).default;
+
+      const dynamicPayload = {
+        v: 1,
+        title: 'Dynamic Hash Case',
+        author: 'NetRunner',
+        diff: 'Easy' as const,
+        scen: 'Investigate dynamic case',
+        sys: 'Alpine Linux',
+        logs: [{ src: 'syslog', text: 'error found' }],
+        tasks: [{ id: 't1', q: 'What error?', hint: 'check log', hash: 'b'.repeat(64) }]
+      };
+      const token = compressToEncodedURIComponent(JSON.stringify(dynamicPayload));
+
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const originalLocation = window.location;
+
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...originalLocation,
+          search: '',
+          hash: ''
+        },
+        writable: true
+      });
+
+      const { unmount } = render(<App />);
+      expect(confirmSpy).not.toHaveBeenCalled();
+
+      // Trigger hashchange event
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...originalLocation,
+          search: '',
+          hash: `#case=${token}`
+        },
+        writable: true
+      });
+      fireEvent(window, new Event('hashchange'));
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        'Импортировать кейс "[COMMUNITY] Dynamic Hash Case" от NetRunner?'
+      );
+
+      unmount();
+      Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true
+      });
     });
   });
 });

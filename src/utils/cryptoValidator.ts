@@ -19,7 +19,7 @@ export function normalizeInput(str: string, caseSensitive: boolean = false): str
  * Pure TypeScript synchronous SHA-256 implementation (FIPS 180-4 standard).
  * Guaranteed synchronous execution without asynchronous Web Crypto API latency.
  */
-function sha256Raw(message: string): string {
+export function sha256Raw(message: string): string {
   // Convert UTF-8 string to bytes
   const msgBytes: number[] = [];
   for (let i = 0; i < message.length; i++) {
@@ -151,7 +151,8 @@ export function hashWithSalt(
 }
 
 /**
- * Legacy salted SHA-256 for backward compatibility with existing rubric signatures.
+ * Legacy salted SHA-256 preserved strictly as fallback in verifyHash
+ * for backward compatibility with existing legacy hashes without known plaintext.
  */
 export function legacyHashWithSalt(
   input: string,
@@ -273,16 +274,22 @@ export function verifyHash(
   expectedHashOrHashes: string | string[],
   options: { caseSensitive?: boolean; salt?: string } = {}
 ): boolean {
-  if (!userInput) return false;
+  if (!userInput || !expectedHashOrHashes) return false;
   const { caseSensitive = false, salt = CYBER_ZERO_SALT_v1 } = options;
-  const computed = hashWithSalt(userInput, salt, caseSensitive);
-  const legacyComputed = legacyHashWithSalt(userInput, salt, caseSensitive);
+  const computed = hashWithSalt(userInput, salt, caseSensitive).toLowerCase();
 
-  const targets = Array.isArray(expectedHashOrHashes)
-    ? expectedHashOrHashes.map((h) => h.toLowerCase())
-    : [expectedHashOrHashes.toLowerCase()];
+  const rawTargets = Array.isArray(expectedHashOrHashes)
+    ? expectedHashOrHashes
+    : [expectedHashOrHashes];
+  const targets = rawTargets
+    .filter((h): h is string => typeof h === 'string' && h.length > 0)
+    .map((h) => h.toLowerCase());
 
-  return targets.includes(computed.toLowerCase()) || targets.includes(legacyComputed.toLowerCase());
+  if (targets.length === 0) return false;
+  if (targets.includes(computed)) return true;
+
+  const legacyComputed = legacyHashWithSalt(userInput, salt, caseSensitive).toLowerCase();
+  return targets.includes(legacyComputed);
 }
 
 /**

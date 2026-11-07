@@ -4,6 +4,7 @@ import { MODULE_01_DATA } from '../data/module01Data';
 import { MODULE_02_DATA } from '../data/module02Data';
 import { MODULE_03_DATA } from '../data/module03Data';
 import { MODULE_04_DATA } from '../data/module04Data';
+import { MODULE_05_DATA } from '../data/module05Data';
 import {
   CURRICULUM_MODULES_LIST,
   CURRICULUM_MODULES_MAP,
@@ -27,6 +28,8 @@ import { BlitzArcade } from '../components/BlitzArcade';
 import { GameProvider } from '../context/GameContext';
 import { copyToClipboard } from '../utils/clipboard';
 import type { UserProfile } from '../types';
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
 describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', () => {
   describe('Data Integrity & Verbatim Requirements', () => {
@@ -797,23 +800,393 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
     });
   });
 
+  describe('Curriculum Module 5 (Legal, Ethics and Career in Infosec)', () => {
+    describe('Data Integrity & Verbatim Requirements', () => {
+      it('should have correct module 5 metadata and exactly 4 lessons', () => {
+        expect(MODULE_05_DATA.moduleId).toBe('mod_05_legal_ethics_and_career');
+        expect(MODULE_05_DATA.moduleNumber).toBe(5);
+        expect(MODULE_05_DATA.title).toBe('Право, этика и карьера в ИБ');
+        expect(MODULE_05_DATA.subtitle).toContain('Уголовно-правовые границы (УК РФ и международное право)');
+        expect(MODULE_05_DATA.estimatedMinutes).toBe(60);
+        expect(MODULE_05_DATA.examXp).toBe(500);
+        expect(MODULE_05_DATA.completionMessage).toContain('ПОЛНАЯ АТТЕСТАЦИЯ ЗАВЕРШЕНА!');
+        expect(MODULE_05_DATA.lessons.length).toBe(4);
+      });
+
+      it('should verify Lesson 5.1 structure, mediaSpec and incident_triage interactive', () => {
+        const l1 = MODULE_05_DATA.lessons[0];
+        expect(l1.lessonId).toBe('les_5_1');
+        expect(l1.screens.length).toBe(2);
+        expect(l1.screens[0].bullets?.length).toBe(3);
+        expect(l1.screens[1].bullets?.length).toBe(4);
+        expect(l1.mediaSpec?.durationSec).toBe(45);
+        expect(l1.mediaSpec?.visualDescription).toContain('Bug Bounty');
+        expect(l1.mediaSpec?.voiceoverText).toContain('272 УК РФ');
+
+        expect(l1.interactive?.type).toBe('incident_triage');
+        if (l1.interactive?.type === 'incident_triage') {
+          expect(l1.interactive.incidents.length).toBe(4);
+          expect(l1.interactive.incidents[0].violatedPillar).toBe('Confidentiality');
+          expect(l1.interactive.incidents[1].violatedPillar).toBe('Availability');
+          expect(l1.interactive.incidents[2].violatedPillar).toBe('Integrity');
+          expect(l1.interactive.incidents[3].violatedPillar).toBe('Confidentiality');
+          l1.interactive.incidents.forEach((inc) => {
+            expect(inc.missingControl.length).toBeGreaterThan(20);
+          });
+        }
+      });
+
+      it('should verify Lesson 5.2 structure (compliance, 152-ФЗ, 187-ФЗ, GDPR, HIPAA, PCI DSS) and role_matcher', () => {
+        const l2 = MODULE_05_DATA.lessons[1];
+        expect(l2.lessonId).toBe('les_5_2');
+        expect(l2.screens.length).toBe(2);
+        expect(l2.screens[0].bullets?.length).toBe(4);
+        expect(l2.screens[1].bullets?.length).toBe(3);
+        expect(l2.interactive?.type).toBe('role_matcher');
+
+        if (l2.interactive?.type === 'role_matcher') {
+          expect(l2.interactive.optionsPool.length).toBe(6);
+          expect(l2.interactive.cases.length).toBe(6);
+          l2.interactive.cases.forEach((c) => {
+            expect(l2.interactive?.type === 'role_matcher' && l2.interactive.optionsPool).toContain(c.correctAnswer);
+            expect(c.explanation.length).toBeGreaterThan(15);
+          });
+        }
+      });
+
+      it('should verify Lesson 5.3 structure and practical_lab steps (security.txt, security headers, ssh audit, LocalGroupMember)', () => {
+        const l3 = MODULE_05_DATA.lessons[2];
+        expect(l3.lessonId).toBe('les_5_3');
+        expect(l3.screens.length).toBe(2);
+        expect(l3.interactive?.type).toBe('practical_lab');
+
+        if (l3.interactive?.type === 'practical_lab') {
+          expect(l3.interactive.steps.length).toBe(4);
+          expect(l3.interactive.steps[0].command).toContain('curl -sL https://www.google.com/.well-known/security.txt');
+          expect(l3.interactive.steps[1].command).toContain('curl -sI https://example.com');
+          expect(l3.interactive.steps[2].command).toContain('stat -c "%a %n" ~/.ssh/*');
+          expect(l3.interactive.steps[3].command).toContain('Get-LocalGroupMember');
+        }
+      });
+
+      it('should verify Lesson 5.4 structure (NICE Framework, career matrix, certifications) and mediaSpec', () => {
+        const l4 = MODULE_05_DATA.lessons[3];
+        expect(l4.lessonId).toBe('les_5_4');
+        expect(l4.screens.length).toBe(2);
+        expect(l4.screens[0].bullets?.length).toBe(4);
+        expect(l4.screens[1].bullets?.length).toBe(4);
+        expect(l4.interactive).toBeNull();
+        expect(l4.mediaSpec?.durationSec).toBe(45);
+        expect(l4.mediaSpec?.visualDescription).toContain('CYBER//ZERO');
+        expect(l4.mediaSpec?.voiceoverText).toContain('500 очков опыта');
+      });
+
+      it('should verify exactly 15 final exam questions with valid options, explanations and no tags field', () => {
+        expect(MODULE_05_DATA.quiz.length).toBe(15);
+        MODULE_05_DATA.quiz.forEach((q, idx) => {
+          expect(q.id).toBe(`q5_${idx + 1}`);
+          expect(q.options.length).toBe(4);
+          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex).toBeLessThan(4);
+          expect(q.explanation.length).toBeGreaterThan(20);
+          // Strict requirement: no tags or topicTags defined
+          expect((q as any).tags).toBeUndefined();
+          expect((q as any).topicTags).toBeUndefined();
+        });
+      });
+    });
+
+    describe('ModularLessonPlayer with Module 5', () => {
+      it('renders Lesson 5.1 in ModularLessonPlayer and allows navigating screens', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="les_5_1"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Screen 1
+        expect(screen.getByText(/Главное табу безопасника: почему «я просто посмотрел Nmap'ом» — это статья/i)).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 1 ИЗ 2/i)).toBeDefined();
+
+        // Click Next
+        const nextBtn = screen.getByRole('button', { name: /ДАЛЕЕ/i });
+        fireEvent.click(nextBtn);
+
+        // Screen 2
+        expect(screen.getByRole('heading', { name: /Уголовный кодекс РФ \(Глава 28 УК РФ\) против международного CFAA/i })).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 2 ИЗ 2/i)).toBeDefined();
+      });
+
+      it('renders 15 exam questions in Module 5 quiz and handles answers with immediate feedback', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Question 1
+        expect(screen.getByText(/ВОПРОС 1 ИЗ 15/i)).toBeDefined();
+        expect(screen.getByText(/Что является единственным юридическим критерием, отделяющим легальное тестирование на проникновение \(White Hat\) от уголовно наказуемого киберпреступления\?/i)).toBeDefined();
+
+        // Select correct option (index 1)
+        const correctOption = screen.getByText(/Наличие предварительного письменного разрешения владельца инфраструктуры \(договора с чётко оговорённым Scope \/ Rules of Engagement или публичной оферты Bug Bounty\)/i);
+        fireEvent.click(correctOption);
+
+        // Explanation must be revealed immediately
+        expect(screen.getByText(/Без предварительной авторизации \(письменного договора или правил публичной программы Bug Bounty\) любой несанкционированный доступ/i)).toBeDefined();
+      });
+
+      it('completes exam with >= 75% score, awards 500 XP and displays full completion message', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Answer all 15 questions correctly
+        for (let idx = 0; idx < MODULE_05_DATA.quiz.length; idx++) {
+          const q = MODULE_05_DATA.quiz[idx];
+          const correctText = q.options[q.correctIndex];
+          const optionBtn = screen.getByText(correctText);
+          fireEvent.click(optionBtn);
+
+          const nextBtn = screen.getByRole('button', {
+            name: idx + 1 < MODULE_05_DATA.quiz.length ? /СЛЕДУЮЩИЙ ВОПРОС/i : /ПОСМОТРЕТЬ РЕЗУЛЬТАТЫ/i
+          });
+          fireEvent.click(nextBtn);
+        }
+
+        // Summary screen should display the 500 XP reward and completion message
+        expect(screen.getByText(/РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ 5/i)).toBeDefined();
+        expect(screen.getByText(/100%/i)).toBeDefined();
+        expect(screen.getByText(/МОДУЛЬ УСПЕШНО ОСВОЕН/i)).toBeDefined();
+        expect(screen.getByText(MODULE_05_DATA.completionMessage!)).toBeDefined();
+
+        localStorage.clear();
+      });
+
+      it('fails exam with < 75% score (11/15 = 73%), shows revision notice and allows retry without completing module', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Answer 11 correct, 4 wrong (11 / 15 = 73% < 75%)
+        for (let idx = 0; idx < MODULE_05_DATA.quiz.length; idx++) {
+          const q = MODULE_05_DATA.quiz[idx];
+          const optionIdx = idx < 11 ? q.correctIndex : (q.correctIndex === 0 ? 1 : 0);
+          const optionText = q.options[optionIdx];
+          const optionBtn = screen.getByText(optionText);
+          fireEvent.click(optionBtn);
+
+          const nextBtn = screen.getByRole('button', {
+            name: idx + 1 < MODULE_05_DATA.quiz.length ? /СЛЕДУЮЩИЙ ВОПРОС/i : /ПОСМОТРЕТЬ РЕЗУЛЬТАТЫ/i
+          });
+          fireEvent.click(nextBtn);
+        }
+
+        // Summary screen shows failed state
+        expect(screen.getByText(/РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ 5/i)).toBeDefined();
+        expect(screen.getByText(/73%/i)).toBeDefined();
+        expect(screen.getByText(/ТРЕБУЕТСЯ ПОВТОРЕНИЕ \(НУЖНО 75%\)/i)).toBeDefined();
+        expect(screen.queryByText(/МОДУЛЬ УСПЕШНО ОСВОЕН/i)).toBeNull();
+
+        // Retry button restarts quiz
+        const retryBtn = screen.getByRole('button', { name: /ПОВТОРИТЬ ЭКЗАМЕН/i });
+        fireEvent.click(retryBtn);
+        expect(screen.getByText(/ВОПРОС 1 ИЗ 15/i)).toBeDefined();
+
+        localStorage.clear();
+      });
+
+      it('passes exam with boundary score 12/15 (80% >= 75%), awards 500 XP and completes module', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="module_quiz"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Answer 12 correct, 3 wrong (12 / 15 = 80% >= 75%)
+        for (let idx = 0; idx < MODULE_05_DATA.quiz.length; idx++) {
+          const q = MODULE_05_DATA.quiz[idx];
+          const optionIdx = idx < 12 ? q.correctIndex : (q.correctIndex === 0 ? 1 : 0);
+          const optionText = q.options[optionIdx];
+          const optionBtn = screen.getByText(optionText);
+          fireEvent.click(optionBtn);
+
+          const nextBtn = screen.getByRole('button', {
+            name: idx + 1 < MODULE_05_DATA.quiz.length ? /СЛЕДУЮЩИЙ ВОПРОС/i : /ПОСМОТРЕТЬ РЕЗУЛЬТАТЫ/i
+          });
+          fireEvent.click(nextBtn);
+        }
+
+        // Summary screen shows passed state
+        expect(screen.getByText(/РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ 5/i)).toBeDefined();
+        expect(screen.getByText(/80%/i)).toBeDefined();
+        expect(screen.getByText(/МОДУЛЬ УСПЕШНО ОСВОЕН \(\+500 XP\)/i)).toBeDefined();
+        expect(screen.getByText(MODULE_05_DATA.completionMessage!)).toBeDefined();
+
+        localStorage.clear();
+      });
+
+      it('renders Lesson 5.1 IncidentTriageLab and reveals missing controls upon pillar selection', () => {
+        const onComplete = vi.fn();
+        const interactive = MODULE_05_DATA.lessons[0].interactive;
+        if (interactive?.type === 'incident_triage') {
+          render(
+            <IncidentTriageLab
+              interactive={interactive}
+              onComplete={onComplete}
+            />
+          );
+
+          expect(screen.getByText(/Лаба 5.1: Юридический и этический триаж действий специалиста/i)).toBeDefined();
+          expect(screen.getByText(/Выгрузка базы ради «доказательства уязвимости»/i)).toBeDefined();
+
+          // Select Confidentiality pillar for Scenario A
+          const confBtn = screen.getByRole('button', { name: /Конфиденциальность/i });
+          fireEvent.click(confBtn);
+
+          expect(screen.getByText(/Недостающий защитный контроль/i)).toBeDefined();
+          expect(screen.getByText(/ст\. 272 УК РФ/i)).toBeDefined();
+        }
+      });
+
+      it('renders Lesson 5.2 RoleMatcherLab and handles matching compliance frameworks', () => {
+        const onComplete = vi.fn();
+        const interactive = MODULE_05_DATA.lessons[1].interactive;
+        if (interactive?.type === 'role_matcher') {
+          render(
+            <RoleMatcherLab
+              interactive={interactive}
+              onComplete={onComplete}
+            />
+          );
+
+          expect(screen.getByText(/Тренажёр 5.2: Сопоставь инцидент или требование с профильным законом и стандартом/i)).toBeDefined();
+          expect(screen.getByText(/КЕЙС 1 ИЗ 6/i)).toBeDefined();
+
+          // Option buttons from pool should be rendered
+          expect(screen.getByRole('button', { name: /PCI DSS/i })).toBeDefined();
+          expect(screen.getByRole('button', { name: /GDPR \(Евросоюз\)/i })).toBeDefined();
+          expect(screen.getByRole('button', { name: /152-ФЗ «О персональных данных»/i })).toBeDefined();
+        }
+      });
+
+      it('renders Lesson 5.3 PracticalLab and executes commands for steps', async () => {
+        const onComplete = vi.fn();
+        const interactive = MODULE_05_DATA.lessons[2].interactive;
+        if (interactive?.type === 'practical_lab') {
+          render(
+            <PracticalLab
+              interactive={interactive}
+              onComplete={onComplete}
+            />
+          );
+
+          expect(screen.getByText(/Лаба 5.3: Легальный OSINT, проверка security.txt \(RFC 9116\) и аудит собственной системы/i)).toBeDefined();
+          expect(screen.getByText(/ШАГ 1:/i)).toBeDefined();
+          expect(screen.getByText(/curl -sL https:\/\/www\.google\.com\/\.well-known\/security\.txt/i)).toBeDefined();
+
+          // Click copy command
+          const copyBtns = screen.getAllByRole('button', { name: /СКОПИРОВАТЬ КОМАНДУ/i });
+          expect(copyBtns.length).toBeGreaterThanOrEqual(1);
+          await act(async () => {
+            fireEvent.click(copyBtns[0]);
+          });
+        }
+      });
+
+      it('completes Lesson 5.4 end-to-end: theory screens -> media simulation briefing -> transitions to exam', () => {
+        const onBack = vi.fn();
+        render(
+          <GameProvider>
+            <ModularLessonPlayer
+              moduleData={MODULE_05_DATA}
+              initialLessonId="les_5_4"
+              onBackToRoadmap={onBack}
+            />
+          </GameProvider>
+        );
+
+        // Screen 1 of 2
+        expect(screen.getByText(/5.4. Карьерная матрица ИБ/i)).toBeDefined();
+        expect(screen.getByText(/ЭКРАН 1 ИЗ 2/i)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: /ДАЛЕЕ/i }));
+
+        // Screen 2 of 2 -> Next is media simulation
+        expect(screen.getByText(/ЭКРАН 2 ИЗ 2/i)).toBeDefined();
+        const toSimBtn = screen.getByRole('button', { name: /К СИМУЛЯЦИИ/i });
+        fireEvent.click(toSimBtn);
+
+        // Media simulation screen
+        expect(screen.getByText(/ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА/i)).toBeDefined();
+        expect(screen.getByText(/РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO/i)).toBeDefined();
+        expect(screen.getByText(/Интерактивная карта эволюции специалиста в CYBER\/\/ZERO/i)).toBeDefined();
+
+        // Finish lesson button (interactive is null, so label is ЗАВЕРШИТЬ УРОК)
+        const finishLessonBtn = screen.getByRole('button', { name: /ЗАВЕРШИТЬ УРОК/i });
+        fireEvent.click(finishLessonBtn);
+
+        // Lesson complete summary screen -> click СЛЕДУЮЩИЙ ШАГ
+        expect(screen.getByText(/\/\/ УРОК УСПЕШНО ОСВОЕН/i)).toBeDefined();
+        const nextStepBtn = screen.getByRole('button', { name: /СЛЕДУЮЩИЙ ШАГ/i });
+        fireEvent.click(nextStepBtn);
+
+        // Transitions directly to Module 5 Quiz!
+        expect(screen.getByText(/ВОПРОС 1 ИЗ 15/i)).toBeDefined();
+        expect(screen.getByText(/Что является единственным юридическим критерием/i)).toBeDefined();
+
+        localStorage.clear();
+      });
+    });
+  });
+
   // =========================================================================
   // TASK 1: UNIFIED CURRICULUM REGISTRY TESTS
   // =========================================================================
   describe('Unified Curriculum Registry (curriculumRegistry.ts)', () => {
-    it('contains registered modules M01, M02, M03, and M04 in CURRICULUM_MODULES_LIST', () => {
-      expect(CURRICULUM_MODULES_LIST.length).toBe(4);
+    it('contains registered modules in CURRICULUM_MODULES_LIST', () => {
+      expect(CURRICULUM_MODULES_LIST.length).toBe(10);
       expect(CURRICULUM_MODULES_LIST[0].moduleId).toBe('mod_01_need_for_cybersecurity');
       expect(CURRICULUM_MODULES_LIST[1].moduleId).toBe('mod_02_attacks_concepts_techniques');
       expect(CURRICULUM_MODULES_LIST[2].moduleId).toBe('mod_03_protecting_data_and_privacy');
       expect(CURRICULUM_MODULES_LIST[3].moduleId).toBe('mod_04_protecting_the_organization');
+      expect(CURRICULUM_MODULES_LIST[4].moduleId).toBe('mod_05_legal_ethics_and_career');
       expect(CURRICULUM_MODULES_MAP['mod_01_need_for_cybersecurity']).toBe(MODULE_01_DATA);
       expect(CURRICULUM_MODULES_MAP['mod_02_attacks_concepts_techniques']).toBe(MODULE_02_DATA);
       expect(CURRICULUM_MODULES_MAP['mod_03_protecting_data_and_privacy']).toBe(MODULE_03_DATA);
       expect(CURRICULUM_MODULES_MAP['mod_04_protecting_the_organization']).toBe(MODULE_04_DATA);
+      expect(CURRICULUM_MODULES_MAP['mod_05_legal_ethics_and_career']).toBe(MODULE_05_DATA);
     });
 
-    it('resolves direct lesson IDs across Module 1, Module 2, Module 3, and Module 4', () => {
+    it('resolves direct lesson IDs across Module 1, Module 2, Module 3, Module 4, and Module 5', () => {
       const resM1L1 = resolveModuleByNodeId('les_1_1');
       expect(resM1L1).not.toBeNull();
       expect(resM1L1?.module.moduleId).toBe(MODULE_01_DATA.moduleId);
@@ -837,6 +1210,12 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(resM4L2?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
       expect(resM4L2?.mode).toBe('lesson');
       expect(resM4L2?.lessonId).toBe('les_4_2');
+
+      const resM5L1 = resolveModuleByNodeId('les_5_1');
+      expect(resM5L1).not.toBeNull();
+      expect(resM5L1?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(resM5L1?.mode).toBe('lesson');
+      expect(resM5L1?.lessonId).toBe('les_5_1');
     });
 
     it('resolves quiz aliases and numbered patterns', () => {
@@ -869,6 +1248,15 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
 
       expect(resolveModuleByNodeId('module_quiz_04')?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
       expect(resolveModuleByNodeId('module_quiz_04')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_05_quiz')?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_05_quiz')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_quiz_5')?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz_5')?.mode).toBe('quiz');
+
+      expect(resolveModuleByNodeId('module_quiz_05')?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(resolveModuleByNodeId('module_quiz_05')?.mode).toBe('quiz');
     });
 
     it('resolves module IDs to their first lesson both via full ID and prefix', () => {
@@ -898,6 +1286,18 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(m4PrefixRes?.module.moduleId).toBe(MODULE_04_DATA.moduleId);
       expect(m4PrefixRes?.mode).toBe('lesson');
       expect(m4PrefixRes?.lessonId).toBe('les_4_1');
+
+      // M05 full ID match
+      const m5Res = resolveModuleByNodeId('mod_05_legal_ethics_and_career');
+      expect(m5Res?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(m5Res?.mode).toBe('lesson');
+      expect(m5Res?.lessonId).toBe('les_5_1');
+
+      // M05 short prefix match
+      const m5PrefixRes = resolveModuleByNodeId('mod_05');
+      expect(m5PrefixRes?.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(m5PrefixRes?.mode).toBe('lesson');
+      expect(m5PrefixRes?.lessonId).toBe('les_5_1');
     });
 
     it('resolves null or empty nodeId to default Module 1 Lesson 1, and invalid string to null', () => {
@@ -953,12 +1353,41 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(examM04Action.targetNodeId).toBe('module_04_quiz');
       expect(examM04Action.label).toContain('ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 4');
 
-      // 7. Modules 1, 2, 3, and 4 completed -> all completed flag
-      const allDone = [
-        'mod_01_need_for_cybersecurity',
-        'mod_02_attacks_concepts_techniques',
-        'mod_03_protecting_data_and_privacy',
+      // 7. Modules 1, 2, 3, and 4 completed -> advances to Module 5 Lesson 5.1
+      const m01ToM04Done = [
+        ...m01ToM03Done,
         'mod_04_protecting_the_organization'
+      ];
+      const m05Action = getNextIncompleteCurriculumAction(m01ToM04Done);
+      expect(m05Action.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(m05Action.targetNodeId).toBe('les_5_1');
+      expect(m05Action.isAllCompleted).toBe(false);
+
+      // 8. All M05 lessons completed, M05 exam pending
+      const m05LessonsDone = [...m01ToM04Done, 'les_5_1', 'les_5_2', 'les_5_3', 'les_5_4'];
+      const examM05Action = getNextIncompleteCurriculumAction(m05LessonsDone);
+      expect(examM05Action.module.moduleId).toBe(MODULE_05_DATA.moduleId);
+      expect(examM05Action.targetNodeId).toBe('module_05_quiz');
+      expect(examM05Action.label).toContain('ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ 5');
+
+      // 9. All 5 Modules of Sector 0 completed -> advances to Module 6 Lesson 6.1
+      const m01ToM05Done = [
+        ...m01ToM04Done,
+        'mod_05_legal_ethics_and_career'
+      ];
+      const m06Action = getNextIncompleteCurriculumAction(m01ToM05Done);
+      expect(m06Action.module.moduleNumber).toBe(6);
+      expect(m06Action.targetNodeId).toBe('les_6_1');
+      expect(m06Action.isAllCompleted).toBe(false);
+
+      // 10. All 10 Modules completed -> all completed flag
+      const allDone = [
+        ...m01ToM05Done,
+        'mod_06_network_foundations_and_encapsulation',
+        'mod_07_ip_addressing_subnetting_and_routing',
+        'mod_08_core_network_protocols_and_dns',
+        'mod_09_reconnaissance_nmap_and_footprinting',
+        'mod_10_traffic_analysis_pivoting_and_purple_ops'
       ];
       const finishAction = getNextIncompleteCurriculumAction(allDone);
       expect(finishAction.isAllCompleted).toBe(true);
@@ -1062,7 +1491,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
         unlockedBadges: [],
         soundEnabled: true,
         theme: 'matrix',
-        tamperDetected: false
+        claimedRewards: []
       };
 
       const merged = await syncUserProgressWithCloud('cz_state_key', localUser);
@@ -1247,6 +1676,10 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
   // TASK 2: ROADMAPVIEW M01..M05 COMPACT SELECTOR
   // =========================================================================
   describe('RoadmapView M01..M05 Mobile Compact Selector', () => {
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
     it('renders 5 module slots with touch targets (M01..M05) and displays active module', () => {
       render(
         <GameProvider>
@@ -1307,25 +1740,77 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
     });
 
-    it('locked slot M05 indicates СКОРО and does not switch active module', () => {
+    it('unlocked slot M05 is active, interactive and switches active module to Module 5', () => {
       render(
         <GameProvider>
           <RoadmapView />
         </GameProvider>
       );
 
-      // Check active M04 status
-      const m04Btn = screen.getByRole('button', { name: /M04/i });
-      expect(m04Btn.textContent).toContain('АКТИВЕН');
-
-      // Check locked M05
+      // Check M05 button is active and interactive
       const m05Btn = screen.getByRole('button', { name: /M05/i });
-      expect(m05Btn.textContent).toContain('СКОРО');
+      expect(m05Btn.textContent).toContain('АКТИВЕН');
+      expect(m05Btn.textContent).not.toContain('СКОРО');
 
+      // Click M05 tab
       fireEvent.click(m05Btn);
-      // Still stays on active M01
-      expect(screen.getByText('Потребность в кибербезопасности')).toBeDefined();
-      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 1/i)).toBeDefined();
+
+      // Card updates to Module 5
+      expect(screen.getByText('Право, этика и карьера в ИБ')).toBeDefined();
+      expect(screen.getByText(/Уголовно-правовые границы \(УК РФ и международное право\)/i)).toBeDefined();
+      expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 5/i)).toBeDefined();
+    });
+
+    it('activates full completion of Sector 0 (5 out of 5 modules) and unlocks Sector 1', () => {
+      const STORAGE_KEY = 'cyberzero_player_state_v1';
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          xp: 2500,
+          completedNodes: [
+            'mod_01_need_for_cybersecurity',
+            'mod_02_attacks_concepts_techniques',
+            'mod_03_protecting_data_and_privacy',
+            'mod_04_protecting_the_organization',
+            'mod_05_legal_ethics_and_career'
+          ]
+        })
+      );
+
+      render(
+        <GameProvider>
+          <RoadmapView />
+        </GameProvider>
+      );
+
+      // Progress counter shows 5 / 5 modules
+      expect(screen.getByText(/ПРОГРЕСС: 5 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
+
+      // All 5 chips show СДАН ✓
+      const m01Btn = screen.getByRole('button', { name: /M01/i });
+      const m02Btn = screen.getByRole('button', { name: /M02/i });
+      const m03Btn = screen.getByRole('button', { name: /M03/i });
+      const m04Btn = screen.getByRole('button', { name: /M04/i });
+      const m05Btn = screen.getByRole('button', { name: /M05/i });
+
+      expect(m01Btn.textContent).toContain('СДАН ✓');
+      expect(m02Btn.textContent).toContain('СДАН ✓');
+      expect(m03Btn.textContent).toContain('СДАН ✓');
+      expect(m04Btn.textContent).toContain('СДАН ✓');
+      expect(m05Btn.textContent).toContain('СДАН ✓');
+
+      // Sector 1 tab is unlocked and displays code SEC-1
+      const sec1Tab = screen.getByRole('button', { name: /SEC-1/i });
+      expect(sec1Tab.className).not.toContain('cursor-not-allowed');
+
+      // Click SEC-1 tab and verify unlocked sector view
+      fireEvent.click(sec1Tab);
+      expect(screen.getByText(/ПРОГРЕСС: 0 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
+      expect(screen.getByText(/ДОСТУП РАЗБЛОКИРОВАН/i)).toBeDefined();
+      expect(screen.getByText(/ДОСТУП ПОЛУЧЕН: Сектор 0 успешно зачищен/i)).toBeDefined();
+      expect(screen.getByRole('button', { name: /M06/i })).toBeDefined();
+
+      localStorage.removeItem(STORAGE_KEY);
     });
   });
 

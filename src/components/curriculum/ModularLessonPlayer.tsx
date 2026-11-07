@@ -7,6 +7,9 @@ import { CiaTriadCards } from './CiaTriadCards';
 import { RoleMatcherLab } from './RoleMatcherLab';
 import { PracticalLab } from './PracticalLab';
 import { IncidentTriageLab } from './IncidentTriageLab';
+import { CliBuilderLab } from './CliBuilderLab';
+import { LogInspectorLab } from './LogInspectorLab';
+import { VectorTriageLab } from './VectorTriageLab';
 import { MediaSimCard } from './MediaSimCard';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
 import confetti from 'canvas-confetti';
@@ -749,6 +752,30 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           {currentLesson.interactive.type === 'incident_triage' && (
             <IncidentTriageLab
+              interactive={currentLesson.interactive}
+              onComplete={handleNextScreen}
+              onZeroReact={handleZeroReact}
+            />
+          )}
+
+          {currentLesson.interactive.type === 'cli_builder' && (
+            <CliBuilderLab
+              interactive={currentLesson.interactive}
+              onComplete={handleNextScreen}
+              onZeroReact={handleZeroReact}
+            />
+          )}
+
+          {currentLesson.interactive.type === 'log_inspector' && (
+            <LogInspectorLab
+              interactive={currentLesson.interactive}
+              onComplete={handleNextScreen}
+              onZeroReact={handleZeroReact}
+            />
+          )}
+
+          {currentLesson.interactive.type === 'vector_triage' && (
+            <VectorTriageLab
               interactive={currentLesson.interactive}
               onComplete={handleNextScreen}
               onZeroReact={handleZeroReact}

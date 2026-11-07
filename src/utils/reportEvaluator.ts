@@ -1,10 +1,11 @@
 /**
- * CYBER//ZERO Zero-Knowledge Incident Report Evaluator
- * Evaluates incident reports using heuristic rubrics and salted hashes of IoCs.
- * Strictly avoids leaking plaintext IoCs or answers into client code or feedback.
+ * CYBER//ZERO Incident Report Evaluator
+ * Evaluates incident reports using heuristic rubrics and salted SHA-256 hashes of IoCs.
+ * Note: Plaintext IoCs are documented in inline comments for maintenance, while runtime validation
+ * compares candidate tokens against salted SHA-256 hashes to prevent leaking answers in feedback.
  */
 
-import { hashWithSalt, legacyHashWithSalt, normalizeInput } from './cryptoValidator';
+import { hashWithSalt, normalizeInput } from './cryptoValidator';
 
 export interface ReportSubmission {
   caseId: string;
@@ -77,6 +78,168 @@ function isSpamOrGibberish(text: string): boolean {
   return false;
 }
 
+export interface CoherenceValidationResult {
+  isValid: boolean;
+  reason?: string;
+}
+
+/**
+ * Extracts normalized words from a sentence, stripping leading and trailing punctuation.
+ */
+export function extractWordsFromSentence(sentence: string): string[] {
+  return sentence
+    .split(/[\s,]+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((w) => w.length > 0);
+}
+
+/**
+ * Checks whether a word matches any of the required rubric roots.
+ */
+export function isRubricWord(word: string, requiredRoots: string[]): boolean {
+  const lower = word.toLowerCase();
+  return requiredRoots.some((root) => lower.includes(root.toLowerCase()));
+}
+
+/**
+ * Splits text into sentences by punctuation /[.!?;\n]+/, while preserving internal dots
+ * within IP addresses (198.51.100.23), file names (backup.sh), abbreviations (т.к., т.е.),
+ * and numbered list prefixes (1. , 2. ).
+ */
+export function splitIntoSentences(text: string): string[] {
+  const protectedText = text
+    .replace(/(^|[\n!?;\s]|\.(?=\s))(\d+)\.\s+/gu, (_m, p1, p2) => `${p1}${p2}\u2024 `)
+    .replace(/(?<=\d)\.(?=\d)/g, '\u2024')
+    .replace(/(?<=[\p{L}\p{N}_])\.(?=[\p{L}\p{N}_])/gu, '\u2024')
+    .replace(/(^|[^\p{L}\p{N}])(т\u2024[кедп]|др|e\u2024g|i\u2024e)\.(?=\s|,|$)/giu, (_m, p1, p2) => `${p1}${p2}\u2024`);
+
+  return protectedText
+    .split(/[.!?;\n]+/)
+    .map((s) => s.replace(/\u2024/g, '.').trim())
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Validates text coherence in report sections (executiveSummary, rootCauseAnalysis, remediationPlan).
+ * Enforces:
+ * 1. Sentence splitting via /[.!?;\n]+/
+ * 2. Sentences containing rubric terms must contain >= 3 words.
+ * 3. Rubric terms must appear either in >= 2 valid sentences (>= 3 words each) OR in 1 sentence >= 5 words.
+ * 4. Keyword Stacking prohibition: no more than 3 rubric roots in a row without intermediate words.
+ * 5. Rubric word density: <= 50% for >= 10 words text, <= 75% for < 10 words text.
+ */
+export function validateSectionCoherence(
+  text: string,
+  requiredRoots: string[]
+): CoherenceValidationResult {
+  if (!text || !text.trim()) {
+    return {
+      isValid: false,
+      reason: 'Секция должна содержать связные предложения.'
+    };
+  }
+
+  const sentences = splitIntoSentences(text);
+
+  if (sentences.length === 0) {
+    return {
+      isValid: false,
+      reason: 'Секция должна содержать связные предложения.'
+    };
+  }
+
+  const analyzedSentences = sentences.map((sentence) => {
+    const words = extractWordsFromSentence(sentence);
+    const rubricWords = words.filter((w) => isRubricWord(w, requiredRoots));
+    return {
+      sentence,
+      words,
+      hasRubricTerms: rubricWords.length > 0,
+      rubricWords
+    };
+  });
+
+  const allWords = analyzedSentences.flatMap((s) => s.words);
+  const totalSectionWords = allWords.length;
+  if (totalSectionWords === 0) {
+    return {
+      isValid: false,
+      reason: 'Секция должна содержать связные предложения.'
+    };
+  }
+
+  const totalRubricWords = analyzedSentences.reduce(
+    (acc, s) => acc + s.rubricWords.length,
+    0
+  );
+
+  // If section does not contain any rubric roots, rubric concept evaluation handles it
+  if (totalRubricWords === 0) {
+    return { isValid: true };
+  }
+
+  // Rule 2: Sentences containing rubric terms must contain >= 3 words
+  const sentencesWithRubric = analyzedSentences.filter((s) => s.hasRubricTerms);
+  for (const s of sentencesWithRubric) {
+    if (s.words.length < 3) {
+      return {
+        isValid: false,
+        reason: 'Предложения, содержащие ключевые термины рубрики, должны содержать не менее 3 слов.'
+      };
+    }
+  }
+
+  // Rule 3: Rubric terms must appear either in >= 2 valid sentences (>= 3 words each) OR in 1 sentence >= 5 words
+  const hasSentenceWith5Words = sentencesWithRubric.some((s) => s.words.length >= 5);
+  const hasAtLeastTwoValidSentences =
+    sentencesWithRubric.length >= 2 &&
+    sentencesWithRubric.every((s) => s.words.length >= 3);
+
+  if (!hasSentenceWith5Words && !hasAtLeastTwoValidSentences) {
+    return {
+      isValid: false,
+      reason: 'Ключевые термины рубрики должны встречаться не менее чем в 2 разных предложениях (от 3 слов) либо в одном развернутом предложении длиной от 5 слов.'
+    };
+  }
+
+  // Rule 4: Prohibition of Keyword Stacking (no more than 3 rubric roots in a row without intermediate words)
+  for (const s of analyzedSentences) {
+    let consecutive = 0;
+    for (const word of s.words) {
+      if (isRubricWord(word, requiredRoots)) {
+        consecutive++;
+        if (consecutive > 3) {
+          return {
+            isValid: false,
+            reason: 'Обнаружен сброс корней рубрики подряд (Keyword Stacking): допускается не более 3 терминов рубрики подряд без промежуточных связующих слов.'
+          };
+        }
+      } else {
+        consecutive = 0;
+      }
+    }
+  }
+
+  // Rule 5: Density of rubric words
+  // - >= 10 words: <= 50%
+  // - < 10 words: <= 75%
+  if (totalSectionWords > 0) {
+    const rubricRatio = totalRubricWords / totalSectionWords;
+    const maxAllowedRatio = totalSectionWords < 10 ? 0.75 : 0.5;
+
+    if (rubricRatio > maxAllowedRatio + 1e-4) {
+      const currentPct = Math.round(rubricRatio * 100);
+      const maxPct = Math.round(maxAllowedRatio * 100);
+      return {
+        isValid: false,
+        reason: `Слишком высокая доля терминов рубрики (${currentPct}% при допустимом максимуме ${maxPct}%). Добавьте контекст связным текстом.`
+      };
+    }
+  }
+
+  return { isValid: true };
+}
+
 /**
  * Extracts candidate tokens from text (IPs, Unix paths, Windows paths, identifiers).
  */
@@ -133,8 +296,6 @@ function evaluateIocMatches(
   candidateTokens.forEach((token) => {
     tokenHashes.add(hashWithSalt(token, undefined, false));
     tokenHashes.add(hashWithSalt(token, undefined, true));
-    tokenHashes.add(legacyHashWithSalt(token, undefined, false));
-    tokenHashes.add(legacyHashWithSalt(token, undefined, true));
   });
 
   let matchedCount = 0;
@@ -157,7 +318,7 @@ function evaluateIocMatches(
 
 /**
  * Built-in Rubrics for Sectors and Cases.
- * Note: Zero plaintext IoCs. Only salted SHA-256 hashes!
+ * Salted SHA-256 hashes of IoCs (with plaintext documented in developer comments).
  */
 export const REPORT_RUBRICS: Record<string, ReportRubric> = {
   // Sector 0 Boss Fight: Host Compromise
@@ -173,24 +334,24 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       iocChecks: [
         {
           description: 'Внешний сетевой адрес (IP) атакующего',
-          acceptedHashes: ['efe6e199b3fd7799a4291c107bb051a652937a9b11741f4716b38c59017cef82'] // 198.51.100.23
+          acceptedHashes: ['58c37387d15495dcdcfa8427b79b4d8f304aec95792cc115060400a8fddaebb4'] // 198.51.100.23
         },
         {
           description: 'Скомпрометированная учетная запись SSH',
-          acceptedHashes: ['bc36353b0785288a51dfccba8761520c2b87cfe320af049267ce88d518dbc845'] // developer
+          acceptedHashes: ['6fe526017f5cb5222a1499b9f3c20d595bfb6d41b6f9a7b3242e99fe1af237ca'] // developer
         },
         {
           description: 'Артефакт закрепления с правами SUID (4755)',
           acceptedHashes: [
-            '9e14fc714db42ee06118772c9adcf246aed3a1c17c29cadcb80adcb2dcdf43f4', // /usr/local/bin/backup_agent
-            '3cb6797dee315d1e4495bbd7942881c1b523b607a5a5b81448b96b98f8e52e10'  // backup_agent
+            'c6f320d767428ee50660047fb3c1fbdd87fa72265e0675acf302c0b37a8ecc8e', // /usr/local/bin/backup_agent
+            '0c455d28e746a39b7161b62479297fe9d9e8d227546f447efd03e2dbe568e8f9'  // backup_agent
           ]
         },
         {
           description: 'Утилита для повышения привилегий через sudo',
           acceptedHashes: [
-            '3f84ef35f1a0e5b0e7adb5a7cb0e8e533866e95217b4b299d59dd6367f525d74', // /usr/bin/find
-            'dcd9bf5d6f7a21405099beb4ea34afbca61e679b8d0130ff275733e86d3fae06'  // find
+            '4910cf75a79a6a4ffcf3ef55f6782089e7be9489b2ccc09a69e347af787bcc2d', // /usr/bin/find
+            '8833ff83e83053de81a5e03cfeecb284935c745013190383048fad01b2738713'  // find
           ]
         }
       ]
@@ -221,24 +382,24 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       iocChecks: [
         {
           description: 'C2 IP-адрес злоумышленника',
-          acceptedHashes: ['c90a8314331746a0d3d3836bd78d75815dfb29dd2d5f3cda1458131a99028cbb'] // 185.220.101.5
+          acceptedHashes: ['902d1f2abee32c44c79c56f71c4e4f0c88187be53ce2844dbbdfd57c10e6f57b'] // 185.220.101.5
         },
         {
           description: 'Скомпрометированная системная учетная запись',
-          acceptedHashes: ['c2315c7c15066ee76ef3c135d3afeeafc907d225f1b4b4fa98caec597b84a2d9'] // backup_svc
+          acceptedHashes: ['f91e0420ad2a538afeac602017127c990e291b40fc0f74c9e39aee59e701e423'] // backup_svc
         },
         {
           description: 'SUID-бинарник закрепления',
           acceptedHashes: [
-            '5322bf29d7a4921b3bf2e14d0541a9e6b5d56d19c25b85d4e5ef4c66888938d8', // /usr/local/bin/net_diagnostic
-            'cf12cfa6be94ec68b1782c4844b6521afaf57ca4ca65a0c6e72998834a290eb3'  // net_diagnostic
+            '916eaa68bde02d493096d6fde63d7110e4019a3350999c0fd4606d91f165f9ea', // /usr/local/bin/net_diagnostic
+            'c36b75d0f99a5f24c26b39dc3955be0196638ecb631f77b4291250faebd827a9'  // net_diagnostic
           ]
         },
         {
           description: 'Скрипт планировщика cron',
           acceptedHashes: [
-            '096ecc9c1840264d53a5336bd326b5faa908157ecb59b71a8db334fe428c0e1b', // /tmp/.hidden_daemon/syncer.sh
-            '9234958a33f152fe226f7d2a731acbe8b7c40a6f0a237c5e760513fdc12984ca'  // syncer.sh
+            'c084405eddafd6c3d6ab83e3673cca187e01b6bd7ddec0a8f53b2c6b76984118', // /tmp/.hidden_daemon/syncer.sh
+            '6663e6ce48b3c5f7da7ea4550fe5ce621c09b0cefbe3375640e44e3be888b026'  // syncer.sh
           ]
         }
       ]
@@ -269,19 +430,19 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       iocChecks: [
         {
           description: 'Имя вредоносной службы',
-          acceptedHashes: ['2a3e8c777effb8074e36292dce9e2eb7fa2fa58dd9f61b9ba76204a9a337d4a6'] // WindowsDefenderUpdateAgent_Helper
+          acceptedHashes: ['a751702d22df0f48ca2a23be1b0b8bbc66ce8a3d8a15c8f4583b2dcc38e0ca50'] // WindowsDefenderUpdateAgent_Helper
         },
         {
           description: 'Путь к вредоносному исполняемому файлу',
           acceptedHashes: [
-            '0107661230dba1c284a5267d4356e91701edb499b96cc3f120de4e0eec365337', // C:\Users\Public\updater_helper.exe
-            '3fd16f22e72a7ee16670f3399abaf91561bce98f11d0db1f53a1c16245c55b0c', // c:/users/public/updater_helper.exe
-            'ab0f7be103bf1a8edbf4cad72841181a13a295fd09d4cb646a0a9d5631b13c7b'  // updater_helper.exe
+            'de2b29779b74d40b12c386568cb3885d28a3f98fd5ae82bcd74bdbeee549af23', // C:\Users\Public\updater_helper.exe
+            '4c06500b42e0854c5fc68c8fb2e3330e1dadf6146f27dddbc37a8ed99fd392a6', // c:/users/public/updater_helper.exe
+            '43163171462792abe1bbdb4ec9b4d19a8319e6b6780266ebce7f7e60fe8d0b55'  // updater_helper.exe
           ]
         },
         {
           description: 'Event ID создания новой службы в Windows Event Log',
-          acceptedHashes: ['bf2f9c3b1285073974a994db1a016a63f8fa7badd8f6d69dc433494d3bb948e0'] // 7045
+          acceptedHashes: ['10abd214196efb53ef32dfe1f8acbe6c38c51be83771bd4d82aa6141488b0d8c'] // 7045
         }
       ]
     },
@@ -315,24 +476,31 @@ export function evaluateIncidentReport(
 
   let totalPoints = 0;
   const maxPoints = 100;
+  let hasCoherenceViolation = false;
 
   // 1. Executive Summary (25 points)
-  const execText = submission.executiveSummary.trim();
+  const execText = (submission?.executiveSummary ?? '').trim();
   if (isSpamOrGibberish(execText) || execText.length < rubric.executiveSummary.minLength) {
     sectionFeedback.executiveSummary = `Резюме инцидента слишком краткое или содержит бессмысленный спам. Опиши масштаб компрометации и затронутые системы (минимум ${rubric.executiveSummary.minLength} символов).`;
   } else {
-    const norm = normalizeInput(execText);
-    const hasConcept = rubric.executiveSummary.requiredRoots.some((root) => norm.includes(root));
-    if (!hasConcept) {
-      sectionFeedback.executiveSummary = 'В резюме не отражен импакт инцидента: укажите факт компрометации, затронутые узлы/серверы или характер полученного доступа.';
-      totalPoints += 10;
+    const coherence = validateSectionCoherence(execText, rubric.executiveSummary.requiredRoots);
+    if (!coherence.isValid) {
+      hasCoherenceViolation = true;
+      sectionFeedback.executiveSummary = coherence.reason || 'В резюме инцидента нарушены требования к связности текста.';
     } else {
-      totalPoints += 25;
+      const norm = normalizeInput(execText);
+      const hasConcept = rubric.executiveSummary.requiredRoots.some((root) => norm.includes(root));
+      if (!hasConcept) {
+        sectionFeedback.executiveSummary = 'В резюме не отражен импакт инцидента: укажите факт компрометации, затронутые узлы/серверы или характер полученного доступа.';
+        totalPoints += 10;
+      } else {
+        totalPoints += 25;
+      }
     }
   }
 
   // 2. Timeline and IoCs (30 points)
-  const timelineText = submission.timelineIoCs.trim();
+  const timelineText = (submission?.timelineIoCs ?? '').trim();
   if (isSpamOrGibberish(timelineText)) {
     sectionFeedback.timelineIoCs = 'Секция таймлайна и IoC не может быть пустой или содержать спам.';
   } else {
@@ -352,43 +520,57 @@ export function evaluateIncidentReport(
   }
 
   // 3. Root Cause Analysis (25 points)
-  const rootText = submission.rootCauseAnalysis.trim();
+  const rootText = (submission?.rootCauseAnalysis ?? '').trim();
   if (isSpamOrGibberish(rootText) || rootText.length < rubric.rootCauseAnalysis.minLength) {
     sectionFeedback.rootCauseAnalysis = `Анализ первопричины слишком краток. Опишите конкретный вектор атаки (минимум ${rubric.rootCauseAnalysis.minLength} символов).`;
   } else {
-    const norm = normalizeInput(rootText);
-    const matchesRoot = rubric.rootCauseAnalysis.requiredRoots.some((root) => norm.includes(root));
-    if (!matchesRoot) {
-      sectionFeedback.rootCauseAnalysis = rubric.rootCauseAnalysis.genericHint;
-      totalPoints += 10;
+    const coherence = validateSectionCoherence(rootText, rubric.rootCauseAnalysis.requiredRoots);
+    if (!coherence.isValid) {
+      hasCoherenceViolation = true;
+      sectionFeedback.rootCauseAnalysis = coherence.reason || 'В анализе первопричины нарушены требования к связности текста.';
     } else {
-      totalPoints += 25;
+      const norm = normalizeInput(rootText);
+      const matchesRoot = rubric.rootCauseAnalysis.requiredRoots.some((root) => norm.includes(root));
+      if (!matchesRoot) {
+        sectionFeedback.rootCauseAnalysis = rubric.rootCauseAnalysis.genericHint;
+        totalPoints += 10;
+      } else {
+        totalPoints += 25;
+      }
     }
   }
 
   // 4. Remediation Plan (20 points)
-  const remedText = submission.remediationPlan.trim();
+  const remedText = (submission?.remediationPlan ?? '').trim();
   if (isSpamOrGibberish(remedText) || remedText.length < rubric.remediationPlan.minLength) {
     sectionFeedback.remediationPlan = `План реагирования слишком краток. Опишите технические шаги изоляции и восстановления (минимум ${rubric.remediationPlan.minLength} символов).`;
   } else {
-    const norm = normalizeInput(remedText);
-    let matchedSteps = 0;
-    rubric.remediationPlan.requiredRoots.forEach((root) => {
-      if (norm.includes(root)) matchedSteps++;
-    });
-
-    if (matchedSteps >= rubric.remediationPlan.minRootMatches) {
-      totalPoints += 20;
-    } else if (matchedSteps > 0) {
-      totalPoints += 10;
-      sectionFeedback.remediationPlan = rubric.remediationPlan.genericHint;
+    const coherence = validateSectionCoherence(remedText, rubric.remediationPlan.requiredRoots);
+    if (!coherence.isValid) {
+      hasCoherenceViolation = true;
+      sectionFeedback.remediationPlan = coherence.reason || 'В плане реагирования нарушены требования к связности текста.';
     } else {
-      sectionFeedback.remediationPlan = rubric.remediationPlan.genericHint;
+      const norm = normalizeInput(remedText);
+      let matchedSteps = 0;
+      rubric.remediationPlan.requiredRoots.forEach((root) => {
+        if (norm.includes(root)) matchedSteps++;
+      });
+
+      if (matchedSteps >= rubric.remediationPlan.minRootMatches) {
+        totalPoints += 20;
+      } else if (matchedSteps > 0) {
+        totalPoints += 10;
+        sectionFeedback.remediationPlan = rubric.remediationPlan.genericHint;
+      } else {
+        sectionFeedback.remediationPlan = rubric.remediationPlan.genericHint;
+      }
     }
   }
 
-  const percentage = Math.round((totalPoints / maxPoints) * 100);
-  const status = percentage >= 75 ? 'APPROVED' : 'REJECTED';
+  const rawPercentage = Math.round((totalPoints / maxPoints) * 100);
+  const status = (!hasCoherenceViolation && rawPercentage >= 75) ? 'APPROVED' : 'REJECTED';
+  const percentage = hasCoherenceViolation ? Math.min(rawPercentage, 70) : rawPercentage;
+  const score = hasCoherenceViolation ? Math.min(totalPoints, 70) : totalPoints;
 
   let zeroComment = '';
   if (status === 'APPROVED') {
@@ -399,7 +581,7 @@ export function evaluateIncidentReport(
 
   return {
     status,
-    score: totalPoints,
+    score,
     maxScore: maxPoints,
     percentage,
     sectionFeedback,

@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
-import { BLITZ_COMMANDS, BLITZ_TRIVIA } from '../data/blitzData';
+import { 
+  BLITZ_COMMANDS, 
+  BLITZ_TRIVIA, 
+  SECTOR_01_BLITZ_COMMANDS, 
+  SECTOR_01_BLITZ_TRIVIA 
+} from '../data/blitzData';
 import { sound } from '../utils/soundEffects';
 import confetti from 'canvas-confetti';
 import { 
@@ -57,28 +62,49 @@ function weightedRandomSelect<T extends { topicTags?: string[] }>(
 }
 
 export const BlitzArcade: React.FC = () => {
-  const { user, addXp, restoreLives, recordQuizAttempt } = useGame();
+  const { user, addXp, restoreLives, recordQuizAttempt, checkAndUpdateStreak } = useGame();
 
   const [activeGame, setActiveGame] = useState<'menu' | 'assembly' | 'sprint'>('menu');
 
-  // Gating check: user must have completed at least 2 curriculum lessons
+  // Filter pools dynamically by unlocked curriculum modules
+  const hasSector1Unlocked =
+    user.completedNodes.includes('mod_05_legal_ethics_and_career') ||
+    user.completedNodes.includes('module_05_quiz') ||
+    user.completedNodes.includes('module_quiz_05') ||
+    user.completedNodes.includes('module_5_quiz') ||
+    user.completedNodes.includes('module_quiz_5') ||
+    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:0*[6-9]|[1-9]\d+)/.test(id));
+
+  // Gating check: user must have completed at least 2 curriculum lessons (or unlocked Sector 1)
   const completedCurriculumLessons = user.completedNodes.filter(
     (id) => id.startsWith('les_') || id.startsWith('node_0_')
   ).length;
-  const isGated = completedCurriculumLessons < 2;
+  const isGated = !hasSector1Unlocked && completedCurriculumLessons < 2;
 
-  // Filter pools dynamically by unlocked curriculum modules
   const hasModule2 =
     user.completedNodes.includes('mod_01_need_for_cybersecurity') ||
+    user.completedNodes.includes('module_01_quiz') ||
+    user.completedNodes.includes('module_quiz_01') ||
+    user.completedNodes.includes('module_1_quiz') ||
+    user.completedNodes.includes('module_quiz_1') ||
     user.completedNodes.some((id) => id.startsWith('les_2_'));
-  const currentMaxModule = hasModule2 ? 2 : 1;
 
-  const availableCommands = BLITZ_COMMANDS.filter(
+  const currentMaxModule = (hasSector1Unlocked || hasModule2) ? 2 : 1;
+
+  const baseCommands = BLITZ_COMMANDS.filter(
     (c) => (c.minModule ?? (c.minSector ? c.minSector + 1 : 1)) <= currentMaxModule
   );
-  const availableTrivia = BLITZ_TRIVIA.filter(
+  const baseTrivia = BLITZ_TRIVIA.filter(
     (t) => (t.minModule ?? (t.minSector ? t.minSector + 1 : 1)) <= currentMaxModule
   );
+
+  const availableCommands = hasSector1Unlocked
+    ? [...baseCommands, ...SECTOR_01_BLITZ_COMMANDS]
+    : baseCommands;
+
+  const availableTrivia = hasSector1Unlocked
+    ? [...baseTrivia, ...SECTOR_01_BLITZ_TRIVIA]
+    : baseTrivia;
 
   // === Game 1: CLI Speed Assembly State ===
   const [cmdIndex, setCmdIndex] = useState(0);
@@ -127,6 +153,7 @@ export const BlitzArcade: React.FC = () => {
             setSprintFinished(true);
             sound.playSuccess();
             restoreLives(2);
+            checkAndUpdateStreak();
             confetti({ particleCount: 70, spread: 60 });
             return 0;
           }
@@ -135,7 +162,7 @@ export const BlitzArcade: React.FC = () => {
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [sprintActive, sprintTimer, restoreLives]);
+  }, [sprintActive, sprintTimer, restoreLives, checkAndUpdateStreak]);
 
   // Start CLI Assembly
   const handleStartAssembly = () => {
@@ -182,6 +209,7 @@ export const BlitzArcade: React.FC = () => {
       setCmdActive(false);
       addXp(75);
       restoreLives(1);
+      checkAndUpdateStreak();
       confetti({ particleCount: 60, spread: 60 });
     } else {
       sound.playError();
@@ -220,7 +248,18 @@ export const BlitzArcade: React.FC = () => {
     } else {
       sound.playError();
       setSprintCombo(1);
-      setSprintTimer((prev) => Math.max(0, prev - 3)); // -3 seconds penalty!
+      setSprintTimer((prev) => {
+        const next = Math.max(0, prev - 3);
+        if (next === 0) {
+          setSprintActive(false);
+          setSprintFinished(true);
+          sound.playSuccess();
+          restoreLives(2);
+          checkAndUpdateStreak();
+          confetti({ particleCount: 70, spread: 60 });
+        }
+        return next;
+      });
     }
 
     const nextSel = weightedRandomSelect(availableTrivia, user.skillTelemetry, sprintIndex);
@@ -243,9 +282,11 @@ export const BlitzArcade: React.FC = () => {
         {!isGated && (
           <div className="flex items-center justify-center gap-2 text-[10px] font-mono mt-2 pt-2 border-t border-[#ffb000]/20 flex-wrap">
             <span className="px-2 py-0.5 rounded bg-black/60 border border-[#ffb000]/40 text-[#ffb000]">
-              АКТИВНЫЙ ПУЛ: {currentMaxModule >= 2 ? 'МОДУЛИ M01 + M02 (26 вопросов, 12 команд)' : 'МОДУЛЬ M01 (13 вопросов, 6 команд)'}
+              {hasSector1Unlocked
+                ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + СЕКТОР 1 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
+                : `АКТИВНЫЙ ПУЛ: ${currentMaxModule >= 2 ? 'МОДУЛИ M01 + M02 (26 вопросов, 12 команд)' : 'МОДУЛЬ M01 (13 вопросов, 6 команд)'}`}
             </span>
-            {currentMaxModule === 1 && (
+            {!hasSector1Unlocked && currentMaxModule === 1 && (
               <span className="text-[#ffb000]/60">
                 [Сдайте экзамен Модуля 1 для подключения вопросов M02]
               </span>
