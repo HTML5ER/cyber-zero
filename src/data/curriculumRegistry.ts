@@ -9,6 +9,11 @@ import { MODULE_07_DATA } from './module07Data';
 import { MODULE_08_DATA } from './module08Data';
 import { MODULE_09_DATA } from './module09Data';
 import { MODULE_10_DATA } from './module10Data';
+import { MODULE_11_DATA } from './module11Data';
+import { MODULE_12_DATA } from './module12Data';
+import { MODULE_13_DATA } from './module13Data';
+import { MODULE_14_DATA } from './module14Data';
+import { MODULE_15_DATA } from './module15Data';
 
 /**
  * Sector 0 Modules (M01..M05: Fundamental IT Skills)
@@ -33,12 +38,24 @@ export const SECTOR_1_MODULES_LIST: CurriculumModule[] = [
 ];
 
 /**
- * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M10).
+ * Sector 2 Modules (M11..M15: Hacking Tools & Digital Forensics)
+ */
+export const SECTOR_2_MODULES_LIST: CurriculumModule[] = [
+  MODULE_11_DATA,
+  MODULE_12_DATA,
+  MODULE_13_DATA,
+  MODULE_14_DATA,
+  MODULE_15_DATA
+];
+
+/**
+ * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M15).
  * Fully dynamic architecture without hardcoded module if/else checks.
  */
 export const CURRICULUM_MODULES_LIST: CurriculumModule[] = [
   ...SECTOR_0_MODULES_LIST,
-  ...SECTOR_1_MODULES_LIST
+  ...SECTOR_1_MODULES_LIST,
+  ...SECTOR_2_MODULES_LIST
 ];
 
 export const CURRICULUM_MODULES_MAP: Record<string, CurriculumModule> = Object.fromEntries(
@@ -132,10 +149,15 @@ export interface NextCurriculumAction {
  */
 export function getNextIncompleteCurriculumAction(completedNodes: string[] = []): NextCurriculumAction {
   for (const mod of CURRICULUM_MODULES_LIST) {
+    const pad = String(mod.moduleNumber).padStart(2, '0');
+    const raw = String(mod.moduleNumber);
     const isModuleExamDone =
       completedNodes.includes(mod.moduleId) ||
-      completedNodes.includes(`module_0${mod.moduleNumber}_quiz`) ||
-      completedNodes.includes(`module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`);
+      completedNodes.includes(`module_${pad}_quiz`) ||
+      completedNodes.includes(`module_${raw}_quiz`) ||
+      completedNodes.includes(`module_quiz_${pad}`) ||
+      completedNodes.includes(`module_quiz_${raw}`) ||
+      completedNodes.includes(`module_0${mod.moduleNumber}_quiz`);
 
     if (!isModuleExamDone) {
       // Find first incomplete lesson in this module

@@ -4,7 +4,9 @@ import {
   BLITZ_COMMANDS, 
   BLITZ_TRIVIA, 
   SECTOR_01_BLITZ_COMMANDS, 
-  SECTOR_01_BLITZ_TRIVIA 
+  SECTOR_01_BLITZ_TRIVIA,
+  SECTOR_02_BLITZ_COMMANDS,
+  SECTOR_02_BLITZ_TRIVIA
 } from '../data/blitzData';
 import { sound } from '../utils/soundEffects';
 import confetti from 'canvas-confetti';
@@ -75,11 +77,17 @@ export const BlitzArcade: React.FC = () => {
     user.completedNodes.includes('module_quiz_5') ||
     user.completedNodes.some((id) => /^(?:les|mod|module)_(?:0*[6-9]|[1-9]\d+)/.test(id));
 
-  // Gating check: user must have completed at least 2 curriculum lessons (or unlocked Sector 1)
+  const hasSector2Unlocked =
+    user.completedNodes.includes('mod_10_traffic_analysis_pivoting_and_purple_ops') ||
+    user.completedNodes.includes('module_10_quiz') ||
+    user.completedNodes.includes('module_quiz_10') ||
+    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:1[1-9]|[2-9]\d+)/.test(id));
+
+  // Gating check: user must have completed at least 2 curriculum lessons (or unlocked Sector 1/2)
   const completedCurriculumLessons = user.completedNodes.filter(
     (id) => id.startsWith('les_') || id.startsWith('node_0_')
   ).length;
-  const isGated = !hasSector1Unlocked && completedCurriculumLessons < 2;
+  const isGated = !hasSector1Unlocked && !hasSector2Unlocked && completedCurriculumLessons < 2;
 
   const hasModule2 =
     user.completedNodes.includes('mod_01_need_for_cybersecurity') ||
@@ -89,7 +97,7 @@ export const BlitzArcade: React.FC = () => {
     user.completedNodes.includes('module_quiz_1') ||
     user.completedNodes.some((id) => id.startsWith('les_2_'));
 
-  const currentMaxModule = (hasSector1Unlocked || hasModule2) ? 2 : 1;
+  const currentMaxModule = (hasSector1Unlocked || hasSector2Unlocked || hasModule2) ? 2 : 1;
 
   const baseCommands = BLITZ_COMMANDS.filter(
     (c) => (c.minModule ?? (c.minSector ? c.minSector + 1 : 1)) <= currentMaxModule
@@ -98,11 +106,15 @@ export const BlitzArcade: React.FC = () => {
     (t) => (t.minModule ?? (t.minSector ? t.minSector + 1 : 1)) <= currentMaxModule
   );
 
-  const availableCommands = hasSector1Unlocked
+  const availableCommands = hasSector2Unlocked
+    ? [...baseCommands, ...SECTOR_01_BLITZ_COMMANDS, ...SECTOR_02_BLITZ_COMMANDS]
+    : hasSector1Unlocked
     ? [...baseCommands, ...SECTOR_01_BLITZ_COMMANDS]
     : baseCommands;
 
-  const availableTrivia = hasSector1Unlocked
+  const availableTrivia = hasSector2Unlocked
+    ? [...baseTrivia, ...SECTOR_01_BLITZ_TRIVIA, ...SECTOR_02_BLITZ_TRIVIA]
+    : hasSector1Unlocked
     ? [...baseTrivia, ...SECTOR_01_BLITZ_TRIVIA]
     : baseTrivia;
 
@@ -282,11 +294,13 @@ export const BlitzArcade: React.FC = () => {
         {!isGated && (
           <div className="flex items-center justify-center gap-2 text-[10px] font-mono mt-2 pt-2 border-t border-[#ffb000]/20 flex-wrap">
             <span className="px-2 py-0.5 rounded bg-black/60 border border-[#ffb000]/40 text-[#ffb000]">
-              {hasSector1Unlocked
+              {hasSector2Unlocked
+                ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + 1 + 2 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
+                : hasSector1Unlocked
                 ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + СЕКТОР 1 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
                 : `АКТИВНЫЙ ПУЛ: ${currentMaxModule >= 2 ? 'МОДУЛИ M01 + M02 (26 вопросов, 12 команд)' : 'МОДУЛЬ M01 (13 вопросов, 6 команд)'}`}
             </span>
-            {!hasSector1Unlocked && currentMaxModule === 1 && (
+            {!hasSector1Unlocked && !hasSector2Unlocked && currentMaxModule === 1 && (
               <span className="text-[#ffb000]/60">
                 [Сдайте экзамен Модуля 1 для подключения вопросов M02]
               </span>

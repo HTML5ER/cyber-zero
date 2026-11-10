@@ -46,10 +46,10 @@ describe('Sector 1 Curriculum & HTB CJCA/CPTS Integration (sector01Curriculum)',
   // 1. DATA INTEGRITY: MODULES 06..10
   // =========================================================================
   describe('Sector 1 Modules Data Integrity (M06..M10)', () => {
-    it('contains exactly 5 modules in Sector 1 and 10 total in CURRICULUM_MODULES_LIST', () => {
+    it('contains exactly 5 modules in Sector 1 and 15 total in CURRICULUM_MODULES_LIST', () => {
       expect(SECTOR_0_MODULES_LIST.length).toBe(5);
       expect(SECTOR_1_MODULES_LIST.length).toBe(5);
-      expect(CURRICULUM_MODULES_LIST.length).toBe(10);
+      expect(CURRICULUM_MODULES_LIST.length).toBe(15);
     });
 
     const sector1Modules = [
@@ -239,7 +239,20 @@ describe('Sector 1 Curriculum & HTB CJCA/CPTS Integration (sector01Curriculum)',
         ...allThroughM9Done,
         'mod_10_traffic_analysis_pivoting_and_purple_ops'
       ];
-      const finishAction = getNextIncompleteCurriculumAction(allTenDone);
+      const actionM11 = getNextIncompleteCurriculumAction(allTenDone);
+      expect(actionM11.module.moduleNumber).toBe(11);
+      expect(actionM11.targetNodeId).toBe('les_11_1');
+      expect(actionM11.isAllCompleted).toBe(false);
+
+      const allFifteenDone = [
+        ...allTenDone,
+        'mod_11_linux_internals_bash_and_hardening',
+        'mod_12_windows_internals_powershell_and_ad',
+        'mod_13_shells_payloads_metasploit_and_transfers',
+        'mod_14_password_attacks_cracking_and_lateral_auth',
+        'mod_15_dfir_siem_event_logs_and_mitre_attack'
+      ];
+      const finishAction = getNextIncompleteCurriculumAction(allFifteenDone);
       expect(finishAction.isAllCompleted).toBe(true);
       expect(finishAction.label).toContain('КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН');
     });

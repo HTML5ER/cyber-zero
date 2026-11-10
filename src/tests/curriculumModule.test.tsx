@@ -1173,7 +1173,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
   // =========================================================================
   describe('Unified Curriculum Registry (curriculumRegistry.ts)', () => {
     it('contains registered modules in CURRICULUM_MODULES_LIST', () => {
-      expect(CURRICULUM_MODULES_LIST.length).toBe(10);
+      expect(CURRICULUM_MODULES_LIST.length).toBe(15);
       expect(CURRICULUM_MODULES_LIST[0].moduleId).toBe('mod_01_need_for_cybersecurity');
       expect(CURRICULUM_MODULES_LIST[1].moduleId).toBe('mod_02_attacks_concepts_techniques');
       expect(CURRICULUM_MODULES_LIST[2].moduleId).toBe('mod_03_protecting_data_and_privacy');
@@ -1380,14 +1380,28 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(m06Action.targetNodeId).toBe('les_6_1');
       expect(m06Action.isAllCompleted).toBe(false);
 
-      // 10. All 10 Modules completed -> all completed flag
-      const allDone = [
+      // 10. All 10 Modules of Sector 0 and 1 completed -> advances to Module 11 Lesson 11.1
+      const allTenDone = [
         ...m01ToM05Done,
         'mod_06_network_foundations_and_encapsulation',
         'mod_07_ip_addressing_subnetting_and_routing',
         'mod_08_core_network_protocols_and_dns',
         'mod_09_reconnaissance_nmap_and_footprinting',
         'mod_10_traffic_analysis_pivoting_and_purple_ops'
+      ];
+      const m11Action = getNextIncompleteCurriculumAction(allTenDone);
+      expect(m11Action.module.moduleNumber).toBe(11);
+      expect(m11Action.targetNodeId).toBe('les_11_1');
+      expect(m11Action.isAllCompleted).toBe(false);
+
+      // 11. All 15 Modules completed -> all completed flag
+      const allDone = [
+        ...allTenDone,
+        'mod_11_linux_internals_bash_and_hardening',
+        'mod_12_windows_internals_powershell_and_ad',
+        'mod_13_shells_payloads_metasploit_and_transfers',
+        'mod_14_password_attacks_cracking_and_lateral_auth',
+        'mod_15_dfir_siem_event_logs_and_mitre_attack'
       ];
       const finishAction = getNextIncompleteCurriculumAction(allDone);
       expect(finishAction.isAllCompleted).toBe(true);

@@ -157,7 +157,7 @@ export const MODULE_06_DATA: CurriculumModule = {
               'Route diagnostic: Next hop reached, packet discarded due to TTL expired in transit'
             ],
             targetLineIndex: 3,
-            explanation: 'TTL: 1 означает, что пакет умрет на первом же маршрутизаторе. Это классический метод утилиты traceroute / Nmap для пошагового определения топологии и сетевых шлюзов.'
+            explanation: 'Строка 04: TTL: 1 означает, что пакет умрет на первом же маршрутизаторе. Это классический метод утилиты traceroute / Nmap для пошагового определения топологии и сетевых шлюзов.'
           },
           {
             caseId: 'm6_log_3',
@@ -175,7 +175,7 @@ export const MODULE_06_DATA: CurriculumModule = {
               'Alert ID 10041: Potential Nmap OS fingerprinting probe detected'
             ],
             targetLineIndex: 3,
-            explanation: 'Одновременная установка флагов SYN и FIN противоречит спецификации TCP: SYN открывает соединение, а FIN закрывает. Подобные нелегитимные комбинации генерируются сканерами (Nmap) для обхода примитивных фаерволов и снятия отпечатков ОС.'
+            explanation: 'Строка 04: Одновременная установка флагов SYN и FIN противоречит спецификации TCP: SYN открывает соединение, а FIN закрывает. Подобные нелегитимные комбинации генерируются сканерами (Nmap) для обхода примитивных фаерволов и снятия отпечатков ОС.'
           },
           {
             caseId: 'm6_log_4',

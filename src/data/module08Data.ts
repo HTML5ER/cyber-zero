@@ -230,7 +230,7 @@ export const MODULE_08_DATA: CurriculumModule = {
               '; Security Recommendation: Upgrade p=none to p=reject immediately'
             ],
             targetLineIndex: 2,
-            explanation: 'Политика `p=none` является ознакомительным режимом. При ее обнаружении пентестер может беспрепятственно отправлять письма от имени топ-менеджмента компании.'
+            explanation: 'Строка 03: Политика `p=none` является ознакомительным режимом. При ее обнаружении пентестер может беспрепятственно отправлять письма от имени топ-менеджмента компании.'
           },
           {
             caseId: 'm8_log_3',
@@ -267,7 +267,7 @@ export const MODULE_08_DATA: CurriculumModule = {
               '<<< 550 5.1.1 User unknown'
             ],
             targetLineIndex: 5,
-            explanation: 'Код ответа `250 2.1.5 root <root@corp.local>` подтверждает серверную валидацию существования пользователя root в системе.'
+            explanation: 'Строка 06: Код ответа `250 2.1.5 root <root@corp.local>` подтверждает серверную валидацию существования пользователя root в системе.'
           }
         ]
       }

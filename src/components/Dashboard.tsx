@@ -30,12 +30,20 @@ export const Dashboard: React.FC = () => {
   const dailyIncident = DAILY_INCIDENT_DOSSIERS[0]; // Stuxnet today
 
   const hasSector1Unlocked =
+    activeModule.sectorId === 1 ||
     user.completedNodes.includes('mod_05_legal_ethics_and_career') ||
     user.completedNodes.includes('module_05_quiz') ||
     user.completedNodes.includes('module_quiz_05') ||
     user.completedNodes.includes('module_5_quiz') ||
     user.completedNodes.includes('module_quiz_5') ||
     user.completedNodes.some((id) => /^(?:les|mod|module)_(?:0*[6-9]|[1-9]\d+)/.test(id));
+
+  const hasSector2Unlocked =
+    activeModule.sectorId === 2 ||
+    user.completedNodes.includes('mod_10_traffic_analysis_pivoting_and_purple_ops') ||
+    user.completedNodes.includes('module_10_quiz') ||
+    user.completedNodes.includes('module_quiz_10') ||
+    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:1[1-9]|[2-9]\d+)/.test(id));
 
   const handleStartNode = (nodeId: string) => {
     sound.playBeep(1200, 0.05);
@@ -265,7 +273,9 @@ export const Dashboard: React.FC = () => {
 
           <div className="flex items-center justify-between text-[11px] text-[#ffb000]/60">
             <span>
-              {hasSector1Unlocked
+              {activeModule.sectorId === 2 || hasSector2Unlocked
+                ? 'РЕЖИМ: СЕКТОР 0..2 (OS, AD & ATTACKS)'
+                : activeModule.sectorId === 1 || hasSector1Unlocked
                 ? 'РЕЖИМ: СЕКТОР 0 + СЕКТОР 1 (NETWORKING)'
                 : 'РЕЖИМ: АДАПТИВНЫЙ ПОД СЕКТОР 0'}
             </span>

@@ -357,7 +357,7 @@ export const MODULE_10_DATA: CurriculumModule = {
               'pentest_temp_admin:x:1002:1002::/home/pentest_temp_admin:/bin/bash'
             ],
             targetLineIndex: 5,
-            explanation: 'Учетная запись `pentest_temp_admin` с интерактивным шеллом `/bin/bash` должна быть немедленно удалена в ходе Post-Engagement Cleanup.'
+            explanation: 'Строка 06: Учетная запись `pentest_temp_admin` с интерактивным шеллом `/bin/bash` должна быть немедленно удалена в ходе Post-Engagement Cleanup.'
           },
           {
             caseId: 'm10_log_3',

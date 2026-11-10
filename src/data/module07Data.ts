@@ -135,7 +135,7 @@ export const MODULE_07_DATA: CurriculumModule = {
               'fe80::1 dev eth0 lladdr c4:71:fe:12:00:01 router REACHABLE'
             ],
             targetLineIndex: 3,
-            explanation: 'Хост 192.168.1.66 и шлюз 192.168.1.1 имеют абсолютно одинаковый MAC-адрес (00:0c:29:ff:aa:bb). Это стопроцентный признак активного ARP Spoofing / MITM.'
+            explanation: 'Строка 04: Хост 192.168.1.66 и шлюз 192.168.1.1 имеют абсолютно одинаковый MAC-адрес (00:0c:29:ff:aa:bb). Это стопроцентный признак активного ARP Spoofing / MITM.'
           },
           {
             caseId: 'm7_log_2',
@@ -186,7 +186,7 @@ export const MODULE_07_DATA: CurriculumModule = {
               '<input type="password" name="secure_pass" autocomplete="off">'
             ],
             targetLineIndex: 5,
-            explanation: 'В форме аутентификации action="http://..." протокол https был заменен прокси-сервером атакующего на открытый http://. Пароль жертвы уйдет в открытом виде.'
+            explanation: 'Строка 06: В форме аутентификации action="http://..." протокол https был заменен прокси-сервером атакующего на открытый http://. Пароль жертвы уйдет в открытом виде.'
           }
         ]
       }
