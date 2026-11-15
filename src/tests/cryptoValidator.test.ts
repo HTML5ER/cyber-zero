@@ -272,6 +272,22 @@ describe('Cryptographic Engine & Standard SHA-256 Verification (cryptoValidator)
       expect(c2[1].acceptedHashes).toContain(hashWithSalt('c:/users/public/updater_helper.exe'));
       expect(c2[1].acceptedHashes).toContain(hashWithSalt('updater_helper.exe'));
       expect(c2[2].acceptedHashes).toContain(hashWithSalt('7045'));
+
+      // Boss Fight 1 (3 checks)
+      const boss1 = REPORT_RUBRICS['boss_fight_1'].timelineAndIocs.iocChecks;
+      expect(boss1[0].acceptedHashes).toContain(hashWithSalt('192.168.1.100'));
+      expect(boss1[1].acceptedHashes).toContain(hashWithSalt('00:0c:29:ab:cd:ef'));
+      expect(boss1[1].acceptedHashes).toContain(hashWithSalt('00-0c-29-ab-cd-ef'));
+      expect(boss1[2].acceptedHashes).toContain(hashWithSalt('admin'));
+
+      // Boss Fight 2 (3 checks)
+      const boss2 = REPORT_RUBRICS['boss_fight_2'].timelineAndIocs.iocChecks;
+      expect(boss2[0].acceptedHashes).toContain(hashWithSalt('10.10.14.5'));
+      expect(boss2[1].acceptedHashes).toContain(hashWithSalt('mimikatz'));
+      expect(boss2[1].acceptedHashes).toContain(hashWithSalt('mimikatz.exe'));
+      expect(boss2[1].acceptedHashes).toContain(hashWithSalt('invoke-mimikatz'));
+      expect(boss2[2].acceptedHashes).toContain(hashWithSalt('lsass.exe'));
+      expect(boss2[2].acceptedHashes).toContain(hashWithSalt('lsass'));
     });
   });
 });

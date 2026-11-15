@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import type { VectorTriageInteractive } from '../../types';
 import { useGame } from '../../context/GameContext';
 import { sound } from '../../utils/soundEffects';
@@ -31,6 +31,21 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
 
   const currentScenario = interactive.scenarios[currentScenarioIdx];
   const isAnswered = selectedOptionId !== null;
+
+  const shuffledOptions = useMemo(() => {
+    const opts = [...currentScenario.options];
+    let s = 0;
+    const seed = currentScenario.scenarioId;
+    for (let i = 0; i < seed.length; i++) {
+      s = ((s << 5) - s + seed.charCodeAt(i)) | 0;
+    }
+    for (let i = opts.length - 1; i > 0; i--) {
+      s = (Math.imul(s ^ (s >>> 15), 0x6d2b79f5) + i) | 0;
+      const rnd = Math.abs(s) % (i + 1);
+      [opts[i], opts[rnd]] = [opts[rnd], opts[i]];
+    }
+    return opts;
+  }, [currentScenario]);
 
   const handleSelectOption = (optionId: string) => {
     if (isAnswered) return;
@@ -194,7 +209,7 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
           ВЫБЕРИТЕ ТАКТИЧЕСКИЙ ВЕКТОР ДЕЙСТВИЙ:
         </span>
 
-        {currentScenario.options.map((option) => {
+        {shuffledOptions.map((option) => {
           const isSelected = selectedOptionId === option.optionId;
 
           let btnBorder = 'border-white/10 hover:border-[#00e5ff]/40 bg-black/60';

@@ -53,7 +53,7 @@ const SectorNodeLesson: React.FC = () => {
   } = useGame();
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
-  const isBossFight = activeNodeId === 'boss_fight_0';
+  const isBossFight = Boolean(activeNodeId && activeNodeId.startsWith('boss_fight_'));
   const currentNode =
     currentSector.nodes.find((n) => n.id === activeNodeId) ||
     currentSector.nodes[0] ||
@@ -304,10 +304,11 @@ const SectorNodeLesson: React.FC = () => {
   // Boss Fight Report submission handler with zero-knowledge evaluation
   const handleSubmitReport = (e: React.FormEvent) => {
     e.preventDefault();
-    const rubric = REPORT_RUBRICS['boss_fight_0'];
+    const bossKey = activeNodeId && REPORT_RUBRICS[activeNodeId] ? activeNodeId : 'boss_fight_0';
+    const rubric = REPORT_RUBRICS[bossKey];
     const result = evaluateIncidentReport(
       {
-        caseId: 'boss_fight_0',
+        caseId: bossKey,
         executiveSummary: execSummary,
         timelineIoCs: timelineIocs,
         rootCauseAnalysis: rootCause,
@@ -320,7 +321,7 @@ const SectorNodeLesson: React.FC = () => {
 
     if (result.status === 'APPROVED') {
       saveReport({
-        caseId: 'boss_fight_0',
+        caseId: bossKey,
         caseTitle: currentSector.bossChallenge.title,
         author: user.username,
         executiveSummary: execSummary,
@@ -330,6 +331,7 @@ const SectorNodeLesson: React.FC = () => {
         grade: result.percentage >= 90 ? 'PERFECT' : 'APPROVED',
         scoreXp: 300
       });
+      if (activeNodeId) completeNode(activeNodeId);
       setReportSubmitted(true);
       setZeroEmotion('grinning');
       setZeroComment(result.zeroComment);
@@ -435,22 +437,30 @@ const SectorNodeLesson: React.FC = () => {
 
                 <div className="border border-gray-800 rounded bg-black">
                   <div className="bg-[#051008] px-3 py-1.5 border-b border-gray-800 text-[11px] font-mono text-[#00ff66] font-bold flex items-center justify-between">
-                    <span>СИСТЕМНЫЙ ЛОГ АТАКИ (/var/log/auth.log + audit)</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowVfsTerminal(!showVfsTerminal)}
-                      className="text-[10px] bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66] px-2 py-0.5 rounded cursor-pointer"
-                    >
-                      {showVfsTerminal ? 'СКРЫТЬ VFS ТЕРМИНАЛ' : 'ОТКРЫТЬ VFS ТЕРМИНАЛ ХОСТА →'}
-                    </button>
+                    <span>
+                      {activeSectorId === 1
+                        ? 'ДАМП СЕТЕВОГО ТРАФИКА (PCAP / ARP / HTTP)'
+                        : activeSectorId === 2
+                        ? 'ЖУРНАЛ СОБЫТИЙ WINDOWS (POWERSHELL / SYSMON)'
+                        : 'СИСТЕМНЫЙ ЛОГ АТАКИ (/var/log/auth.log + audit)'}
+                    </span>
+                    {activeSectorId === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowVfsTerminal(!showVfsTerminal)}
+                        className="text-[10px] bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66] px-2 py-0.5 rounded cursor-pointer"
+                      >
+                        {showVfsTerminal ? 'СКРЫТЬ VFS ТЕРМИНАЛ' : 'ОТКРЫТЬ VFS ТЕРМИНАЛ ХОСТА →'}
+                      </button>
+                    )}
                   </div>
                   <pre className="p-3 text-[11px] font-mono text-[#caffd8] overflow-x-auto whitespace-pre-wrap leading-relaxed">
                     {currentSector.bossChallenge.logs}
                   </pre>
                 </div>
 
-                {/* Embedded VFS Terminal inside Boss Fight */}
-                {showVfsTerminal && (
+                {/* Embedded VFS Terminal inside Boss Fight (Sector 0 Linux host) */}
+                {showVfsTerminal && activeSectorId === 0 && (
                   <div className="border border-[#00ff66]/50 rounded bg-black p-3 space-y-2">
                     <div className="flex items-center justify-between text-[11px] text-[#00ff66] border-b border-[#00ff66]/30 pb-1">
                       <span>VFS TERMINAL // {vfsSession.user}@{vfsSession.hostname}:{vfsSession.cwd}</span>
@@ -802,7 +812,7 @@ const SectorNodeLesson: React.FC = () => {
                   СОСТАВЛЕНИЕ ИТОГОВОГО ОТЧЕТА ПО ИНЦИДЕНТУ (INCIDENT REPORT)
                 </h3>
                 <span className="text-[10px] bg-[#ff3366]/20 text-[#ff3366] border border-[#ff3366] px-2 py-0.5 rounded font-bold">
-                  ЗАЩИТА СЕКТОРА 0
+                  ЗАЩИТА СЕКТОРА {currentSector.id}
                 </span>
               </div>
 
@@ -919,12 +929,12 @@ const SectorNodeLesson: React.FC = () => {
               </div>
 
               <h2 className="text-xl font-bold text-[#caffd8]">
-                {isBossFight ? 'БОСС-РЕЙД СЕКТОРА 0 УСПЕШНО ЗАВЕРШЕН!' : 'УЗЕЛ ОБУЧЕНИЯ УСПЕШНО ОСВОЕН!'}
+                {isBossFight ? `БОСС-РЕЙД СЕКТОРА ${currentSector.id} УСПЕШНО ЗАВЕРШЕН!` : 'УЗЕЛ ОБУЧЕНИЯ УСПЕШНО ОСВОЕН!'}
               </h2>
 
               <p className="text-xs text-[#00ff66]/80 max-w-md mx-auto leading-relaxed">
                 {isBossFight
-                  ? 'Отчет об инциденте принят в реестр портфолио. Сектор 0 полностью закрыт! Получено звание и допуск к следующему эшелону.'
+                  ? `Отчет об инциденте принят в реестр портфолио. Сектор ${currentSector.id} полностью закрыт! Получено звание и допуск к следующему эшелону.`
                   : 'Вы освоили теоретическую базу, сдали микро-практику в CLI, подтвердили флаг на внешнем полигоне и ответили на проверочные вопросы.'}
               </p>
 

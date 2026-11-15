@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
 import { setStorageItem, syncUserProgressWithCloud } from '../utils/storage';
@@ -21,6 +21,7 @@ export interface GameContextType {
   checkAndUpdateStreak: () => void;
   completeNode: (nodeId: string) => void;
   completeCase: (caseId: string) => void;
+  incrementSolvedBlitz: () => void;
   saveReport: (report: Omit<IncidentReport, 'id' | 'createdAt'>) => void;
   toggleSound: () => void;
   setTheme: (theme: ThemeType) => void;
@@ -202,7 +203,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sound.enabled = user.soundEnabled;
   }, [user.soundEnabled]);
 
-  const addXp = (amount: number) => {
+  const addXp = useCallback((amount: number) => {
     setUser((prev) => {
       const newXp = prev.xp + amount;
       const candidateUser = { ...prev, xp: newXp };
@@ -215,7 +216,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rank: newRank
       };
     });
-  };
+  }, []);
 
   const claimedRewardsRef = React.useRef<Set<string>>(new Set(user.claimedRewards || []));
   useEffect(() => {
@@ -269,15 +270,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return stillAlive;
   };
 
-  const restoreLives = (amount: number = 5) => {
+  const restoreLives = useCallback((amount: number = 5) => {
     sound.playSuccess();
     setUser((prev) => ({
       ...prev,
       lives: Math.min(prev.maxLives, prev.lives + amount)
     }));
-  };
+  }, []);
 
-  const checkAndUpdateStreak = () => {
+  const checkAndUpdateStreak = useCallback(() => {
     const now = new Date();
     const today = getLocalDateString(now);
     setUser((prev) => {
@@ -294,9 +295,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         lastActiveDate: today
       };
     });
-  };
+  }, []);
 
-  const completeNode = (nodeId: string) => {
+  const completeNode = useCallback((nodeId: string) => {
     sound.playSuccess();
     checkAndUpdateStreak();
     setUser((prev) => {
@@ -317,9 +318,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rank: newRank
       };
     });
-  };
+  }, [checkAndUpdateStreak]);
 
-  const completeCase = (caseId: string) => {
+  const completeCase = useCallback((caseId: string) => {
     sound.playSuccess();
     checkAndUpdateStreak();
     setUser((prev) => {
@@ -340,7 +341,29 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rank: newRank
       };
     });
-  };
+  }, [checkAndUpdateStreak]);
+
+  const incrementSolvedBlitz = useCallback(() => {
+    sound.playSuccess();
+    checkAndUpdateStreak();
+    setUser((prev) => {
+      const nextCount = (prev.solvedBlitzCount || 0) + 1;
+      const nextXp = prev.xp + 50;
+      const candidateUser = {
+        ...prev,
+        solvedBlitzCount: nextCount,
+        xp: nextXp
+      };
+      const newRank = computeUserRank(candidateUser).id;
+      if (newRank !== prev.rank) {
+        sound.playSuccess();
+      }
+      return {
+        ...candidateUser,
+        rank: newRank
+      };
+    });
+  }, [checkAndUpdateStreak]);
 
   const saveReport = (reportData: Omit<IncidentReport, 'id' | 'createdAt'>) => {
     sound.playSuccess();
@@ -441,6 +464,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         checkAndUpdateStreak,
         completeNode,
         completeCase,
+        incrementSolvedBlitz,
         saveReport,
         toggleSound,
         setTheme,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import type { CliBuilderInteractive } from '../../types';
 import { useGame } from '../../context/GameContext';
 import { sound } from '../../utils/soundEffects';
@@ -39,6 +39,22 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
     .filter(Boolean)
     .join(' ')
     .trim();
+
+  const shuffledIndices = useMemo(() => {
+    const pool = currentRound?.tokensPool || [];
+    const indices = Array.from({ length: pool.length }, (_, i) => i);
+    let s = 0;
+    const seed = `${interactive.title}_${currentRoundIdx}_${currentRound?.targetCommand || ''}`;
+    for (let i = 0; i < seed.length; i++) {
+      s = ((s << 5) - s + seed.charCodeAt(i)) | 0;
+    }
+    for (let i = indices.length - 1; i > 0; i--) {
+      s = (Math.imul(s ^ (s >>> 15), 0x6d2b79f5) + i) | 0;
+      const rnd = Math.abs(s) % (i + 1);
+      [indices[i], indices[rnd]] = [indices[rnd], indices[i]];
+    }
+    return indices;
+  }, [interactive.title, currentRoundIdx, currentRound]);
 
   const handleAddToken = (tokenIdx: number) => {
     if (isAnswered) return;
@@ -309,14 +325,15 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
           БАНК ДОСТУПНЫХ ТОКЕНОВ И ФЛАГОВ:
         </span>
         <div className="flex flex-wrap gap-1.5 p-2.5 rounded bg-black/50 border border-white/10">
-          {currentRound.tokensPool.map((token, idx) => {
-            const isUsed = selectedTokenIndices.includes(idx);
+          {shuffledIndices.map((origIdx) => {
+            const token = currentRound.tokensPool[origIdx];
+            const isUsed = selectedTokenIndices.includes(origIdx);
             return (
               <button
-                key={idx}
+                key={origIdx}
                 type="button"
                 disabled={isAnswered || isUsed}
-                onClick={() => handleAddToken(idx)}
+                onClick={() => handleAddToken(origIdx)}
                 className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all border cursor-pointer ${
                   isUsed
                     ? 'bg-black/30 border-gray-800 text-gray-700 cursor-not-allowed opacity-40'

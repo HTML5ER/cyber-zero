@@ -280,6 +280,17 @@ export function extractCandidateTokens(text: string): string[] {
     wordMatches.forEach((w) => candidates.add(w.trim()));
   }
 
+  // 5. MAC addresses (e.g. 00:0c:29:ab:cd:ef or 00-0c-29-ab-cd-ef)
+  const macMatches = text.match(/\b(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}\b/g);
+  if (macMatches) {
+    macMatches.forEach((mac) => {
+      const lower = mac.toLowerCase().trim();
+      candidates.add(lower);
+      candidates.add(lower.replace(/-/g, ':'));
+      candidates.add(lower.replace(/:/g, '-'));
+    });
+  }
+
   return Array.from(candidates);
 }
 
@@ -366,6 +377,92 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       requiredRoots: ['ключ', 'sudoers', 'chmod', 'удален', 'ротац', 'парол', 'suid', 'revok', 'rotat', 'remov'],
       minRootMatches: 2,
       genericHint: 'План устранения должен включать минимум 2 конкретных шага: ротацию ключей, очистку sudoers или удаление SUID-бита/бэкдора.'
+    }
+  },
+
+  // Sector 1 Boss Fight: Network Traffic PCAP & ARP Spoofing
+  boss_fight_1: {
+    caseId: 'boss_fight_1',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: ['перехват', 'компромет', 'утечк', 'доступ', 'arp', 'mitm', 'spoof']
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне не зафиксированы ключевые IoC: сетевой IP-адрес узла, поддельный MAC-адрес атакующего (ARP spoofing) или скомпрометированная учетная запись.',
+      iocChecks: [
+        {
+          description: 'Сетевой IP-адрес узла',
+          acceptedHashes: [hashWithSalt('192.168.1.100')] // 192.168.1.100
+        },
+        {
+          description: 'Поддельный MAC-адрес атакующего (ARP Spoofing)',
+          acceptedHashes: [
+            hashWithSalt('00:0c:29:ab:cd:ef'), // 00:0c:29:ab:cd:ef
+            hashWithSalt('00-0c-29-ab-cd-ef') // 00-0c-29-ab-cd-ef
+          ]
+        },
+        {
+          description: 'Скомпрометированная учетная запись администратора',
+          acceptedHashes: [hashWithSalt('admin')] // admin
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: ['arp', 'spoof', 'poison', 'http', 'шифрован', 'tls', 'открыт', 'перехват', 'pcap'],
+      genericHint: 'Анализ первопричины должен раскрывать атаку ARP Spoofing / Cache Poisoning и передачу учетных данных в открытом виде по незашифрованному протоколу HTTP.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: ['https', 'tls', 'dai', 'dynamic arp', 'snooping', 'сегмент', 'сертификат', 'шифрован', 'защит', 'порт'],
+      minRootMatches: 2,
+      genericHint: 'План устранения должен включать перевод веб-сервисов на HTTPS/TLS и внедрение Dynamic ARP Inspection (DAI) / DHCP Snooping на сетевых коммутаторах.'
+    }
+  },
+
+  // Sector 2 Boss Fight: Lateral Movement & Pass-the-Hash
+  boss_fight_2: {
+    caseId: 'boss_fight_2',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: ['pass-the-hash', 'mimikatz', 'lsass', 'дамп', 'компромет', 'хеш', 'парол', 'pth', 'аккаунт', 'вторжен', 'lateral']
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне пропущены ключевые IoC: IP-адрес атакующего хоста / C2, утилита сброса учетных данных mimikatz или целевой процесс lsass.exe.',
+      iocChecks: [
+        {
+          description: 'IP-адрес атакующего хоста / C2',
+          acceptedHashes: [hashWithSalt('10.10.14.5')] // 10.10.14.5
+        },
+        {
+          description: 'Утилита извлечения учетных данных из памяти',
+          acceptedHashes: [
+            hashWithSalt('mimikatz'), // mimikatz
+            hashWithSalt('mimikatz.exe'), // mimikatz.exe
+            hashWithSalt('invoke-mimikatz') // invoke-mimikatz
+          ]
+        },
+        {
+          description: 'Целевой процесс дампа памяти учетных данных',
+          acceptedHashes: [
+            hashWithSalt('lsass.exe'), // lsass.exe
+            hashWithSalt('lsass') // lsass
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: ['mimikatz', 'lsass', 'powershell', 'iex', 'pass-the-hash', 'памят', 'дамп', 'ntlm', 'хеш', 'hash'],
+      genericHint: 'Первопричина должна раскрывать загрузку вредоносного PowerShell-скрипта через IEX, дамп памяти процесса lsass.exe утилитой Mimikatz и атаку Pass-the-Hash.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: ['lsa', 'credential guard', 'edr', 'блокиров', 'сегмент', 'powershell', 'огранич', 'парол', 'laps', 'ротац'],
+      minRootMatches: 2,
+      genericHint: 'Укажите конкретные меры защиты: включение LSA Protection / Credential Guard, внедрение LAPS, ограничение ScriptBlock execution в PowerShell и сетевая изоляция компрометированного сегмента.'
     }
   },
 

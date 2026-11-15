@@ -3,7 +3,7 @@ import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
 import { sound } from '../utils/soundEffects';
-import { CheckCircle2, Lock, Play, ChevronLeft, ChevronRight, BookOpen, Award } from 'lucide-react';
+import { CheckCircle2, Lock, Play, ChevronLeft, ChevronRight, BookOpen, Award, ShieldAlert } from 'lucide-react';
 
 export const RoadmapView: React.FC = () => {
   const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
@@ -60,6 +60,13 @@ export const RoadmapView: React.FC = () => {
   const handleSelectSector = (id: number) => {
     sound.playBeep(920, 0.04);
     setActiveSectorId(id);
+  };
+
+  const handleStartBossRaid = (sectorId: number) => {
+    sound.playBeep(1200, 0.05);
+    setActiveSectorId(sectorId);
+    setActiveNodeId(`boss_fight_${sectorId}`);
+    setCurrentView('lesson');
   };
 
   const handleOpenModularLesson = (lessonId: string) => {
@@ -736,6 +743,77 @@ export const RoadmapView: React.FC = () => {
                 {activeModuleData.quiz.length} вопр. (+{activeModuleData.examXp || 450} XP)
               </span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sector Boss Raid Card (SEC-0, SEC-1, SEC-2) */}
+      {activeSectorId <= 2 && currentSector.bossChallenge && (
+        <div
+          className={`border p-4 rounded-lg space-y-3 ${
+            activeSectorId === 2
+              ? 'border-[#ffb000]/50 bg-[#140d00] shadow-[0_0_15px_rgba(255,176,0,0.15)]'
+              : activeSectorId === 1
+              ? 'border-[#00e5ff]/50 bg-[#00141b] shadow-[0_0_15px_rgba(0,229,255,0.15)]'
+              : 'border-[#ff3366]/50 bg-[#140206] shadow-[0_0_15px_rgba(255,51,102,0.15)]'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="p-1 rounded bg-[#ff3366]/20 text-[#ff3366]">
+                <ShieldAlert className="w-4 h-4" />
+              </span>
+              <div>
+                <span className="text-[10px] font-mono font-bold text-[#ff3366] uppercase tracking-wider block">
+                  ФИНАЛЬНЫЙ БОСС-РЕЙД СЕКТОРА {activeSectorId}
+                </span>
+                <h3 className="text-sm sm:text-base font-bold text-[#caffd8]">
+                  {currentSector.bossChallenge.title}
+                </h3>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={
+                (activeSectorId === 1 && !isSector0Complete) ||
+                (activeSectorId === 2 && !isSector1Complete)
+              }
+              onClick={() => handleStartBossRaid(activeSectorId)}
+              className={`flex items-center justify-center gap-2 px-4 py-2 rounded text-xs font-mono font-bold transition-all ${
+                (activeSectorId === 1 && !isSector0Complete) ||
+                (activeSectorId === 2 && !isSector1Complete)
+                  ? 'bg-black/40 text-gray-500 border border-white/10 cursor-not-allowed opacity-60'
+                  : 'bg-[#ff3366] text-white hover:bg-[#ff6688] cursor-pointer shadow-[0_0_12px_rgba(255,51,102,0.4)]'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              {user.completedNodes.includes(`boss_fight_${activeSectorId}`)
+                ? `ПОВТОРИТЬ БОСС-РЕЙД СЕКТОРА ${activeSectorId}`
+                : `ЗАПУСТИТЬ БОСС-РЕЙД СЕКТОРА ${activeSectorId}`}
+            </button>
+          </div>
+
+          <p className="text-xs text-gray-300 font-sans leading-relaxed">
+            {currentSector.bossChallenge.scenario}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono bg-black/40 p-2 rounded border border-white/5">
+            <span className="bg-[#ff3366]/10 text-[#ff3366] px-2 py-0.5 rounded border border-[#ff3366]/20 font-bold">
+              РЕЙД-ИНЦИДЕНТ: +300 XP
+            </span>
+            <span className="text-gray-400">
+              ВОПРОСОВ: {currentSector.bossChallenge.questions.length} + ИТОГОВЫЙ ОТЧЕТ (INCIDENT REPORT)
+            </span>
+            <span className="ml-auto">
+              {user.completedNodes.includes(`boss_fight_${activeSectorId}`) ? (
+                <span className="text-[#00ff66] font-bold flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-[#00ff66]" /> РЕЙД СДАН ✓
+                </span>
+              ) : (
+                <span className="text-yellow-400 font-bold">НЕ ЗАВЕРШЕНО</span>
+              )}
+            </span>
           </div>
         </div>
       )}

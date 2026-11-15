@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { 
   BLITZ_COMMANDS, 
@@ -63,10 +63,25 @@ function weightedRandomSelect<T extends { topicTags?: string[] }>(
   return { index: 0, targetedTag: null };
 }
 
+function shuffleWithSeed<T>(items: T[], seedStr: string): T[] {
+  const result = [...items];
+  let s = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    s = ((s << 5) - s + seedStr.charCodeAt(i)) | 0;
+  }
+  for (let i = result.length - 1; i > 0; i--) {
+    s = (Math.imul(s ^ (s >>> 15), 0x6d2b79f5) + i) | 0;
+    const rnd = Math.abs(s) % (i + 1);
+    [result[i], result[rnd]] = [result[rnd], result[i]];
+  }
+  return result;
+}
+
 export const BlitzArcade: React.FC = () => {
-  const { user, addXp, restoreLives, recordQuizAttempt, checkAndUpdateStreak } = useGame();
+  const { user, addXp, restoreLives, recordQuizAttempt, checkAndUpdateStreak, incrementSolvedBlitz } = useGame();
 
   const [activeGame, setActiveGame] = useState<'menu' | 'assembly' | 'sprint'>('menu');
+  const hasRecordedSprintRef = useRef(false);
 
   // Filter pools dynamically by unlocked curriculum modules
   const hasSector1Unlocked =
@@ -164,9 +179,6 @@ export const BlitzArcade: React.FC = () => {
             setSprintActive(false);
             setSprintFinished(true);
             sound.playSuccess();
-            restoreLives(2);
-            checkAndUpdateStreak();
-            confetti({ particleCount: 70, spread: 60 });
             return 0;
           }
           return prev - 1;
@@ -174,7 +186,20 @@ export const BlitzArcade: React.FC = () => {
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [sprintActive, sprintTimer, restoreLives, checkAndUpdateStreak]);
+  }, [sprintActive, sprintTimer]);
+
+  // When Cyber Blitz Sprint finishes, award bonuses and record solved blitz once
+  useEffect(() => {
+    if (sprintFinished && !hasRecordedSprintRef.current) {
+      hasRecordedSprintRef.current = true;
+      restoreLives(2);
+      checkAndUpdateStreak();
+      confetti({ particleCount: 70, spread: 60 });
+      if (sprintScore > 0) {
+        incrementSolvedBlitz();
+      }
+    }
+  }, [sprintFinished, sprintScore, incrementSolvedBlitz, restoreLives, checkAndUpdateStreak]);
 
   // Start CLI Assembly
   const handleStartAssembly = () => {
@@ -222,6 +247,7 @@ export const BlitzArcade: React.FC = () => {
       addXp(75);
       restoreLives(1);
       checkAndUpdateStreak();
+      incrementSolvedBlitz();
       confetti({ particleCount: 60, spread: 60 });
     } else {
       sound.playError();
@@ -232,6 +258,7 @@ export const BlitzArcade: React.FC = () => {
   // Start Cyber Blitz Sprint
   const handleStartSprint = () => {
     sound.playBeep(1300, 0.06);
+    hasRecordedSprintRef.current = false;
     const sel = weightedRandomSelect(availableTrivia, user.skillTelemetry);
     setSprintIndex(sel.index);
     setSprintTargetedTag(sel.targetedTag);
@@ -265,10 +292,6 @@ export const BlitzArcade: React.FC = () => {
         if (next === 0) {
           setSprintActive(false);
           setSprintFinished(true);
-          sound.playSuccess();
-          restoreLives(2);
-          checkAndUpdateStreak();
-          confetti({ particleCount: 70, spread: 60 });
         }
         return next;
       });
@@ -397,6 +420,7 @@ export const BlitzArcade: React.FC = () => {
             <div className="border border-[#ffb000]/40 bg-[#080602] p-5 rounded space-y-4">
               {(() => {
                 const currentTask = availableCommands[cmdIndex % availableCommands.length];
+                const shuffledTokens = shuffleWithSeed(currentTask.tokens, `${currentTask.targetCommand}_${cmdIndex}`);
 
                 return (
                   <>
@@ -458,7 +482,7 @@ export const BlitzArcade: React.FC = () => {
                         ДОСТУПНЫЕ ТОКЕНЫ КОМАНДЫ:
                       </span>
                       <div className="flex flex-wrap gap-2">
-                        {currentTask.tokens.map((token, idx) => (
+                        {shuffledTokens.map((token, idx) => (
                           <button
                             key={idx}
                             onClick={() => handleAddToken(token)}
@@ -544,6 +568,8 @@ export const BlitzArcade: React.FC = () => {
 
                   {(() => {
                     const currentQ = availableTrivia[sprintIndex % availableTrivia.length];
+                    const origIndices = currentQ.options.map((_, i) => i);
+                    const sprintShuffle = shuffleWithSeed(origIndices, `${currentQ.question}_${sprintIndex}`);
 
                     return (
                       <div className="bg-black/60 border border-[#00e5ff]/30 p-4 rounded space-y-3">
@@ -557,13 +583,13 @@ export const BlitzArcade: React.FC = () => {
                         </h4>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                          {currentQ.options.map((opt, idx) => (
+                          {sprintShuffle.map((origIdx, displayIdx) => (
                             <button
-                              key={idx}
-                              onClick={() => handleSprintAnswer(idx)}
+                              key={origIdx}
+                              onClick={() => handleSprintAnswer(origIdx)}
                               className="text-left p-3 rounded border border-[#00e5ff]/30 bg-[#001018] text-[#c2f7ff] hover:border-[#00e5ff] hover:bg-[#00e5ff]/20 text-xs transition-all cursor-pointer"
                             >
-                              [{idx + 1}] {opt}
+                              [{displayIdx + 1}] {currentQ.options[origIdx]}
                             </button>
                           ))}
                         </div>

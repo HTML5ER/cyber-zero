@@ -4,6 +4,7 @@ import { generateCaseLogs, filterSiemLogs } from '../utils/logGenerator';
 import {
   evaluateIncidentReport,
   validateSectionCoherence,
+  extractCandidateTokens,
   REPORT_RUBRICS,
   type ReportSubmission
 } from '../utils/reportEvaluator';
@@ -257,6 +258,85 @@ describe('VFS, SIEM, Rubric and Case Sharing Engines (vfsAndRubric)', () => {
       expect(result.sectionFeedback.executiveSummary).toBeUndefined();
       expect(result.sectionFeedback.rootCauseAnalysis).toBeUndefined();
       expect(result.sectionFeedback.remediationPlan).toBeUndefined();
+      expect(result.zeroComment).toContain('Отчет принят');
+    });
+
+    it('should extract MAC addresses correctly in extractCandidateTokens', () => {
+      const text = 'Host 192.168.1.100 is at 00:0c:29:ab:cd:ef, alternate MAC 11-22-33-AA-BB-CC detected.';
+      const tokens = extractCandidateTokens(text);
+      expect(tokens).toContain('00:0c:29:ab:cd:ef');
+      expect(tokens).toContain('11-22-33-aa-bb-cc');
+      expect(tokens).toContain('11:22:33:aa:bb:cc');
+      expect(tokens).toContain('192.168.1.100');
+    });
+
+    it('should APPROVE valid forensic report for boss_fight_1 (PCAP & ARP Spoofing) with hyphenated MAC', () => {
+      const rubric1 = REPORT_RUBRICS['boss_fight_1'];
+      expect(rubric1).toBeDefined();
+
+      const validSubmission: ReportSubmission = {
+        caseId: 'boss_fight_1',
+        executiveSummary: 'Зафиксирована атака на сетевой трафик и несанкционированный перехват учетных записей через pcap дамп.',
+        timelineIoCs: 'Узел 192.168.1.100 подвергся подмене ARP. Зафиксирован поддельный MAC 00-0C-29-AB-CD-EF и утечка пароля admin.',
+        rootCauseAnalysis: 'Атака ARP spoofing и poison трафика позволила перехватить незашифрованные учетные данные HTTP без TLS.',
+        remediationPlan: '1. Настройка Dynamic ARP Inspection (DAI) и DHCP snooping. 2. Перевод веб-сервисов на HTTPS/TLS сертификаты.'
+      };
+
+      const result = evaluateIncidentReport(validSubmission, rubric1);
+      expect(result.status).toBe('APPROVED');
+      expect(result.percentage).toBeGreaterThanOrEqual(75);
+      expect(result.zeroComment).toContain('Отчет принят');
+    });
+
+    it('should APPROVE valid forensic report for boss_fight_1 (PCAP & ARP Spoofing)', () => {
+      const rubric1 = REPORT_RUBRICS['boss_fight_1'];
+      expect(rubric1).toBeDefined();
+
+      const validSubmission: ReportSubmission = {
+        caseId: 'boss_fight_1',
+        executiveSummary: 'Зафиксирована атака на сетевой трафик и несанкционированный перехват учетных записей через pcap дамп.',
+        timelineIoCs: 'Узел 192.168.1.100 подвергся подмене ARP. Зафиксирован поддельный MAC 00:0c:29:ab:cd:ef и утечка пароля admin.',
+        rootCauseAnalysis: 'Атака ARP spoofing и poison трафика позволила перехватить незашифрованные учетные данные HTTP без TLS.',
+        remediationPlan: '1. Настройка Dynamic ARP Inspection (DAI) и DHCP snooping. 2. Перевод веб-сервисов на HTTPS/TLS сертификаты.'
+      };
+
+      const result = evaluateIncidentReport(validSubmission, rubric1);
+      expect(result.status).toBe('APPROVED');
+      expect(result.percentage).toBeGreaterThanOrEqual(75);
+      expect(result.zeroComment).toContain('Отчет принят');
+    });
+
+    it('should APPROVE valid forensic report for boss_fight_2 (Pass-the-Hash & Mimikatz)', () => {
+      const rubric2 = REPORT_RUBRICS['boss_fight_2'];
+      expect(rubric2).toBeDefined();
+
+      const validSubmission: ReportSubmission = {
+        caseId: 'boss_fight_2',
+        executiveSummary: 'Обнаружено горизонтальное вторжение в домен и компрометация учетных записей через атаку pass-the-hash.',
+        timelineIoCs: 'Атакующий хост 10.10.14.5 загрузил утилиту mimikatz и произвел дамп памяти процесса lsass.exe.',
+        rootCauseAnalysis: 'Вредоносный PowerShell IEX скрипт выполнил дамп хэшей паролей из lsass и провел атаку pass-the-hash.',
+        remediationPlan: '1. Включение Credential Guard и LSA Protection. 2. Ограничение скриптов PowerShell и внедрение LAPS.'
+      };
+
+      const result = evaluateIncidentReport(validSubmission, rubric2);
+      expect(result.status).toBe('APPROVED');
+      expect(result.percentage).toBeGreaterThanOrEqual(75);
+      expect(result.zeroComment).toContain('Отчет принят');
+    });
+
+    it('should APPROVE valid forensic report for boss_fight_2 with mimikatz.exe', () => {
+      const rubric2 = REPORT_RUBRICS['boss_fight_2'];
+      const validSubmission: ReportSubmission = {
+        caseId: 'boss_fight_2',
+        executiveSummary: 'Обнаружено горизонтальное вторжение в домен и компрометация учетных записей через атаку pass-the-hash.',
+        timelineIoCs: 'Атакующий хост 10.10.14.5 загрузил утилиту mimikatz.exe и произвел дамп памяти процесса lsass.',
+        rootCauseAnalysis: 'Вредоносный PowerShell IEX скрипт выполнил дамп хэшей паролей из lsass и провел атаку pass-the-hash.',
+        remediationPlan: '1. Включение Credential Guard и LSA Protection. 2. Ограничение скриптов PowerShell и внедрение LAPS.'
+      };
+
+      const result = evaluateIncidentReport(validSubmission, rubric2);
+      expect(result.status).toBe('APPROVED');
+      expect(result.percentage).toBeGreaterThanOrEqual(75);
       expect(result.zeroComment).toContain('Отчет принят');
     });
 

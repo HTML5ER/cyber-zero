@@ -470,4 +470,32 @@ describe('CyberZero Gamification Engine (gameLogic)', () => {
       expect(telemetry[tag].weight).toBe(3.5);
     });
   });
+
+  describe('incrementSolvedBlitz & Level 2 threat_hunter Rank Progression', () => {
+    it('should increment solvedBlitzCount, add 50 XP, and promote junior_analyst to threat_hunter when qualified', () => {
+      // User has completed Module 1 and 2, has 650 XP, but solvedBlitzCount = 0 (stuck at junior_analyst)
+      localStorage.setItem(
+        'cyberzero_player_state_v1',
+        JSON.stringify({
+          xp: 650,
+          rank: 'junior_analyst',
+          completedNodes: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
+          solvedBlitzCount: 0
+        })
+      );
+
+      const { result } = renderHook(() => useGame(), { wrapper: GameProvider });
+      expect(result.current.user.rank).toBe('junior_analyst');
+      expect(result.current.user.solvedBlitzCount).toBe(0);
+
+      act(() => {
+        result.current.incrementSolvedBlitz();
+      });
+
+      // After blitz solve: +50 XP (total 700), solvedBlitzCount = 1 -> fulfills threat_hunter requirements!
+      expect(result.current.user.solvedBlitzCount).toBe(1);
+      expect(result.current.user.xp).toBe(700);
+      expect(result.current.user.rank).toBe('threat_hunter');
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import type { RoleMatcherInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
 import { ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw, AlertTriangle } from 'lucide-react';
@@ -22,6 +22,21 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
   const currentCase = interactive.cases[currentCaseIdx];
   const isAnswered = selectedAnswer !== null;
   const isCorrect = selectedAnswer === currentCase?.correctAnswer;
+
+  const shuffledOptions = useMemo(() => {
+    const opts = [...interactive.optionsPool];
+    let s = 0;
+    const seed = `${currentCase?.caseId || ''}_${currentCaseIdx}_${interactive.title}`;
+    for (let i = 0; i < seed.length; i++) {
+      s = ((s << 5) - s + seed.charCodeAt(i)) | 0;
+    }
+    for (let i = opts.length - 1; i > 0; i--) {
+      s = (Math.imul(s ^ (s >>> 15), 0x6d2b79f5) + i) | 0;
+      const rnd = Math.abs(s) % (i + 1);
+      [opts[i], opts[rnd]] = [opts[rnd], opts[i]];
+    }
+    return opts;
+  }, [currentCase?.caseId, currentCaseIdx, interactive.title, interactive.optionsPool]);
 
   const handleSelectOption = (option: string) => {
     if (isAnswered) return;
@@ -151,7 +166,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
 
       {/* Options Grid (Mobile friendly 2-col / 1-col on small) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {interactive.optionsPool.map((option) => {
+        {shuffledOptions.map((option) => {
           const isThisSelected = selectedAnswer === option;
           const isThisCorrect = option === currentCase.correctAnswer;
 

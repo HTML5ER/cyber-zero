@@ -11,10 +11,11 @@ import {
   SkipForward,
   Terminal,
   Activity,
-  CheckCircle2,
   Crosshair
 } from 'lucide-react';
 import { sound } from '../../utils/soundEffects';
+import { detectSceneArchetype } from './cyberSceneDetector';
+import { CyberVisualScene } from './CyberVisualScene';
 
 interface MediaSimCardProps {
   mediaSpec: MediaSpec;
@@ -24,43 +25,48 @@ interface MediaSimCardProps {
   nextLabel?: string;
 }
 
-const RADAR_FRAMES = [
-  [
-    '  ┌───▲───┐  ',
-    ' │    │    │ ',
-    '─┼────┼────┼─',
-    ' │    │    │ ',
-    '  └───┴───┘  ',
-  ].join('\n'),
-  [
-    '  ┌───/───┐  ',
-    ' │   /     │ ',
-    '─┼──/──────┼─',
-    ' │ /       │ ',
-    '  └───┴───┘  ',
-  ].join('\n'),
-  [
-    '  ┌───────┐  ',
-    ' │ ───*─── │ ',
-    '─┼─────────┼─',
-    ' │         │ ',
-    '  └───┴───┘  ',
-  ].join('\n'),
-  [
-    '  ┌───\\───┐  ',
-    ' │     \\   │ ',
-    '─┼──────\\──┼─',
-    ' │       \\ │ ',
-    '  └───┴───┘  ',
-  ].join('\n'),
-];
-
 const SCAN_STATES = [
   { label: '[SCANNING... 045%]', color: 'text-[#00e5ff]', border: 'border-[#00e5ff]/40' },
   { label: '[LOCKING TARGET]', color: 'text-[#ffb000]', border: 'border-[#ffb000]/40' },
   { label: '[HOST DETECTED!]', color: 'text-[#00ff66]', border: 'border-[#00ff66]/40' },
   { label: '[ANALYZING PACKETS]', color: 'text-[#ff3366]', border: 'border-[#ff3366]/40' },
 ];
+
+function parseTacticalStages(visualDescription?: string): string[] {
+  if (!visualDescription) return [];
+  const rawParts = visualDescription
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (rawParts.length === 0) return [visualDescription];
+
+  const isRemark = (s: string) => /^(раздел[её]нный экран|экран раздел[её]н на две части)\.?$/i.test(s);
+  const startsWithLower = (s: string) => /^[а-яёa-z]/.test(s);
+
+  const merged: string[] = [];
+  let pendingRemark = '';
+  for (let i = 0; i < rawParts.length; i++) {
+    const part = rawParts[i];
+    if (isRemark(part)) {
+      pendingRemark = pendingRemark ? `${pendingRemark} ${part}` : part;
+      continue;
+    }
+    const fullPart = pendingRemark ? `${pendingRemark} ${part}` : part;
+    pendingRemark = '';
+
+    if (merged.length > 0 && startsWithLower(fullPart)) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]} ${fullPart}`;
+    } else {
+      merged.push(fullPart);
+    }
+  }
+  if (pendingRemark) {
+    merged.push(pendingRemark);
+  }
+
+  return merged.length > 0 ? merged : [visualDescription];
+}
 
 export const MediaSimCard: React.FC<MediaSimCardProps> = ({
   mediaSpec,
@@ -74,32 +80,32 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
   const [packetCounter, setPacketCounter] = useState(1420);
   const [activeStageIdx, setActiveStageIdx] = useState(0);
 
-  // Parse visualDescription into distinct tactical stages
-  const stages = useMemo(() => {
-    if (!mediaSpec.visualDescription) return [];
-    const parts = mediaSpec.visualDescription
-      .split(/(?<=[.!?])\s+|\n+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return parts.length > 0 ? parts : [mediaSpec.visualDescription];
-  }, [mediaSpec.visualDescription]);
+  const visualDescription = mediaSpec.visualDescription;
 
-  // Radar animation timer (every 600ms)
+  // Parse visualDescription into distinct tactical stages
+  const stages = useMemo(() => parseTacticalStages(visualDescription), [visualDescription]);
+
+  // Scene archetype detector
+  const archetype = useMemo(() => {
+    return detectSceneArchetype(lessonTitle, visualDescription);
+  }, [lessonTitle, visualDescription]);
+
+  // Telemetry ticker timer (every 600ms)
   useEffect(() => {
     if (isPaused) return;
     const interval = setInterval(() => {
-      setFrameIdx((prev) => (prev + 1) % RADAR_FRAMES.length);
+      setFrameIdx((prev) => (prev + 1) % SCAN_STATES.length);
       setPacketCounter((prev) => prev + Math.floor(Math.random() * 28) + 8);
     }, 600);
     return () => clearInterval(interval);
   }, [isPaused]);
 
-  // Stage highlighting timer
+  // Auto-progress stages if playing
   useEffect(() => {
     if (stages.length <= 1 || isPaused) return;
     const interval = setInterval(() => {
       setActiveStageIdx((prev) => (prev + 1) % stages.length);
-    }, 2400);
+    }, 3200);
     return () => clearInterval(interval);
   }, [stages.length, isPaused]);
 
@@ -112,7 +118,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
 
   const handleStepFrame = () => {
     sound.playBeep(1100, 0.03);
-    setFrameIdx((prev) => (prev + 1) % RADAR_FRAMES.length);
+    setFrameIdx((prev) => (prev + 1) % SCAN_STATES.length);
     setActiveStageIdx((prev) => (stages.length > 0 ? (prev + 1) % stages.length : 0));
   };
 
@@ -142,145 +148,139 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
         </div>
       </div>
 
-      {/* Visual Reconstruction: Radar + Tactical Stage Graph */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-mono font-bold text-gray-400">
-          <div className="flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5 text-[#00e5ff]" />
-            <span>ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА:</span>
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-mono">
-            <span className={`px-2 py-0.5 rounded border bg-black/60 ${currentState.border} ${currentState.color} font-bold`}>
-              {currentState.label}
-            </span>
-          </div>
+      {/* Visual Reconstruction Header */}
+      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-gray-400">
+        <div className="flex items-center gap-1.5">
+          <Cpu className="w-3.5 h-3.5 text-[#00e5ff]" />
+          <span>ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА:</span>
+        </div>
+        <div className="flex items-center gap-2 text-[10px] font-mono">
+          <span className={`px-2 py-0.5 rounded border bg-black/60 ${currentState.border} ${currentState.color} font-bold`}>
+            {currentState.label}
+          </span>
+        </div>
+      </div>
+
+      {/* Interactive Controls & Telemetry Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-black/80 border border-white/10">
+        {/* Playback Controls */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleTogglePause}
+            title={isPaused ? 'Возобновить симуляцию' : 'Приостановить симуляцию'}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#001f29] border border-[#00e5ff]/40 text-[#00e5ff] hover:bg-[#00e5ff]/20 text-xs font-mono cursor-pointer transition-colors"
+          >
+            {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            <span>{isPaused ? 'PLAY' : 'PAUSE'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleStepFrame}
+            title="Следующий кадр"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-black/60 border border-white/20 text-gray-300 hover:text-white hover:border-[#00ff66]/40 text-xs font-mono cursor-pointer transition-colors"
+          >
+            <SkipForward className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Следующий кадр</span>
+          </button>
         </div>
 
-        {/* 2-Column Grid: Left ASCII Radar (col-span-1), Right Stages Chain (col-span-2) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Left Panel: Animated ASCII Radar & Telemetry */}
-          <div className="md:col-span-1 p-3 rounded bg-black/90 border border-[#00e5ff]/30 flex flex-col justify-between space-y-3 relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-1.5">
-              <span className="text-[10px] font-mono text-[#00e5ff] font-bold flex items-center gap-1">
-                <Crosshair className="w-3 h-3 text-[#00e5ff] animate-spin" />
-                ASCII RADAR 360°
-              </span>
-              <span className="text-[9px] font-mono text-gray-400">
-                {isPaused ? '[PAUSED]' : '[LIVE]'}
-              </span>
-            </div>
+        {/* Telemetry and Stage Indicator */}
+        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-400">
+          <span className="text-[#00e5ff] font-bold flex items-center gap-1">
+            <Crosshair className="w-3.5 h-3.5 text-[#00e5ff] animate-spin" />
+            ASCII RADAR 360°
+          </span>
+          <span className="text-gray-400 flex items-center gap-1">
+            <Activity className="w-3.5 h-3.5 text-[#00e5ff]" />
+            <span>PKT: <span className="text-[#00e5ff] font-bold">{packetCounter}</span>/s</span>
+          </span>
+          <span className="text-[#caffd8] font-bold border-l border-white/10 pl-2">
+            ЭТАП {stages.length > 0 ? activeStageIdx + 1 : 0} ИЗ {stages.length}
+          </span>
+        </div>
+      </div>
 
-            {/* Radar Scope */}
-            <div className="flex flex-col items-center justify-center py-1">
-              <pre className="font-mono text-xs text-[#00ff66] leading-none select-none text-center shadow-[0_0_10px_rgba(0,255,102,0.3)] bg-[#00170a] px-3 py-2 rounded border border-[#00ff66]/30">
-                {RADAR_FRAMES[frameIdx]}
-              </pre>
-              <div className="text-[10px] font-mono text-center mt-2 space-y-0.5">
-                <div className="text-gray-400 flex items-center justify-center gap-2">
-                  <Activity className="w-3 h-3 text-[#00e5ff]" />
-                  <span>PKT: <span className="text-[#00e5ff] font-bold">{packetCounter}</span>/s</span>
+      {/* Interactive SVG + HTML5 Canvas Visual Scene Player */}
+      <CyberVisualScene
+        archetype={archetype}
+        activeStageIdx={activeStageIdx}
+        totalStages={stages.length}
+        isPlaying={!isPaused}
+        lessonTitle={lessonTitle}
+      />
+
+      {/* Stage Chips for Direct Stage Navigation */}
+      {stages.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {stages.map((_, idx) => {
+            const isActive = idx === activeStageIdx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  sound.playBeep(1000, 0.02);
+                  setActiveStageIdx(idx);
+                }}
+                className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-all cursor-pointer border ${
+                  isActive
+                    ? 'bg-[#002b12] border-[#00ff66] text-[#00ff66] shadow-[0_0_8px_rgba(0,255,102,0.4)]'
+                    : 'bg-black/60 border-white/10 text-gray-400 hover:text-white hover:border-white/30'
+                }`}
+              >
+                [STAGE {String(idx + 1).padStart(2, '0')}]
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Scene Telemetry & Tactical Stage Cards */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-mono font-bold text-gray-400">
+          <div className="flex items-center gap-1.5 text-[#00e5ff]">
+            <Terminal className="w-3.5 h-3.5" />
+            <span>ТЕЛЕМЕТРИЯ СЦЕНЫ // СИНХРОНИЗАЦИЯ</span>
+          </div>
+          <span className="text-[10px] text-gray-500 font-mono">
+            АРХЕТИП: [{archetype.toUpperCase()}]
+          </span>
+        </div>
+
+        {/* Tactical Stage Cards - CRITICAL: All parts of visualDescription are always in DOM */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+          {stages.map((stageText, idx) => {
+            const isActive = idx === activeStageIdx;
+            return (
+              <div
+                key={idx}
+                onClick={() => {
+                  sound.playBeep(1000, 0.02);
+                  setActiveStageIdx(idx);
+                }}
+                className={`p-2.5 rounded text-xs transition-all cursor-pointer border ${
+                  isActive
+                    ? 'bg-[#00170a] border-[#00ff66] text-[#caffd8] shadow-[0_0_10px_rgba(0,255,102,0.2)]'
+                    : 'bg-black/60 border-white/10 text-gray-400 hover:text-gray-200 hover:border-white/20'
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono text-[10px] font-bold mb-1">
+                  <span className={isActive ? 'text-[#00ff66]' : 'text-gray-500'}>
+                    ФАЗА {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  {isActive && (
+                    <span className="text-[9px] bg-[#00ff66]/20 text-[#00ff66] px-1 rounded">
+                      ACTIVE
+                    </span>
+                  )}
                 </div>
-                <div className="text-[9px] text-gray-500 font-mono">
-                  CH: 2.412 GHz | SWEEP: 600ms
-                </div>
+                <p className="font-sans leading-relaxed text-[11.5px]">
+                  {stageText}
+                </p>
               </div>
-            </div>
-
-            {/* Radar Controls */}
-            <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={handleTogglePause}
-                title={isPaused ? 'Возобновить сканирование' : 'Приостановить радар'}
-                className="flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded bg-[#001f29] border border-[#00e5ff]/30 text-[#00e5ff] hover:bg-[#00e5ff]/20 text-[10px] font-mono cursor-pointer transition-colors"
-              >
-                {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                <span>{isPaused ? 'PLAY' : 'PAUSE'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleStepFrame}
-                title="Следующий кадр"
-                className="px-2 py-1 rounded bg-black/60 border border-white/20 text-gray-300 hover:text-white hover:border-[#00ff66]/40 text-[10px] font-mono cursor-pointer transition-colors"
-              >
-                <SkipForward className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-
-          {/* Right Panel: Interactive Tactical Node Chain (all segments in DOM!) */}
-          <div className="md:col-span-2 p-3.5 rounded bg-black/80 border border-white/10 flex flex-col justify-between space-y-2 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-[#00e5ff]/5 rounded-bl-full pointer-events-none" />
-
-            <div className="flex items-center justify-between text-[10px] font-mono text-gray-400 border-b border-white/10 pb-1.5">
-              <span className="flex items-center gap-1.5 text-[#00e5ff] font-bold">
-                <Terminal className="w-3 h-3" />
-                ЦЕПОЧКА ТАКТИЧЕСКИХ ЭТАПОВ АТАКИ
-              </span>
-              <span>
-                ЭТАП {stages.length > 0 ? activeStageIdx + 1 : 0} ИЗ {stages.length}
-              </span>
-            </div>
-
-            {/* Tactical Stage Cards - CRITICAL: ALL TEXT SEGMENTS ALWAYS PRESENT IN DOM FOR VITEST */}
-            <div className="space-y-2 relative z-10 py-1">
-              {stages.map((stageText, idx) => {
-                const isActive = idx === activeStageIdx;
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => {
-                      sound.playBeep(1000, 0.02);
-                      setActiveStageIdx(idx);
-                    }}
-                    className={`p-2.5 rounded text-xs transition-all cursor-pointer border ${
-                      isActive
-                        ? 'bg-[#00170a] border-[#00ff66] text-[#caffd8] shadow-[0_0_12px_rgba(0,255,102,0.25)]'
-                        : 'bg-black/50 border-white/10 text-gray-300 hover:border-[#00ff66]/30 hover:bg-[#00ff66]/5'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                        {isActive ? (
-                          <Activity className="w-3 h-3 text-[#00ff66] animate-pulse" />
-                        ) : (
-                          <CheckCircle2 className="w-3 h-3 text-gray-500" />
-                        )}
-                        <span className={isActive ? 'text-[#00ff66]' : 'text-gray-400'}>
-                          [STAGE {String(idx + 1).padStart(2, '0')}]
-                        </span>
-                      </div>
-                      {isActive && (
-                        <span className="text-[9px] font-mono bg-[#00ff66]/20 text-[#00ff66] px-1.5 py-0.5 rounded border border-[#00ff66]/40 uppercase font-bold tracking-wider animate-pulse">
-                          ACTIVE FRAME
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-sans leading-relaxed text-[11.5px]">
-                      {stageText}
-                      {isActive && <span className="inline-block w-1.5 h-3 bg-[#00ff66] ml-1 animate-pulse align-middle" />}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Bottom Progress Bar */}
-            <div className="flex items-center gap-1 pt-1.5 border-t border-white/5">
-              {stages.map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-                    idx === activeStageIdx
-                      ? 'bg-[#00ff66] shadow-[0_0_6px_#00ff66]'
-                      : idx < activeStageIdx
-                      ? 'bg-[#00ff66]/40'
-                      : 'bg-white/10'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
 
