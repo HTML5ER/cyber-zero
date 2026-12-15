@@ -1,5 +1,7 @@
 # CYBER//ZERO — Project Instructions & Roadmap Reference
 
+Read DESIGN.md before changing any UI.
+
 Before planning or implementing new features, modules, or refactors in this repository, **always read [`ROADMAP.md`](./ROADMAP.md)** first. It is the single source of truth for:
 - The **Branching Curriculum Roadmap** (`Common Core` SEC-0 + SEC-1 → user specialization fork after `SEC-1` into **Blue Team**, **Red Team / Web**, and **Purple / AppSec & Career**, reusing shared OS modules `M11`/`M12`).
 - The **Product Roadmap** (Этап 1 MVP Launch → Этап 2 Specialization Fork & Analytics → Этап 3 New Modules → Этап 4 Backend).

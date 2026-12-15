@@ -1763,7 +1763,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
 
       // Check M05 button is active and interactive
       const m05Btn = screen.getByRole('button', { name: /M05/i });
-      expect(m05Btn.textContent).toContain('АКТИВЕН');
+      expect(m05Btn.textContent).toContain('АКТИВ');
       expect(m05Btn.textContent).not.toContain('СКОРО');
 
       // Click M05 tab
@@ -1800,18 +1800,18 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       // Progress counter shows 5 / 5 modules
       expect(screen.getByText(/ПРОГРЕСС: 5 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
 
-      // All 5 chips show СДАН ✓
+      // All 5 chips show СДАН
       const m01Btn = screen.getByRole('button', { name: /M01/i });
       const m02Btn = screen.getByRole('button', { name: /M02/i });
       const m03Btn = screen.getByRole('button', { name: /M03/i });
       const m04Btn = screen.getByRole('button', { name: /M04/i });
       const m05Btn = screen.getByRole('button', { name: /M05/i });
 
-      expect(m01Btn.textContent).toContain('СДАН ✓');
-      expect(m02Btn.textContent).toContain('СДАН ✓');
-      expect(m03Btn.textContent).toContain('СДАН ✓');
-      expect(m04Btn.textContent).toContain('СДАН ✓');
-      expect(m05Btn.textContent).toContain('СДАН ✓');
+      expect(m01Btn.textContent).toContain('СДАН');
+      expect(m02Btn.textContent).toContain('СДАН');
+      expect(m03Btn.textContent).toContain('СДАН');
+      expect(m04Btn.textContent).toContain('СДАН');
+      expect(m05Btn.textContent).toContain('СДАН');
 
       // Sector 1 tab is unlocked and displays code SEC-1
       const sec1Tab = screen.getByRole('button', { name: /SEC-1/i });

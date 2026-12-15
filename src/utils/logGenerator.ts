@@ -70,13 +70,16 @@ function pseudoRandom(seed: number) {
 export function generateCaseLogs(caseId: string): SiemLogEntry[] {
   const logs: SiemLogEntry[] = [];
   const baseHour = caseId === 'boss_fight_0' ? 3 : 1;
-  const isWindowsCase = caseId.toLowerCase().includes('windows');
+  const lowerCaseId = caseId.toLowerCase();
+  const isWindowsCase = ['windows', 'powershell', 'sysmon', 'phishing'].some((kw) => lowerCaseId.includes(kw));
   const noiseTemplates = isWindowsCase ? WINDOWS_NOISE_TEMPLATES : LINUX_NOISE_TEMPLATES;
 
   // Seed for reproducibility
   let seed = 42;
   if (caseId === 'case_linux_suid_cron') seed = 1337;
   if (caseId === 'case_windows_registry_persistence') seed = 7045;
+  if (caseId === 'case_web_sqli_webshell') seed = 8080;
+  if (caseId === 'case_phishing_email_powershell') seed = 9044;
 
   // Attack artifacts to inject at specific intervals
   let targetArtifacts: { atIndex: number; entry: SiemLogEntry }[] = [];
@@ -230,6 +233,96 @@ export function generateCaseLogs(caseId: string): SiemLogEntry[] {
           level: 'WARN',
           message: 'Registry Key Modified: HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\WinUpdateAgent',
           raw: 'Registry HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\WinUpdateAgent pointing to powershell.exe',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_web_sqli_webshell') {
+    targetArtifacts = [
+      {
+        atIndex: 22,
+        entry: {
+          id: 'c3_ioc_1',
+          timestamp: '14:05:44',
+          source: 'SYSTEM',
+          level: 'CRIT',
+          message: "nginx[2210]: 203.0.113.77 \"GET /api/v1/products?id=1' UNION SELECT 1,table_name,3 FROM information_schema.tables-- HTTP/1.1\" 200 3890 \"sqlmap/1.7.2\"",
+          raw: "nginx_access.log: 203.0.113.77 - GET /api/v1/products?id=1' UNION SELECT 1,table_name,3 FROM information_schema.tables-- 200 OK",
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 58,
+        entry: {
+          id: 'c3_ioc_2',
+          timestamp: '14:06:12',
+          source: 'SECURITY',
+          level: 'WARN',
+          message: 'nginx[2210]: 203.0.113.77 "POST /api/v1/upload HTTP/1.1" 200 94 "curl/8.4.0"',
+          raw: 'nginx_access.log: 203.0.113.77 - POST /api/v1/upload HTTP/1.1 200 OK (curl/8.4.0)',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 92,
+        entry: {
+          id: 'c3_ioc_3',
+          timestamp: '14:06:30',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'nginx[2210]: 203.0.113.77 "GET /uploads/cache_img.php?cmd=id HTTP/1.1" 200 68 "curl/8.4.0"',
+          raw: 'nginx_access.log: 203.0.113.77 - GET /uploads/cache_img.php?cmd=id HTTP/1.1 200 OK',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 118,
+        entry: {
+          id: 'c3_ioc_4',
+          timestamp: '14:06:30',
+          source: 'SYSTEM',
+          level: 'CRIT',
+          message: 'php-fpm[4815]: [pool www] child 4815 executed shell_exec() from /var/www/html/uploads/cache_img.php (uid=33 www-data)',
+          raw: 'php_fpm_error.log: NOTICE [pool www] child 4815 executed shell_exec() from /var/www/html/uploads/cache_img.php (uid=33 www-data)',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_phishing_email_powershell') {
+    targetArtifacts = [
+      {
+        atIndex: 20,
+        entry: {
+          id: 'c4_ioc_1',
+          timestamp: '06:14:02',
+          source: 'SECURITY',
+          level: 'WARN',
+          message: 'MailGateway: spf=fail (sender IP is 198.51.100.88) smtp.mailfrom=bounce@mail-verify-corp.ru; dmarc=fail header.from=target.corp',
+          raw: 'mx.target.corp: Received from mail.mail-verify-corp.ru (198.51.100.88) spf=fail dmarc=fail Return-Path=<bounce@mail-verify-corp.ru>',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 64,
+        entry: {
+          id: 'c4_ioc_2',
+          timestamp: '06:16:11',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'Sysmon Event ID 1: ParentImage=WINWORD.EXE -> Image=powershell.exe -NoP -W Hidden -Enc aQBlAHgAIAAoAEkAVwBSACAALQBVAHIAaQAg...',
+          raw: 'Microsoft-Windows-Sysmon/Operational EventID 1: WINWORD.EXE spawned powershell.exe -NoP -W Hidden -Enc aQBlAHgAIAAoAEkAVwBSACAALQBVAHIAaQAg...',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 108,
+        entry: {
+          id: 'c4_ioc_3',
+          timestamp: '06:16:12',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'Sysmon Event ID 3: powershell.exe (10.20.4.14) -> DestinationHostname=cdn-update-sync.ru DestinationPort=443',
+          raw: 'Microsoft-Windows-Sysmon/Operational EventID 3: Network connection detected powershell.exe -> cdn-update-sync.ru:443',
           isTargetArtifact: true
         }
       }

@@ -308,6 +308,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     );
   };
 
+  const getLessonCode = (title: string, idx: number) =>
+    title.match(/^\d+\.\d+/)?.[0] ?? `${moduleData.moduleNumber}.${idx + 1}`;
+
   const handleFinishLesson = () => {
     sound.playSuccess();
     completeNode(currentLesson.lessonId, 75);
@@ -320,7 +323,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       setActiveLessonId(nextLesson.lessonId);
       setCurrentScreenIdx(0);
       setZeroEmotion('grinning');
-      setZeroComment(`Урок ${currentLesson.title.split('.')[0]} завершён (+75 XP)! Переходим к следующему.`);
+      setZeroComment(`Урок ${getLessonCode(currentLesson.title, currentIdx)} завершён (+75 XP)! Переходим к следующему.`);
     } else {
       // All 4 lessons done -> prompt exam!
       handleStartExam();
@@ -386,15 +389,32 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     setZeroEmotion('idle');
   };
 
-  // Helper to format bold markdown text
+  // Helper to format **bold**, `code`, and *italic* markdown text
   const renderFormattedText = (text: string) => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
+    const parts = text.split(/(\*\*[^*\n]+?\*\*|`[^`\n]+?`|\*\S(?:[^*\n]*?\S)?\*)/g);
     return parts.map((part, index) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return (
-          <strong key={index} className="text-[#00ff66] font-bold">
+          <strong key={index} className="text-[var(--accent)] font-semibold">
             {part.slice(2, -2)}
           </strong>
+        );
+      }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return (
+          <code
+            key={index}
+            className="font-mono text-[0.9em] px-1.5 py-0.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--accent)]"
+          >
+            {part.slice(1, -1)}
+          </code>
+        );
+      }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return (
+          <em key={index} className="italic text-[var(--text-primary)]">
+            {part.slice(1, -1)}
+          </em>
         );
       }
       return part;
@@ -410,53 +430,53 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
     return (
       <div ref={containerRef} className="max-w-xl mx-auto space-y-5 pb-16">
-        <ConstructZero emotion={passed ? 'grinning' : 'glitch'} />
+        <ConstructZero emotion={passed ? 'grinning' : 'glitch'} compact />
 
-        <div className="border border-[#00ff66]/40 bg-[#020a04] p-5 rounded-lg space-y-4 text-center">
-          <div className="w-14 h-14 mx-auto rounded-full bg-[#00ff66]/10 border border-[#00ff66] flex items-center justify-center">
-            <Award className="w-8 h-8 text-[#00ff66]" />
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center">
+          <div className="w-14 h-14 mx-auto rounded bg-[var(--accent)]/10 border border-[var(--accent)] flex items-center justify-center">
+            <Award className="w-8 h-8 text-[var(--accent)]" />
           </div>
 
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-[#00ff66] uppercase block">
+            <span className="text-xs font-mono tracking-widest text-[var(--accent)] uppercase block">
               // РЕЗУЛЬТАТЫ ЭКЗАМЕНА МОДУЛЯ {moduleData.moduleNumber}
             </span>
-            <h2 className="text-lg font-bold text-[#caffd8] uppercase tracking-wider mt-1">
+            <h2 className="text-lg font-sans font-bold text-[var(--text-primary)] uppercase tracking-wider mt-1">
               {moduleData.title}
             </h2>
           </div>
 
           {/* Score Box */}
-          <div className="p-4 bg-black/70 border border-white/10 rounded-lg space-y-2">
-            <div className="text-3xl font-mono font-bold text-[#00ff66]">
-              {quizScore} <span className="text-sm text-gray-500">/ {moduleData.quiz.length}</span>
+          <div className="p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded space-y-2">
+            <div className="text-3xl font-mono font-bold text-[var(--accent)]">
+              {quizScore} <span className="text-sm text-[var(--text-muted)]">/ {moduleData.quiz.length}</span>
             </div>
-            <div className="text-xs font-mono text-gray-400">
-              ИТОГОВЫЙ РЕЗУЛЬТАТ: <span className="font-bold text-[#caffd8]">{percentage}%</span>
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
+              ИТОГОВЫЙ РЕЗУЛЬТАТ: <span className="font-bold text-[var(--text-primary)]">{percentage}%</span>
             </div>
-            <div className="text-xs font-mono">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               СТАТУС:{' '}
               {passed ? (
-                <span className="text-[#00ff66] font-bold">
+                <span className="text-[var(--status-success)] font-bold">
                   МОДУЛЬ УСПЕШНО ОСВОЕН (+{moduleData.examXp ?? 250} XP)
                 </span>
               ) : (
-                <span className="text-[#ff3366] font-bold">ТРЕБУЕТСЯ ПОВТОРЕНИЕ (НУЖНО 75%)</span>
+                <span className="text-[var(--status-danger)] font-bold">ТРЕБУЕТСЯ ПОВТОРЕНИЕ (НУЖНО 75%)</span>
               )}
             </div>
           </div>
 
-          <p className="text-xs text-gray-300 leading-relaxed font-sans">
+          <p className="text-[15px] text-[var(--text-primary)] leading-relaxed font-sans">
             {passed
               ? (moduleData.completionMessage || 'Поздравляем! Модуль успешно освоен.')
               : 'Не расстраивайся, оператор! Кибербезопасность требует предельной точности в формулировках. Пройди уроки ещё раз и повтори экзамен.'}
           </p>
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <button
               type="button"
               onClick={handleRestartQuiz}
-              className="flex-1 py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-mono font-bold hover:border-[var(--accent)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               ПОВТОРИТЬ ЭКЗАМЕН
@@ -464,7 +484,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             <button
               type="button"
               onClick={onBackToRoadmap}
-              className="flex-1 py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-mono font-bold hover:opacity-90 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
             >
               В РОАДМАП
               <ArrowRight className="w-3.5 h-3.5" />
@@ -487,23 +507,23 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
     return (
       <div ref={containerRef} className="max-w-xl mx-auto space-y-4 pb-16">
         {/* Back and Header Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setIsQuizMode(false)}
-            className="text-xs text-[#00ff66]/70 hover:text-[#00ff66] flex items-center gap-1 font-mono cursor-pointer"
+            className="min-h-[44px] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center gap-1.5 font-mono cursor-pointer rounded"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> К УРОКАМ МОДУЛЯ
           </button>
-          <span className="text-[11px] font-mono text-[#00ff66] bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/30 font-bold">
+          <span className="text-xs font-mono text-[var(--accent)] bg-[var(--accent)]/10 px-2.5 py-1 rounded border border-[var(--border-strong)] font-bold">
             ВОПРОС {quizIdx + 1} ИЗ {moduleData.quiz.length}
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-black/60 border border-white/10 h-1.5 rounded overflow-hidden">
+        <div className="w-full bg-[var(--bg-terminal)] border border-[var(--border-subtle)] h-1.5 rounded overflow-hidden">
           <div
-            className="bg-[#00ff66] h-full transition-all duration-300 shadow-[0_0_8px_#00ff66]"
+            className="bg-[var(--accent)] h-full transition-all duration-300 shadow-[0_0_8px_var(--accent)]"
             style={{ width: `${quizProgress}%` }}
           ></div>
         </div>
@@ -512,16 +532,17 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
         <ConstructZero
           customMessage={zeroComment || undefined}
           emotion={zeroEmotion}
+          compact
         />
 
         {/* Question Card */}
-        <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 sm:p-5 rounded-lg space-y-4">
-          <div className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4">
+          <div className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-widest">
             // ЭКЗАМЕНАЦИОННЫЙ ВОПРОС // {currentQuizQ.id}
           </div>
 
-          <h3 className="text-sm sm:text-base font-bold text-[#caffd8] leading-relaxed font-sans">
-            {currentQuizQ.question}
+          <h3 className="text-[15px] sm:text-base font-semibold text-[var(--text-primary)] leading-relaxed font-sans">
+            {renderFormattedText(currentQuizQ.question)}
           </h3>
 
           {/* 4 Shuffled Option Buttons (Locked after click) */}
@@ -531,15 +552,18 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               const isSelected = selectedQuizOption === btnIdx;
               const isCorrectTarget = origIdx === currentQuizQ.correctIndex;
 
-              let btnClass = 'bg-[#031508] border-white/10 text-gray-200 hover:border-[#00ff66]/50 hover:bg-[#00ff66]/5';
+              let btnClass =
+                'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--accent)]/5';
 
               if (isAnswered) {
                 if (isCorrectTarget) {
-                  btnClass = 'bg-[#00ff66]/20 border-[#00ff66] text-[#00ff66] font-bold shadow-[0_0_10px_rgba(0,255,102,0.2)]';
+                  btnClass =
+                    'bg-[var(--status-success)]/20 border-[var(--status-success)] text-[var(--status-success)] font-semibold';
                 } else if (isSelected) {
-                  btnClass = 'bg-[#ff3366]/20 border-[#ff3366] text-[#ff3366] font-bold';
+                  btnClass =
+                    'bg-[var(--status-danger)]/20 border-[var(--status-danger)] text-[var(--status-danger)] font-semibold';
                 } else {
-                  btnClass = 'opacity-40 border-gray-800 text-gray-500 cursor-not-allowed';
+                  btnClass = 'opacity-50 border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed';
                 }
               }
 
@@ -549,17 +573,17 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
                   type="button"
                   disabled={isAnswered}
                   onClick={() => handleSelectQuizOption(btnIdx)}
-                  className={`w-full p-3 rounded border text-left text-xs leading-relaxed transition-all flex items-start justify-between cursor-pointer min-h-[46px] ${btnClass}`}
+                  className={`w-full p-3 rounded border text-left text-[15px] leading-relaxed transition-all flex items-start justify-between cursor-pointer min-h-[46px] ${btnClass}`}
                 >
-                  <div className="flex items-start gap-2 pr-2">
-                    <span className="font-mono text-gray-400 font-bold">{btnIdx + 1}.</span>
-                    <span className="font-sans">{opt}</span>
+                  <div className="flex items-start gap-2.5 pr-2">
+                    <span className="font-mono text-xs text-[var(--text-secondary)] font-bold mt-1">{btnIdx + 1}.</span>
+                    <span className="font-sans">{renderFormattedText(opt)}</span>
                   </div>
                   {isAnswered && isCorrectTarget && (
-                    <CheckCircle2 className="w-4 h-4 text-[#00ff66] flex-shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] flex-shrink-0 mt-1" />
                   )}
                   {isAnswered && isSelected && !isCorrectTarget && (
-                    <XCircle className="w-4 h-4 text-[#ff3366] flex-shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-[var(--status-danger)] flex-shrink-0 mt-1" />
                   )}
                 </button>
               );
@@ -569,17 +593,19 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
           {/* Explanation Box (Instant reveal after answer) */}
           {isAnswered && (
             <div
-              className={`p-3.5 rounded border text-xs leading-relaxed space-y-1.5 transition-all ${
+              className={`p-3.5 rounded border leading-relaxed space-y-1.5 transition-all ${
                 isCurrentCorrect
-                  ? 'bg-[#00ff66]/10 border-[#00ff66]/40 text-[#caffd8]'
-                  : 'bg-[#ff3366]/10 border-[#ff3366]/40 text-[#ffd0d8]'
+                  ? 'bg-[var(--status-success)]/10 border-[var(--status-success)]/40 text-[var(--text-primary)]'
+                  : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--text-primary)]'
               }`}
             >
-              <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px]">
+              <div className="flex items-center gap-1.5 font-mono font-bold uppercase tracking-wider text-xs">
                 <HelpCircle className="w-3.5 h-3.5" />
                 <span>РАЗБОР И МЕТОДИЧЕСКОЕ ПОЯСНЕНИЕ:</span>
               </div>
-              <p className="font-sans text-xs">{currentQuizQ.explanation}</p>
+              <p className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)]">
+                {renderFormattedText(currentQuizQ.explanation)}
+              </p>
             </div>
           )}
 
@@ -589,7 +615,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               <button
                 type="button"
                 onClick={handleNextQuizQuestion}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#00ff66] text-black font-bold px-5 py-2.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-5 py-2.5 rounded text-xs hover:opacity-90 transition-all cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
               >
                 {quizIdx + 1 < moduleData.quiz.length ? 'СЛЕДУЮЩИЙ ВОПРОС' : 'ПОСМОТРЕТЬ РЕЗУЛЬТАТЫ'}
                 <ArrowRight className="w-4 h-4" />
@@ -615,16 +641,16 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   return (
     <div ref={containerRef} className="max-w-xl mx-auto space-y-4 pb-16">
       {/* Top Breadcrumb & Navigation Header */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between text-xs gap-2">
         <button
           type="button"
           onClick={onBackToRoadmap}
-          className="text-[#00ff66]/70 hover:text-[#00ff66] flex items-center gap-1 font-mono cursor-pointer"
+          className="min-h-[44px] px-2 text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center gap-1.5 font-mono cursor-pointer rounded"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> РОАДМАП
         </button>
 
-        <span className="text-[11px] font-mono text-[#00ff66] bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/30 font-bold truncate max-w-[200px]">
+        <span className="text-xs font-mono text-[var(--accent)] bg-[var(--accent)]/10 px-2.5 py-1 rounded border border-[var(--border-strong)] font-bold truncate max-w-[220px]">
           {isLessonCompleteScreen
             ? 'УРОК ЗАВЕРШЁН'
             : isInteractiveScreen
@@ -637,7 +663,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
       {/* Lesson Switcher Tabs (Compact mobile horizontal scroll) */}
       <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none select-none">
-        {moduleData.lessons.map((lesson) => {
+        {moduleData.lessons.map((lesson, idx) => {
           const isActive = lesson.lessonId === activeLessonId;
           const isDone = user.completedNodes.includes(lesson.lessonId);
 
@@ -646,16 +672,16 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               key={lesson.lessonId}
               type="button"
               onClick={() => handleSwitchLesson(lesson.lessonId)}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border flex-shrink-0 cursor-pointer ${
+              className={`min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border flex-shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-[#00ff66]/20 border-[#00ff66] text-[#00ff66] shadow-[0_0_8px_rgba(0,255,102,0.2)]'
+                  ? 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--accent)] shadow-[0_0_8px_var(--accent-glow)]'
                   : isDone
-                  ? 'bg-[#00170a] border-[#00ff66]/30 text-[#00ff66]'
-                  : 'bg-black/60 border-white/10 text-gray-400 hover:text-gray-200'
+                  ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--status-success)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
-              {isDone && <CheckCircle2 className="w-3 h-3 text-[#00ff66]" />}
-              <span>{lesson.title.split('.')[0]}</span>
+              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)]" />}
+              <span>{getLessonCode(lesson.title, idx)}</span>
             </button>
           );
         })}
@@ -664,17 +690,17 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
         <button
           type="button"
           onClick={handleStartExam}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border border-[#00e5ff]/30 bg-[#001720] text-[#00e5ff] hover:bg-[#00e5ff]/20 flex-shrink-0 cursor-pointer"
+          className="min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border border-[var(--status-info)]/40 bg-[var(--bg-elevated)] text-[var(--status-info)] hover:bg-[var(--status-info)]/15 flex-shrink-0 cursor-pointer"
         >
-          <Award className="w-3 h-3" />
+          <Award className="w-3.5 h-3.5" />
           <span>ЭКЗАМЕН ({moduleData.quiz.length} В.)</span>
         </button>
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full bg-black/60 border border-white/10 h-1.5 rounded overflow-hidden">
+      <div className="w-full bg-[var(--bg-terminal)] border border-[var(--border-subtle)] h-1.5 rounded overflow-hidden">
         <div
-          className="bg-[#00ff66] h-full transition-all duration-300 shadow-[0_0_8px_#00ff66]"
+          className="bg-[var(--accent)] h-full transition-all duration-300 shadow-[0_0_8px_var(--accent)]"
           style={{ width: `${screenProgress}%` }}
         ></div>
       </div>
@@ -683,23 +709,24 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       <ConstructZero
         customMessage={zeroComment || undefined}
         emotion={zeroEmotion}
+        compact
       />
 
       {/* SCREEN TYPE A: THEORY SCREEN */}
       {isTheoryScreen && activeScreen && (
-        <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 sm:p-5 rounded-lg space-y-4">
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4">
           {/* Header */}
-          <div className="border-b border-[#00ff66]/20 pb-2.5">
-            <span className="text-[10px] font-mono text-[#00ff66] uppercase tracking-widest block mb-0.5">
+          <div className="border-b border-[var(--border-subtle)] pb-2.5">
+            <span className="text-xs font-mono text-[var(--accent)] uppercase tracking-widest block mb-1">
               // {currentLesson.title}
             </span>
-            <h2 className="text-sm sm:text-base font-bold text-[#caffd8] leading-tight font-sans">
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug font-sans">
               {activeScreen.title}
             </h2>
           </div>
 
           {/* Content (verbatim) */}
-          <div className="text-xs sm:text-sm text-gray-200 leading-relaxed font-sans whitespace-pre-line">
+          <div className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)] whitespace-pre-line">
             {renderFormattedText(activeScreen.content)}
           </div>
 
@@ -709,9 +736,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               {activeScreen.bullets.map((bullet, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded bg-black/70 border border-white/[0.08] text-xs text-gray-300 leading-relaxed font-sans flex items-start gap-2"
+                  className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-sans text-[15px] leading-relaxed text-[var(--text-primary)] flex items-start gap-2.5"
                 >
-                  <span className="text-[#00ff66] font-mono font-bold flex-shrink-0 mt-0.5">
+                  <span className="text-xs text-[var(--accent)] font-mono font-bold flex-shrink-0 mt-1">
                     {'[>]'}
                   </span>
                   <div>{renderFormattedText(bullet)}</div>
@@ -730,27 +757,27 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           {/* Media Spec Briefing Box (if present on lesson) */}
           {currentLesson.mediaSpec && clampedScreenIdx === 0 && (
-            <div className="border border-[#00ff66]/20 bg-black/70 p-3 rounded text-xs space-y-2 mt-3">
-              <div className="flex items-center justify-between text-[10px] font-mono text-[#00ff66] border-b border-[#00ff66]/20 pb-1">
+            <div className="border border-[var(--border-subtle)] bg-[var(--bg-terminal)] p-3.5 rounded text-xs space-y-2 mt-3">
+              <div className="flex items-center justify-between text-xs font-mono text-[var(--accent)] border-b border-[var(--border-subtle)] pb-1.5">
                 <div className="flex items-center gap-1.5 font-bold">
                   <Tv className="w-3.5 h-3.5" />
                   <span>КИБЕР-БРИФИНГ ОПЕРАТОРА</span>
                 </div>
                 <span>{currentLesson.mediaSpec.durationSec} СЕК.</span>
               </div>
-              <p className="text-gray-400 italic text-[11px] leading-relaxed">
+              <p className="text-[var(--text-secondary)] italic font-sans text-sm leading-relaxed">
                 «{currentLesson.mediaSpec.voiceoverText}»
               </p>
             </div>
           )}
 
           {/* Screen Navigation Bottom Bar */}
-          <div className="flex items-center justify-between pt-3 border-t border-[#00ff66]/20">
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               disabled={clampedScreenIdx === 0}
               onClick={handlePrevScreen}
-              className="flex items-center gap-1 text-xs font-mono text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="min-h-[44px] px-3 flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer rounded"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>НАЗАД</span>
@@ -759,7 +786,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             <button
               type="button"
               onClick={handleNextScreen}
-              className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
+              className="min-h-[44px] flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer shadow-[0_0_8px_var(--accent-glow)]"
             >
               <span>
                 {clampedScreenIdx + 1 < totalTheoryScreens
@@ -843,7 +870,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             <button
               type="button"
               onClick={handlePrevScreen}
-              className="flex items-center gap-1 text-xs font-mono text-gray-400 hover:text-white cursor-pointer"
+              className="min-h-[44px] px-2 flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer rounded"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>ВЕРНУТЬСЯ К ТЕОРИИ</span>
@@ -854,29 +881,29 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
       {/* SCREEN TYPE C: LESSON COMPLETED SUMMARY */}
       {isLessonCompleteScreen && (
-        <div className="border border-[#00ff66]/40 bg-[#020a04] p-5 rounded-lg space-y-4 text-center">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#00ff66]/10 border border-[#00ff66] flex items-center justify-center">
-            <Sparkles className="w-6 h-6 text-[#00ff66]" />
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center">
+          <div className="w-12 h-12 mx-auto rounded bg-[var(--accent)]/10 border border-[var(--accent)] flex items-center justify-center">
+            <Sparkles className="w-6 h-6 text-[var(--accent)]" />
           </div>
 
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-[#00ff66] uppercase block">
+            <span className="text-xs font-mono tracking-widest text-[var(--accent)] uppercase block">
               // УРОК УСПЕШНО ОСВОЕН
             </span>
-            <h3 className="text-base font-bold text-[#caffd8] uppercase tracking-wider mt-1">
+            <h3 className="text-base font-sans font-bold text-[var(--text-primary)] uppercase tracking-wider mt-1">
               {currentLesson.title}
             </h3>
           </div>
 
-          <div className="p-3 bg-black/60 border border-[#00ff66]/20 rounded text-xs text-gray-300 leading-relaxed font-sans">
-            Ты изучил все экраны теории и закрыл интерактивные кейсы. Урок отмечен в профиле игрока, начислено <strong className="text-[#00ff66]">+75 XP</strong>.
+          <div className="p-3.5 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-[15px] text-[var(--text-primary)] leading-relaxed font-sans">
+            Ты изучил все экраны теории и закрыл интерактивные кейсы. Урок отмечен в профиле игрока, начислено <strong className="text-[var(--accent)] font-semibold">+75 XP</strong>.
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <button
               type="button"
               onClick={() => setCurrentScreenIdx(0)}
-              className="py-2.5 px-4 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] py-2.5 px-4 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-mono font-bold hover:border-[var(--accent)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               ПОВТОРИТЬ УРОК
@@ -885,7 +912,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             <button
               type="button"
               onClick={handleFinishLesson}
-              className="flex-1 py-2.5 px-4 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-mono font-bold hover:opacity-90 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
             >
               <span>СЛЕДУЮЩИЙ ШАГ</span>
               <ArrowRight className="w-3.5 h-3.5" />

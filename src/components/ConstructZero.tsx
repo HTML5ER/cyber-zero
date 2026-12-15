@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { CONSTRUCT_ZERO_FRAMES } from '../utils/asciiArt';
 import { sound } from '../utils/soundEffects';
+import { Terminal, RefreshCw, X, Play, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ConstructZeroProps {
   emotion?: 'idle' | 'talking' | 'grinning' | 'angry' | 'glitch';
   customMessage?: string;
   onDismiss?: () => void;
   inline?: boolean;
+  compact?: boolean;
 }
 
 const SILVERHAND_QUOTES = [
@@ -23,11 +25,13 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
   emotion = 'idle',
   customMessage,
   onDismiss,
-  inline = false
+  inline = false,
+  compact = false
 }) => {
   const [frame, setFrame] = useState<'idle' | 'talking1' | 'talking2' | 'grinning' | 'angry' | 'glitch'>('idle');
   const [displayedText, setDisplayedText] = useState('');
   const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const fullText = customMessage || SILVERHAND_QUOTES[currentQuoteIndex];
   const [prevFullText, setPrevFullText] = useState(fullText);
@@ -129,88 +133,184 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
     return CONSTRUCT_ZERO_FRAMES.idle;
   };
 
-  return (
+  const renderCompactStrip = (visibilityClass: string) => (
     <div
       onKeyDown={handleContainerKeyDown}
-      className={`border border-[#00ff66]/40 bg-[#020704]/90 p-3 sm:p-4 rounded shadow-[0_0_15px_rgba(0,255,102,0.15)] relative min-h-[160px] ${inline ? 'w-full' : 'my-4'}`}
+      className={`${visibilityClass} border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 rounded min-h-[72px] flex items-center gap-3 ${inline ? 'w-full' : ''}`}
     >
-      {/* Top Header Tag */}
-      <div className="flex items-center justify-between border-b border-[#00ff66]/30 pb-2 mb-3 text-xs tracking-wider">
-        <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 bg-[#00ff66] animate-pulse rounded-full"></span>
-          <span className="font-bold text-[#00ff66] uppercase">КОНСТРУКТ // ZERO [ROGUE_AI]</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-[#00ff66]/60 border border-[#00ff66]/30 px-1 py-0.5 rounded">
-            SILVERHAND_CORE v2.077
+      {/* Compact Terminal Avatar Badge */}
+      <button
+        type="button"
+        onClick={handleNextQuote}
+        aria-label="Переключить мысль Конструкта ZERO"
+        title="Кликни, чтобы переключить мысль Конструкта"
+        className="relative flex-shrink-0 w-11 h-11 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] hover:border-[var(--accent)] text-[var(--accent)] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
+      >
+        <Terminal className="w-4 h-4" />
+        <span className="font-mono text-xs font-bold leading-none">Z0</span>
+        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-sm bg-[var(--accent)] animate-pulse" />
+      </button>
+
+      {/* Readable Typed Quote */}
+      <div
+        onClick={() => {
+          if (displayedText.length < fullText.length) {
+            finishTypingNow();
+          } else {
+            handleNextQuote();
+          }
+        }}
+        className="flex-1 min-w-0 cursor-pointer"
+      >
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="font-mono text-xs font-bold text-[var(--accent)] uppercase tracking-wider">
+            ZERO // ROGUE_AI
           </span>
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              aria-label="Скрыть Конструкта ZERO"
-              className="text-[#ff3366] hover:bg-[#ff3366]/20 px-1.5 py-0.5 text-xs font-bold transition-colors cursor-pointer"
-            >
-              [X]
-            </button>
-          )}
         </div>
+        <p className="font-sans text-sm leading-snug text-[var(--text-primary)] line-clamp-2">
+          {displayedText}
+          <span className="inline-block w-1.5 h-3.5 bg-[var(--accent)] ml-1 align-middle animate-blink" />
+        </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-        {/* Animated ASCII Face - Strictly Fixed Dimensions to prevent ANY layout shift */}
-        <div
-          role="button"
-          tabIndex={0}
+      {/* Controls */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <button
+          type="button"
           onClick={handleNextQuote}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleNextQuote();
-            }
-          }}
-          aria-label="Переключить мысль Конструкта ZERO"
-          title="Кликни, чтобы переключить мысль Конструкта"
-          className="cursor-pointer group flex-shrink-0 select-none bg-black/80 border border-[#00ff66]/30 hover:border-[#00ff66] p-2 rounded transition-all duration-200 text-center w-[190px] h-[135px] flex flex-col items-center justify-between overflow-hidden"
+          aria-label="Перезагрузить мысль Конструкта ZERO"
+          className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
-          <pre className="text-[9.5px] sm:text-[10.5px] leading-tight text-[#00ff66] font-mono group-hover:text-glow-green overflow-hidden m-0 p-0 block w-full h-[105px]">
-            {getFrameArt()}
-          </pre>
-          <div className="text-[9px] text-[#00ff66]/60 uppercase tracking-tighter group-hover:text-[#00ff66] w-full text-center">
-            [▶ СЛЕДУЮЩАЯ РЕПЛИКА]
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">[TAB]</span>
+        </button>
+
+        {!compact && (
+          <button
+            type="button"
+            onClick={() => setMobileExpanded(true)}
+            aria-label="Развернуть терминал Конструкта ZERO"
+            className="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
+        )}
+
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Скрыть Конструкта ZERO"
+            className="min-h-[44px] min-w-[44px] p-2 rounded border border-[var(--border-subtle)] text-[var(--status-danger)] hover:bg-[var(--status-danger)]/15 flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  if (compact) {
+    return renderCompactStrip('');
+  }
+
+  return (
+    <>
+      {!mobileExpanded && renderCompactStrip('sm:hidden')}
+
+      <div
+        onKeyDown={handleContainerKeyDown}
+        className={`${mobileExpanded ? 'block' : 'hidden sm:block'} border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 rounded relative ${inline ? 'w-full' : 'my-3'}`}
+      >
+        {/* Top Header Tag */}
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 mb-2.5 text-xs font-mono tracking-wider">
+          <div className="flex items-center gap-2">
+            <span className="inline-block w-2 h-2 bg-[var(--accent)] animate-pulse rounded-sm" />
+            <span className="font-bold text-[var(--accent)] uppercase">КОНСТРУКТ // ZERO [ROGUE_AI]</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[var(--text-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded bg-[var(--bg-terminal)]">
+              SILVERHAND_CORE v2.077
+            </span>
+            {mobileExpanded && (
+              <button
+                type="button"
+                onClick={() => setMobileExpanded(false)}
+                aria-label="Свернуть терминал Конструкта ZERO"
+                className="sm:hidden text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded cursor-pointer"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+            )}
+            {onDismiss && (
+              <button
+                type="button"
+                onClick={onDismiss}
+                aria-label="Скрыть Конструкта ZERO"
+                className="text-[var(--status-danger)] hover:bg-[var(--status-danger)]/20 px-1.5 py-0.5 rounded text-xs font-mono font-bold transition-colors cursor-pointer"
+              >
+                [X]
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Dialogue Box - Stable Minimum Height */}
-        <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch">
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3">
+          {/* Animated ASCII Face - Strictly Fixed Dimensions to prevent ANY layout shift */}
           <div
-            onClick={() => {
-              if (displayedText.length < fullText.length) {
-                finishTypingNow();
+            role="button"
+            tabIndex={0}
+            onClick={handleNextQuote}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleNextQuote();
               }
             }}
-            className="bg-[#010402] border border-[#00ff66]/20 p-3 rounded font-mono text-xs sm:text-sm leading-relaxed text-[#caffd8] relative min-h-[96px] flex flex-col justify-start cursor-pointer"
+            aria-label="Переключить мысль Конструкта ZERO"
+            title="Кликни, чтобы переключить мысль Конструкта"
+            className="cursor-pointer group flex-shrink-0 select-none bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--accent)] p-2 rounded transition-all duration-200 text-center w-[184px] h-[126px] flex flex-col items-center justify-between overflow-hidden"
           >
-            <div>
-              <span className="text-[#00ff66] font-bold mr-1.5">&gt;&gt;</span>
-              {displayedText}
-              <span className="inline-block w-2 h-3.5 bg-[#00ff66] ml-1 align-middle animate-blink"></span>
+            <pre className="text-[9.5px] sm:text-[10px] leading-tight text-[var(--accent)] font-mono overflow-hidden m-0 p-0 block w-full h-[96px]">
+              {getFrameArt()}
+            </pre>
+            <div className="text-xs text-[var(--text-secondary)] font-mono uppercase tracking-tight group-hover:text-[var(--accent)] w-full flex items-center justify-center gap-1">
+              <Play className="w-3 h-3 fill-current" />
+              <span>РЕПЛИКА</span>
             </div>
           </div>
 
-          <div className="flex justify-between items-center mt-2 text-[10px] sm:text-[11px] text-[#00ff66]/50 font-mono">
-            <span>НАСТАВНИК: ДЖОННИ СИЛЬВЕРХЕНД</span>
-            <button
-              type="button"
-              onClick={handleNextQuote}
-              aria-label="Перезагрузить мысль Конструкта ZERO"
-              className="hover:text-[#00ff66] cursor-pointer bg-transparent border-0 p-0 text-inherit font-mono"
+          {/* Dialogue Box - Stable Minimum Height */}
+          <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch">
+            <div
+              onClick={() => {
+                if (displayedText.length < fullText.length) {
+                  finishTypingNow();
+                }
+              }}
+              className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-2.5 rounded font-sans text-sm leading-relaxed text-[var(--text-primary)] relative min-h-[88px] flex flex-col justify-start cursor-pointer"
             >
-              ПЕРЕЗАГРУЗИТЬ МЫСЛЬ [TAB]
-            </button>
+              <div>
+                <span className="text-[var(--accent)] font-mono font-bold mr-1.5">&gt;&gt;</span>
+                {displayedText}
+                <span className="inline-block w-2 h-3.5 bg-[var(--accent)] ml-1 align-middle animate-blink" />
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center mt-2 text-xs text-[var(--text-secondary)] font-mono">
+              <span>НАСТАВНИК: ДЖОННИ СИЛЬВЕРХЕНД</span>
+              <button
+                type="button"
+                onClick={handleNextQuote}
+                aria-label="Перезагрузить мысль Конструкта ZERO"
+                className="hover:text-[var(--accent)] cursor-pointer bg-transparent border-0 p-0 text-inherit font-mono"
+              >
+                ПЕРЕЗАГРУЗИТЬ МЫСЛЬ [TAB]
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };

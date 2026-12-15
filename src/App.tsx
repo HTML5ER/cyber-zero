@@ -12,9 +12,9 @@ const BlitzArcade = lazy(() => import('./components/BlitzArcade').then((m) => ({
 const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
 
 const TerminalChunkFallback: React.FC = () => (
-  <div className="border border-[#00ff66]/30 bg-[#050f08]/80 p-6 font-mono text-xs text-[#00ff66]/80">
+  <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] rounded p-6 font-mono text-xs text-[var(--text-secondary)]">
     <div className="flex items-center gap-2">
-      <span className="inline-block h-2 w-2 animate-pulse bg-[#00ff66]" />
+      <span className="inline-block h-2 w-2 animate-pulse bg-[var(--accent)] rounded-full" />
       <span>[LOADING_MODULE] Инициализация терминального сектора...</span>
     </div>
   </div>
@@ -160,13 +160,26 @@ const MainLayout: React.FC = () => {
   }, [currentView, setCurrentView]);
 
   const getThemeClass = () => {
-    if (user.theme === 'amber') return 'theme-amber text-[#ffb000]';
-    if (user.theme === 'cyan') return 'theme-cyan text-[#00e5ff]';
-    return 'theme-matrix text-[#00ff66]';
+    if (user.theme === 'amber') return 'theme-amber';
+    if (user.theme === 'cyan') return 'theme-cyan';
+    return 'theme-matrix';
   };
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.classList.remove('theme-matrix', 'theme-amber', 'theme-cyan');
+    root.classList.add(
+      user.theme === 'amber'
+        ? 'theme-amber'
+        : user.theme === 'cyan'
+          ? 'theme-cyan'
+          : 'theme-matrix'
+    );
+  }, [user.theme]);
+
   return (
-    <div className={`min-h-screen bg-[#030805] font-mono selection:bg-[#00ff66] selection:text-black relative tma-safe-area ${getThemeClass()}`}>
+    <div className={`min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans selection:bg-[var(--accent)] selection:text-[var(--accent-ink)] relative tma-safe-area ${getThemeClass()}`}>
       {/* CRT Monitor Effects */}
       <div className="crt-overlay" />
       <div className="crt-vignette" />
@@ -175,7 +188,7 @@ const MainLayout: React.FC = () => {
       <Header />
 
       {/* Main Terminal Body */}
-      <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 relative z-10">
+      <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-24 md:pb-8 relative z-10">
         {currentView === 'dashboard' && <Dashboard />}
         <Suspense fallback={<TerminalChunkFallback />}>
           {currentView === 'roadmap' && <RoadmapView />}
@@ -187,7 +200,7 @@ const MainLayout: React.FC = () => {
       </main>
 
       {/* Retro Cyberspace Footer */}
-      <footer className="border-t border-[#00ff66]/20 bg-[#020503] py-4 text-center text-[10px] text-[#00ff66]/50 relative z-10 font-mono">
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-terminal)] py-4 mb-14 md:mb-0 text-center text-xs text-[var(--text-muted)] relative z-10 font-mono">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
           <span>CYBER//ZERO NETSEC ENGINE v2.077</span>
           <span>•</span>

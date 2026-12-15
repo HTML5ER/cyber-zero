@@ -71,12 +71,12 @@ describe('CyberZero UI Components & ASCII Frame Consistency', () => {
       fireEvent.click(screen.getByRole('button', { name: /ПЕРЕЙТИ К КВИЗУ/i }));
 
       // Stage 3: Question 1 (Pick wrong answer: Ring 0)
-      const q1Options = screen.getAllByRole('button').filter((b) => b.textContent?.startsWith('['));
+      const q1Options = screen.getAllByRole('button').filter((b) => /^\[\d+\]/.test(b.textContent ?? ''));
       fireEvent.click(q1Options[0]); // Option 0 (Ring 0) is wrong (Ring 3 is correct)
       fireEvent.click(screen.getByRole('button', { name: /СЛЕДУЮЩИЙ ВОПРОС/i }));
 
       // Question 2 (Pick wrong answer: index 1)
-      const q2Options = screen.getAllByRole('button').filter((b) => b.textContent?.startsWith('['));
+      const q2Options = screen.getAllByRole('button').filter((b) => /^\[\d+\]/.test(b.textContent ?? ''));
       fireEvent.click(q2Options[1]); // Option 1 is wrong (Option 0 is correct)
       fireEvent.click(screen.getByRole('button', { name: /ЗАВЕРШИТЬ УЗЕЛ/i }));
 
@@ -111,12 +111,12 @@ describe('CyberZero UI Components & ASCII Frame Consistency', () => {
       fireEvent.click(screen.getByRole('button', { name: /ПЕРЕЙТИ К КВИЗУ/i }));
 
       // Question 1: Pick correct answer (Ring 3: index 2)
-      const q1Options = screen.getAllByRole('button').filter((b) => b.textContent?.startsWith('['));
+      const q1Options = screen.getAllByRole('button').filter((b) => /^\[\d+\]/.test(b.textContent ?? ''));
       fireEvent.click(q1Options[2]);
       fireEvent.click(screen.getByRole('button', { name: /СЛЕДУЮЩИЙ ВОПРОС/i }));
 
       // Question 2: Pick wrong answer (index 1)
-      const q2Options = screen.getAllByRole('button').filter((b) => b.textContent?.startsWith('['));
+      const q2Options = screen.getAllByRole('button').filter((b) => /^\[\d+\]/.test(b.textContent ?? ''));
       fireEvent.click(q2Options[1]);
       fireEvent.click(screen.getByRole('button', { name: /ЗАВЕРШИТЬ УЗЕЛ/i }));
 

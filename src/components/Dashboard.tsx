@@ -4,9 +4,8 @@ import { getNextIncompleteCurriculumAction } from '../data/curriculumRegistry';
 import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
-import { ASCII_BANNER } from '../utils/asciiArt';
 import { sound } from '../utils/soundEffects';
-import { Play, FileText, Zap, ShieldAlert, BookOpen } from 'lucide-react';
+import { Play, FileText, Zap, BookOpen, Flame, ArrowRight, Award } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
   const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
@@ -71,16 +70,10 @@ export const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Mini ASCII Cyber Header */}
-      <div className="hidden sm:block text-center select-none overflow-hidden text-[#00ff66]/30">
-        <pre className="text-[7px] leading-[7px] inline-block font-mono">
-          {ASCII_BANNER}
-        </pre>
-      </div>
-
-      {/* Construct ZERO Interactive Companion */}
-      <ConstructZero 
+    <div className="space-y-4 sm:space-y-5 pb-12">
+      {/* Compact Construct ZERO Strip */}
+      <ConstructZero
+        compact
         customMessage={
           user.lives === 0
             ? "У тебя 0 единиц целостности! Система заблокирована. Быстро дуй в Блиц-игры и восстанови здоровье ядра!"
@@ -89,6 +82,105 @@ export const Dashboard: React.FC = () => {
             : undefined
         }
       />
+
+      {/* Main Action Grid — Primary CTA immediately above the fold */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Next Lesson Card (Primary Action) */}
+        <div className="md:col-span-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded flex flex-col justify-between">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono border-b border-[var(--border-subtle)] pb-2.5 mb-3">
+              <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--accent)]">
+                <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>АКТИВНЫЙ МОДУЛЬ {activeModule.moduleNumber} // {activeModule.title}</span>
+              </span>
+              <span className="text-xs font-mono bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-nowrap">
+                ПРОГРЕСС ({moduleProgress}%)
+              </span>
+            </div>
+
+            <h3 className="font-sans text-base sm:text-lg font-bold text-[var(--text-primary)] mb-1.5">
+              {nextAction.isAllCompleted
+                ? 'ВСЕ МОДУЛИ ПРОГРАММЫ ПОЛНОСТЬЮ ОСВОЕНЫ!'
+                : allLessonsDone && !isModuleExamDone
+                ? `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${activeModule.moduleNumber} (${activeModule.quiz.length} ВОПРОСОВ)`
+                : nextAction.label}
+            </h3>
+            <p className="font-sans text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
+              {nextAction.isAllCompleted
+                ? 'Все фундаментальные навыки и техники атак сданы на отлично. Переходи к расследованиям инцидентов и CTF-челленджам.'
+                : allLessonsDone && !isModuleExamDone
+                ? `Все уроки пройдены! Пройди экзаменационное тестирование из ${activeModule.quiz.length} вопросов для подтверждения квалификации (+${activeModule.examXp || 250} XP).`
+                : activeModule.subtitle}
+            </p>
+
+            {/* Progress Bar */}
+            <div className="w-full bg-[var(--bg-terminal)] border border-[var(--border-subtle)] h-2 rounded overflow-hidden mb-4">
+              <div
+                className="bg-[var(--accent)] h-full transition-all duration-300"
+                style={{ width: `${moduleProgress}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
+              [УРОКОВ СДАНО: {completedLessonsCount} / {activeModule.lessons.length}]
+            </div>
+            <button
+              type="button"
+              onClick={() => handleStartNode(nextAction.targetNodeId)}
+              className="min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2.5 rounded text-xs hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>ПРОДОЛЖИТЬ ОПЕРАЦИЮ</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Daily Streak Card (HP lives exclusively in Header) */}
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded flex flex-col justify-between">
+          <div>
+            <div className="text-xs font-mono font-bold text-[var(--status-warn)] flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5 mb-3">
+              <span>ПРОТОКОЛ АКТИВНОСТИ</span>
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Flame className="w-3.5 h-3.5" />
+                {user.streak} ДНЕЙ
+              </span>
+            </div>
+
+            <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed mb-3">
+              Выполняйте ежедневные задания, расследования или блицы для защиты стрейка.
+            </p>
+
+            {/* 7-day streak visual tracker */}
+            <div className="flex items-center justify-between gap-1 mb-3">
+              {['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'].map((day, idx) => (
+                <div
+                  key={day}
+                  className={`flex-1 text-center py-1.5 rounded border text-xs font-mono font-bold ${
+                    idx < litDays
+                      ? 'bg-[var(--status-warn)]/15 border-[var(--status-warn)] text-[var(--status-warn)]'
+                      : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
+            <span>СЕРИЯ: {litDays}/7 ДН.</span>
+            <button
+              type="button"
+              onClick={handleOpenBlitz}
+              className="text-[var(--accent)] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0"
+            >
+              БЛИЦ-РЕЖИМ →
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Operator Qualification Telemetry Strip */}
       <div
@@ -102,132 +194,30 @@ export const Dashboard: React.FC = () => {
           }
         }}
         aria-label={`Квалификация: L${currentRank.level} ${currentRank.titleRu}. Открыть профиль`}
-        className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#020d05] border border-[#00ff66]/30 hover:border-[#00ff66] px-3.5 py-2.5 rounded transition-all shadow-[0_0_10px_rgba(0,255,102,0.05)]"
+        className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent)] px-3.5 py-2.5 rounded transition-colors min-h-[44px]"
       >
         <div className="flex items-center gap-2.5">
-          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${currentRank.borderColor} ${currentRank.bgColor} ${currentRank.color}`}>
+          <span className="px-2 py-0.5 rounded text-xs font-mono font-bold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
             L{currentRank.level} // {currentRank.titleRu}
           </span>
-          <span className="text-xs text-gray-300 font-sans hidden md:inline">
+          <span className="text-xs text-[var(--text-secondary)] font-sans hidden md:inline">
             {currentRank.competencies.slice(0, 2).join(' • ')}
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono">
           {nextRankProgress.nextRank ? (
             <>
-              <span className="text-[11px] text-gray-400">След. аттестация:</span>
-              <span className="text-[#caffd8] font-bold">L{nextRankProgress.nextRank.level}</span>
-              <span className="text-[#00ff66] font-bold">({nextRankProgress.overallPercentage}%)</span>
-              <span className="text-[10px] text-gray-500">→</span>
+              <span className="text-[var(--text-secondary)]">След. аттестация:</span>
+              <span className="text-[var(--text-primary)] font-bold">L{nextRankProgress.nextRank.level}</span>
+              <span className="text-[var(--accent)] font-bold">({nextRankProgress.overallPercentage}%)</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
             </>
           ) : (
-            <span className="text-[#00ffea] font-bold text-[11px]">МАКСИМАЛЬНАЯ КВАЛИФИКАЦИЯ ★</span>
+            <span className="text-[var(--status-info)] font-bold text-xs flex items-center gap-1">
+              <Award className="w-3.5 h-3.5" />
+              МАКСИМАЛЬНАЯ КВАЛИФИКАЦИЯ
+            </span>
           )}
-        </div>
-      </div>
-
-      {/* Main Action Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Next Lesson Card (Duolingo Primary Action) */}
-        <div className="md:col-span-2 border border-[#00ff66]/40 bg-[#020804] p-4 rounded shadow-[0_0_15px_rgba(0,255,102,0.1)] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs text-[#00ff66]/60 border-b border-[#00ff66]/20 pb-2 mb-3">
-              <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#00ff66]">
-                <BookOpen className="w-3.5 h-3.5" />
-                АКТИВНЫЙ МОДУЛЬ {activeModule.moduleNumber} // {activeModule.title}
-              </span>
-              <span className="text-[10px] bg-[#00ff66]/10 px-2 py-0.5 rounded border border-[#00ff66]/30">
-                ПРОГРЕСС ({moduleProgress}%)
-              </span>
-            </div>
-
-            <h3 className="text-base sm:text-lg font-bold text-[#caffd8] mb-1">
-              {nextAction.isAllCompleted
-                ? 'ВСЕ МОДУЛИ ПРОГРАММЫ ПОЛНОСТЬЮ ОСВОЕНЫ!'
-                : allLessonsDone && !isModuleExamDone
-                ? `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${activeModule.moduleNumber} (${activeModule.quiz.length} ВОПРОСОВ)`
-                : nextAction.label}
-            </h3>
-            <p className="text-xs text-[#00ff66]/70 leading-relaxed mb-4">
-              {nextAction.isAllCompleted
-                ? 'Все фундаментальные навыки и техники атак сданы на отлично. Переходи к расследованиям инцидентов и CTF-челленджам.'
-                : allLessonsDone && !isModuleExamDone
-                ? `Все уроки пройдены! Пройди экзаменационное тестирование из ${activeModule.quiz.length} вопросов для подтверждения квалификации (+${activeModule.examXp || 250} XP).`
-                : activeModule.subtitle}
-            </p>
-
-            {/* Progress Bar */}
-            <div className="w-full bg-[#031508] border border-[#00ff66]/30 h-2 rounded overflow-hidden mb-4">
-              <div 
-                className="bg-[#00ff66] h-full box-glow-green transition-all duration-300"
-                style={{ width: `${moduleProgress}%` }}
-              ></div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <div className="text-[11px] text-[#00ff66]/50">
-              [УРОКОВ СДАНО: {completedLessonsCount} / {activeModule.lessons.length}]
-            </div>
-            <button
-              onClick={() => handleStartNode(nextAction.targetNodeId)}
-              className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] hover:shadow-[0_0_15px_#00ff66] transition-all cursor-pointer"
-            >
-              <Play className="w-4 h-4 fill-black" />
-              ПРОДОЛЖИТЬ ОПЕРАЦИЮ
-            </button>
-          </div>
-        </div>
-
-
-        {/* Daily Streak & Integrity Card */}
-        <div className="border border-[#00ff66]/30 bg-[#020804] p-4 rounded flex flex-col justify-between">
-          <div>
-            <div className="text-xs font-bold text-[#ffb000] flex items-center justify-between border-b border-[#ffb000]/30 pb-2 mb-3">
-              <span>ПРОТОКОЛ АКТИВНОСТИ</span>
-              <span className="text-xs">🔥 {user.streak} ДНЕЙ</span>
-            </div>
-
-            <p className="text-xs text-[#00ff66]/70 mb-3">
-              Выполняйте ежедневные задания, расследования или блицы для защиты стрейка.
-            </p>
-
-            {/* 7-day streak visual tracker */}
-            <div className="flex items-center justify-between gap-1 mb-4">
-              {['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'].map((day, idx) => (
-                <div 
-                  key={day} 
-                  className={`flex-1 text-center py-1.5 rounded border text-[10px] font-bold ${
-                    idx < litDays
-                      ? 'bg-[#ffb000]/20 border-[#ffb000] text-[#ffb000]'
-                      : 'bg-black/40 border-[#00ff66]/20 text-[#00ff66]/40'
-                  }`}
-                >
-                  {day}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* System Integrity & Restore */}
-          <div className="pt-2 border-t border-[#00ff66]/20">
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="flex items-center gap-1 text-[#ff3366]">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                ЦЕЛОСТНОСТЬ СИСТЕМЫ:
-              </span>
-              <span className="font-bold text-[#ff3366]">{user.lives}/{user.maxLives}</span>
-            </div>
-
-            {user.lives < user.maxLives && (
-              <button
-                onClick={handleOpenBlitz}
-                className="w-full bg-[#ff3366]/20 border border-[#ff3366] text-[#ff3366] hover:bg-[#ff3366] hover:text-black py-1.5 rounded text-xs font-bold transition-all text-center"
-              >
-                РЕШИТЬ БЛИЦ И ВОССТАНОВИТЬ (+HP)
-              </button>
-            )}
-          </div>
         </div>
       </div>
 
@@ -245,28 +235,30 @@ export const Dashboard: React.FC = () => {
             }
           }}
           aria-label={`Открыть Чёрный архив: ${dailyIncident.title}`}
-          className="cursor-pointer group border border-[#00e5ff]/40 bg-[#02080a] p-4 rounded hover:border-[#00e5ff] transition-all"
+          className="cursor-pointer group border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded hover:border-[var(--status-info)] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between text-xs text-[#00e5ff]/70 border-b border-[#00e5ff]/30 pb-2 mb-2">
-            <span className="font-bold text-[#00e5ff] flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5" />
-              ЧЁРНЫЙ АРХИВ // РАССЛЕДОВАНИЕ ДНЯ
-            </span>
-            <span className="text-[10px] bg-[#00e5ff]/10 px-2 py-0.5 rounded text-[#00e5ff]">
-              +{100} XP
-            </span>
+          <div>
+            <div className="flex items-center justify-between text-xs font-mono border-b border-[var(--border-subtle)] pb-2 mb-2.5">
+              <span className="font-bold text-[var(--status-info)] flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" />
+                ЧЁРНЫЙ АРХИВ // РАССЛЕДОВАНИЕ ДНЯ
+              </span>
+              <span className="text-xs bg-[var(--status-info)]/10 px-2 py-0.5 rounded border border-[var(--status-info)]/30 text-[var(--status-info)] whitespace-nowrap">
+                +{100} XP
+              </span>
+            </div>
+
+            <h4 className="font-sans text-sm font-bold text-[var(--text-primary)] mb-1">
+              {dailyIncident.title} ({dailyIncident.year})
+            </h4>
+            <p className="font-sans text-xs text-[var(--text-secondary)] line-clamp-2 mb-3 leading-relaxed">
+              {dailyIncident.dossierSummary}
+            </p>
           </div>
 
-          <h4 className="text-sm font-bold text-[#c2f7ff] group-hover:text-glow-cyan mb-1">
-            {dailyIncident.title} ({dailyIncident.year})
-          </h4>
-          <p className="text-xs text-[#00e5ff]/80 line-clamp-2 mb-3">
-            {dailyIncident.dossierSummary}
-          </p>
-
-          <div className="flex items-center justify-between text-[11px] text-[#00e5ff]/60">
-            <span>ВЕКТОР: 0-DAY & AIR-GAP BREACH</span>
-            <span className="group-hover:translate-x-1 transition-transform text-[#00e5ff] font-bold">
+          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
+            <span>ВЕКТОР: 0-DAY &amp; AIR-GAP BREACH</span>
+            <span className="group-hover:translate-x-1 transition-transform text-[var(--status-info)] font-bold whitespace-nowrap">
               ОТКРЫТЬ ДОСЬЕ →
             </span>
           </div>
@@ -284,32 +276,34 @@ export const Dashboard: React.FC = () => {
             }
           }}
           aria-label="Открыть Блиц-терминал: мини-игры на время"
-          className="cursor-pointer group border border-[#ffb000]/40 bg-[#080602] p-4 rounded hover:border-[#ffb000] transition-all"
+          className="cursor-pointer group border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded hover:border-[var(--status-warn)] transition-colors flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between text-xs text-[#ffb000]/70 border-b border-[#ffb000]/30 pb-2 mb-2">
-            <span className="font-bold text-[#ffb000] flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5" />
-              БЛИЦ-ТЕРМИНАЛ // МИНИ-ИГРЫ НА ВРЕМЯ
-            </span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded ${
-                isBlitzUnlocked
-                  ? 'bg-[#ffb000]/10 text-[#ffb000]'
-                  : 'bg-[#ff3366]/10 text-[#ff3366] border border-[#ff3366]/30'
-              }`}
-            >
-              {isBlitzUnlocked ? 'РАЗБЛОКИРОВАНО' : `ЗАБЛОКИРОВАНО (${user.completedNodes.length}/2)`}
-            </span>
+          <div>
+            <div className="flex items-center justify-between gap-2 text-xs font-mono border-b border-[var(--border-subtle)] pb-2 mb-2.5">
+              <span className="font-bold text-[var(--status-warn)] flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5" />
+                БЛИЦ-ТЕРМИНАЛ // МИНИ-ИГРЫ НА ВРЕМЯ
+              </span>
+              <span
+                className={`text-xs px-2 py-0.5 rounded whitespace-nowrap ${
+                  isBlitzUnlocked
+                    ? 'bg-[var(--status-warn)]/10 text-[var(--status-warn)] border border-[var(--status-warn)]/30'
+                    : 'bg-[var(--status-danger)]/10 text-[var(--status-danger)] border border-[var(--status-danger)]/30'
+                }`}
+              >
+                {isBlitzUnlocked ? 'РАЗБЛОКИРОВАНО' : `ЗАБЛОКИРОВАНО (${user.completedNodes.length}/2)`}
+              </span>
+            </div>
+
+            <h4 className="font-sans text-sm font-bold text-[var(--text-primary)] mb-1">
+              CLI Speed Assembly &amp; Cyber Blitz (60 сек)
+            </h4>
+            <p className="font-sans text-xs text-[var(--text-secondary)] line-clamp-2 mb-3 leading-relaxed">
+              Собирайте шелл-команды на скорость и отвечайте на шквал экспресс-вопросов для разгона множителя комбо и восстановления жизней.
+            </p>
           </div>
 
-          <h4 className="text-sm font-bold text-[#fff1cc] group-hover:text-glow-amber mb-1">
-            CLI Speed Assembly & Cyber Blitz (60 сек)
-          </h4>
-          <p className="text-xs text-[#ffb000]/80 line-clamp-2 mb-3">
-            Собирайте шелл-команды на скорость и отвечайте на шквал экспресс-вопросов для разгона множителя комбо и восстановления жизней.
-          </p>
-
-          <div className="flex items-center justify-between text-[11px] text-[#ffb000]/60">
+          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
             <span>
               {activeModule.sectorId === 2 || hasSector2Unlocked
                 ? 'РЕЖИМ: СЕКТОР 0..2 (OS, AD & ATTACKS)'
@@ -317,7 +311,7 @@ export const Dashboard: React.FC = () => {
                 ? 'РЕЖИМ: СЕКТОР 0 + СЕКТОР 1 (NETWORKING)'
                 : 'РЕЖИМ: АДАПТИВНЫЙ ПОД СЕКТОР 0'}
             </span>
-            <span className="group-hover:translate-x-1 transition-transform text-[#ffb000] font-bold">
+            <span className="group-hover:translate-x-1 transition-transform text-[var(--status-warn)] font-bold whitespace-nowrap">
               ЗАПУСТИТЬ ТАЙМЕР →
             </span>
           </div>

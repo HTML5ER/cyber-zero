@@ -1,22 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGame } from '../context/GameContext';
-import { 
-  BLITZ_COMMANDS, 
-  BLITZ_TRIVIA, 
-  SECTOR_01_BLITZ_COMMANDS, 
+import {
+  BLITZ_COMMANDS,
+  BLITZ_TRIVIA,
+  SECTOR_01_BLITZ_COMMANDS,
   SECTOR_01_BLITZ_TRIVIA,
   SECTOR_02_BLITZ_COMMANDS,
   SECTOR_02_BLITZ_TRIVIA
 } from '../data/blitzData';
 import { sound } from '../utils/soundEffects';
 import confetti from 'canvas-confetti';
-import { 
-  Zap, 
-  Timer, 
-  Lock, 
+import {
+  Zap,
+  Timer,
+  Lock,
   RotateCcw,
   Trophy,
-  Play
+  Play,
+  Flame,
+  CheckCircle2,
+  XCircle,
+  Hourglass
 } from 'lucide-react';
 
 // Weight calculation for spaced repetition
@@ -336,18 +340,18 @@ export const BlitzArcade: React.FC = () => {
   return (
     <div className="space-y-6 pb-16 max-w-2xl mx-auto">
       {/* Header */}
-      <div className="border border-[#ffb000]/40 bg-[#080602] p-4 rounded text-center">
-        <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#ffb000] mb-1">
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded text-center space-y-2">
+        <div className="flex items-center justify-center gap-2 text-xs font-mono font-bold text-[var(--status-warn)]">
           <Zap className="w-4 h-4 fill-current" />
           <span>БЛИЦ-ТЕРМИНАЛ // МИНИ-ИГРЫ НА СКОРОСТЬ (SPEEDRUN ARENA)</span>
           <Zap className="w-4 h-4 fill-current" />
         </div>
-        <p className="text-xs text-[#ffb000]/80">
+        <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed">
           Собирайте команды против тикающего таймера и проходите блицы для восстановления жизней (System Integrity).
         </p>
         {!isGated && (
-          <div className="flex items-center justify-center gap-2 text-[10px] font-mono mt-2 pt-2 border-t border-[#ffb000]/20 flex-wrap">
-            <span className="px-2 py-0.5 rounded bg-black/60 border border-[#ffb000]/40 text-[#ffb000]">
+          <div className="flex items-center justify-center gap-2 text-xs font-mono mt-2 pt-2 border-t border-[var(--border-subtle)] flex-wrap">
+            <span className="px-2.5 py-1 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--status-warn)]">
               {hasSector2Unlocked
                 ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + 1 + 2 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
                 : hasSector1Unlocked
@@ -357,7 +361,7 @@ export const BlitzArcade: React.FC = () => {
                 : `АКТИВНЫЙ ПУЛ: МОДУЛЬ M01 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`}
             </span>
             {!hasSector1Unlocked && !hasSector2Unlocked && currentMaxModule === 1 && (
-              <span className="text-[#ffb000]/60">
+              <span className="text-xs text-[var(--text-secondary)] font-sans">
                 [Сдайте экзамен Модуля 1 для подключения вопросов M02]
               </span>
             )}
@@ -367,21 +371,21 @@ export const BlitzArcade: React.FC = () => {
 
       {/* Gated Lock Screen if user has not unlocked enough knowledge */}
       {isGated ? (
-        <div className="border-2 border-red-900 bg-[#120204] p-6 rounded text-center space-y-3 font-mono">
-          <div className="w-12 h-12 rounded-full bg-red-950 border border-red-600 flex items-center justify-center mx-auto text-red-500">
+        <div className="border border-[var(--status-danger)] bg-[var(--bg-surface)] p-6 rounded text-center space-y-3">
+          <div className="w-12 h-12 rounded bg-[var(--status-danger)]/10 border border-[var(--status-danger)] flex items-center justify-center mx-auto text-[var(--status-danger)]">
             <Lock className="w-6 h-6" />
           </div>
 
-          <h3 className="text-sm font-bold text-red-400">
+          <h3 className="font-mono text-sm font-bold text-[var(--status-danger)]">
             [ТЕРМИНАЛ ЗАБЛОКИРОВАН: НЕДОСТАТОЧНО ЗНАНИЙ]
           </h3>
 
-          <p className="text-xs text-red-300 leading-relaxed max-w-md mx-auto">
+          <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
             Для запуска мини-игр вам необходим базовый багаж терминов и синтаксиса.
-            Завершите хотя бы <strong>первые 2 урока Модуля 1</strong> (Урок 1.1: Киберпространство и Урок 1.2: Сетевой стек).
+            Завершите хотя бы <strong className="text-[var(--text-primary)]">первые 2 урока Модуля 1</strong> (Урок 1.1: Киберпространство и Урок 1.2: Сетевой стек).
           </p>
 
-          <div className="text-[11px] text-red-400 bg-red-950/60 py-1.5 px-3 rounded inline-block border border-red-800">
+          <div className="text-xs font-mono text-[var(--status-danger)] bg-[var(--bg-terminal)] py-1.5 px-3 rounded inline-block border border-[var(--status-danger)]/40">
             ВАШ ПРОГРЕСС: {completedCurriculumLessons} / 2 УРОКОВ СДАНО
           </div>
         </div>
@@ -395,28 +399,28 @@ export const BlitzArcade: React.FC = () => {
                 type="button"
                 onClick={handleStartAssembly}
                 aria-label="Запустить CLI Speed Assembly: 30 секунд, +1 HP / +75 XP"
-                className="text-left cursor-pointer border border-[#ffb000]/40 bg-[#080602] p-4 rounded hover:border-[#ffb000] hover:shadow-[0_0_15px_rgba(255,176,0,0.2)] transition-all flex flex-col justify-between"
+                className="text-left cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded hover:border-[var(--status-warn)] transition-colors flex flex-col justify-between min-h-[44px]"
               >
                 <div className="w-full">
-                  <div className="flex items-center justify-between text-xs text-[#ffb000] mb-2 font-mono">
+                  <div className="flex items-center justify-between text-xs text-[var(--status-warn)] mb-2 font-mono">
                     <span className="font-bold flex items-center gap-1">
                       <Timer className="w-3.5 h-3.5" /> 30 СЕКУНД
                     </span>
-                    <span className="text-[10px] bg-[#ffb000]/20 px-2 py-0.5 rounded">
+                    <span className="text-xs bg-[var(--status-warn)]/15 px-2 py-0.5 rounded border border-[var(--status-warn)]/30">
                       +1 HP / +75 XP
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-[#fff1cc] mb-1">
+                  <h3 className="font-sans text-sm font-bold text-[var(--text-primary)] mb-1">
                     CLI Speed Assembly
                   </h3>
-                  <p className="text-xs text-[#ffb000]/70 mb-4 leading-relaxed">
+                  <p className="font-sans text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
                     Соберите правильную шелл-команду из разрозненных токенов до того, как истечет таймер детекции.
                   </p>
                 </div>
 
-                <span className="w-full bg-[#ffb000] text-black font-bold py-2 rounded text-xs hover:bg-[#fff1cc] transition-all flex items-center justify-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 fill-black" /> НАЧАТЬ СБОРКУ
+                <span className="w-full min-h-[44px] bg-[var(--status-warn)] text-[var(--accent-ink)] font-mono font-bold py-2 rounded text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
+                  <Play className="w-3.5 h-3.5 fill-current" /> НАЧАТЬ СБОРКУ
                 </span>
               </button>
 
@@ -425,28 +429,28 @@ export const BlitzArcade: React.FC = () => {
                 type="button"
                 onClick={handleStartSprint}
                 aria-label="Запустить Cyber Blitz Sprint: 60 секунд, комбо множитель"
-                className="text-left cursor-pointer border border-[#00e5ff]/40 bg-[#02080a] p-4 rounded hover:border-[#00e5ff] hover:shadow-[0_0_15px_rgba(0,229,255,0.2)] transition-all flex flex-col justify-between"
+                className="text-left cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded hover:border-[var(--status-info)] transition-colors flex flex-col justify-between min-h-[44px]"
               >
                 <div className="w-full">
-                  <div className="flex items-center justify-between text-xs text-[#00e5ff] mb-2 font-mono">
+                  <div className="flex items-center justify-between text-xs text-[var(--status-info)] mb-2 font-mono">
                     <span className="font-bold flex items-center gap-1">
                       <Timer className="w-3.5 h-3.5" /> 60 СЕКУНД
                     </span>
-                    <span className="text-[10px] bg-[#00e5ff]/20 px-2 py-0.5 rounded">
+                    <span className="text-xs bg-[var(--status-info)]/15 px-2 py-0.5 rounded border border-[var(--status-info)]/30">
                       КОМБО МНОЖИТЕЛЬ
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-[#c2f7ff] mb-1">
+                  <h3 className="font-sans text-sm font-bold text-[var(--text-primary)] mb-1">
                     Cyber Blitz Sprint
                   </h3>
-                  <p className="text-xs text-[#00e5ff]/70 mb-4 leading-relaxed">
+                  <p className="font-sans text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
                     Шквал экспресс-вопросов по изученным темам. Каждый верный ответ прибавляет время и разгоняет комбо XP!
                   </p>
                 </div>
 
-                <span className="w-full bg-[#00e5ff] text-black font-bold py-2 rounded text-xs hover:bg-[#c2f7ff] transition-all flex items-center justify-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 fill-black" /> НАЧАТЬ СПРИНТ
+                <span className="w-full min-h-[44px] bg-[var(--status-info)] text-[var(--accent-ink)] font-mono font-bold py-2 rounded text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
+                  <Play className="w-3.5 h-3.5 fill-current" /> НАЧАТЬ СПРИНТ
                 </span>
               </button>
             </div>
@@ -454,49 +458,50 @@ export const BlitzArcade: React.FC = () => {
 
           {/* GAME 1: CLI SPEED ASSEMBLY */}
           {activeGame === 'assembly' && (
-            <div className="border border-[#ffb000]/40 bg-[#080602] p-5 rounded space-y-4">
+            <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4">
               {(() => {
                 const currentTask = availableCommands[cmdIndex % availableCommands.length];
                 const shuffledTokens = shuffleWithSeed(currentTask.tokens, `${currentTask.targetCommand}_${cmdIndex}`);
 
                 return (
                   <>
-                    <div className="flex items-center justify-between border-b border-[#ffb000]/20 pb-2">
+                    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
                       <button
                         type="button"
                         onClick={handleExitToMenu}
-                        className="text-xs text-[#ffb000]/70 hover:text-[#ffb000] font-mono cursor-pointer"
+                        className="min-h-[44px] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--status-warn)] font-mono cursor-pointer flex items-center"
                       >
                         ← Выход в меню
                       </button>
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#ffb000]">
-                        <Timer className="w-4 h-4 animate-spin" />
-                        <span className={`text-sm ${cmdTimer <= 5 ? 'text-red-500 animate-pulse' : ''}`}>
+                      <div className="flex items-center gap-2 text-xs font-mono font-bold text-[var(--status-warn)]">
+                        <Timer className="w-4 h-4" />
+                        <span className={`text-sm ${cmdTimer <= 5 ? 'text-[var(--status-danger)] animate-pulse' : ''}`}>
                           {cmdTimer} СЕК
                         </span>
                       </div>
                     </div>
 
-                    <div className="p-3 bg-black/60 border border-[#ffb000]/30 rounded text-xs text-[#fff1cc] space-y-1.5">
+                    <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs text-[var(--text-primary)] space-y-1.5">
                       {cmdTargetedTag && (
-                        <div className="inline-block px-2 py-0.5 rounded bg-[#ff3366]/20 border border-[#ff3366] text-[#ff3366] text-[10px] font-mono font-bold">
+                        <div className="inline-block px-2 py-0.5 rounded bg-[var(--status-danger)]/15 border border-[var(--status-danger)] text-[var(--status-danger)] text-xs font-mono font-bold">
                           [TARGETING WEAK SPOTS: {cmdTargetedTag.toUpperCase()}]
                         </div>
                       )}
-                      <div>
-                        <strong>ЗАДАЧА:</strong> {currentTask.scenario}
+                      <div className="font-sans text-sm leading-relaxed">
+                        <strong className="font-mono text-xs text-[var(--status-warn)] mr-1.5">ЗАДАЧА:</strong>
+                        {currentTask.scenario}
                       </div>
                     </div>
 
                     {/* Assembly Line */}
-                    <div className="p-3 bg-black border border-[#ffb000] rounded font-mono text-xs text-[#ffb000] min-h-[46px] flex items-center justify-between">
+                    <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--status-warn)] rounded font-mono text-xs text-[var(--status-warn)] min-h-[48px] flex items-center justify-between">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-white">&gt;</span>
+                        <span className="font-bold text-[var(--text-primary)]">&gt;</span>
                         {assembledTokens.length === 0 ? (
-                          <span className="text-gray-600 italic">кликайте токены ниже для сборки...</span>
+                          <span className="text-[var(--text-muted)] italic">кликайте токены ниже для сборки...</span>
                         ) : (
                           assembledTokens.map((tok, i) => (
-                            <span key={i} className="bg-[#ffb000]/20 px-2 py-0.5 rounded border border-[#ffb000]/40">
+                            <span key={i} className="bg-[var(--status-warn)]/15 px-2 py-0.5 rounded border border-[var(--status-warn)]/40">
                               {tok}
                             </span>
                           ))
@@ -509,24 +514,25 @@ export const BlitzArcade: React.FC = () => {
                           onClick={() => setAssembledTokens([])}
                           aria-label="Очистить собранную команду"
                           title="Очистить строку"
-                          className="text-xs text-red-400 hover:text-red-300 ml-2 cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center text-xs text-[var(--status-danger)] hover:opacity-80 ml-2 cursor-pointer"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-4 h-4" />
                         </button>
                       )}
                     </div>
 
                     {/* Shuffled Available Tokens */}
                     <div>
-                      <span className="text-[11px] text-[#ffb000]/70 block mb-2 font-mono">
+                      <span className="text-xs text-[var(--text-secondary)] block mb-2 font-mono">
                         ДОСТУПНЫЕ ТОКЕНЫ КОМАНДЫ:
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {shuffledTokens.map((token, idx) => (
                           <button
                             key={idx}
+                            type="button"
                             onClick={() => handleAddToken(token)}
-                            className="bg-[#0f0c05] border border-[#ffb000]/40 text-[#fff1cc] hover:bg-[#ffb000] hover:text-black font-mono text-xs px-3 py-1.5 rounded transition-all cursor-pointer"
+                            className="min-h-[44px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--status-warn)] hover:bg-[var(--status-warn)] hover:text-[var(--accent-ink)] font-mono text-xs px-3 py-2 rounded transition-colors cursor-pointer"
                           >
                             {token}
                           </button>
@@ -536,32 +542,36 @@ export const BlitzArcade: React.FC = () => {
 
                     {/* Feedback Messages */}
                     {cmdResult === 'success' && (
-                      <div className="p-3 bg-green-950/60 border border-green-500 text-green-400 text-xs rounded">
-                        ✓ КОМАНДА ВЕРНА! +75 XP начислено. Восстановлена 1 единица целостности (+1 HP)!
+                      <div className="p-3 bg-[var(--status-success)]/10 border border-[var(--status-success)] text-[var(--status-success)] text-xs font-sans rounded flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                        <span>КОМАНДА ВЕРНА! +75 XP начислено. Восстановлена 1 единица целостности (+1 HP)!</span>
                       </div>
                     )}
 
                     {cmdResult === 'fail' && (
-                      <div className="p-3 bg-red-950/60 border border-red-500 text-red-400 text-xs rounded">
-                        ✗ Синтаксическая ошибка. Попробуйте очистить строку и собрать заново.
+                      <div className="p-3 bg-[var(--status-danger)]/10 border border-[var(--status-danger)] text-[var(--status-danger)] text-xs font-sans rounded flex items-center gap-2">
+                        <XCircle className="w-4 h-4 flex-shrink-0" />
+                        <span>Синтаксическая ошибка. Попробуйте очистить строку и собрать заново.</span>
                       </div>
                     )}
 
                     {cmdResult === 'timeout' && (
-                      <div className="p-3 bg-red-950/60 border border-red-500 text-red-400 text-xs rounded">
-                        ⌛ ВРЕМЯ ВЫШЛО! IDS засек незавершенный ввод команды.
+                      <div className="p-3 bg-[var(--status-danger)]/10 border border-[var(--status-danger)] text-[var(--status-danger)] text-xs font-sans rounded flex items-center gap-2">
+                        <Hourglass className="w-4 h-4 flex-shrink-0" />
+                        <span>ВРЕМЯ ВЫШЛО! IDS засек незавершенный ввод команды.</span>
                       </div>
                     )}
 
                     {/* Action Buttons */}
-                    <div className="flex justify-between items-center pt-2">
+                    <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
                       <button
+                        type="button"
                         onClick={handleSubmitCommand}
                         disabled={assembledTokens.length === 0 || !cmdActive}
-                        className={`px-4 py-2 rounded text-xs font-bold transition-all ${
+                        className={`min-h-[44px] px-4 py-2 rounded text-xs font-mono font-bold transition-colors ${
                           assembledTokens.length > 0 && cmdActive
-                            ? 'bg-[#ffb000] text-black hover:bg-[#fff1cc] cursor-pointer'
-                            : 'bg-gray-800 text-gray-500 cursor-not-allowed'
+                            ? 'bg-[var(--status-warn)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer'
+                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed'
                         }`}
                       >
                         ВЫПОЛНИТЬ КОМАНДУ [ENTER]
@@ -569,8 +579,9 @@ export const BlitzArcade: React.FC = () => {
 
                       {cmdResult && (
                         <button
+                          type="button"
                           onClick={handleNextAssembly}
-                          className="bg-[#ffb000]/20 border border-[#ffb000] text-[#ffb000] font-bold px-3 py-1.5 rounded text-xs hover:bg-[#ffb000] hover:text-black"
+                          className="min-h-[44px] bg-[var(--status-warn)]/15 border border-[var(--status-warn)] text-[var(--status-warn)] font-mono font-bold px-3.5 py-2 rounded text-xs hover:bg-[var(--status-warn)] hover:text-[var(--accent-ink)] cursor-pointer transition-colors"
                         >
                           СЛЕДУЮЩАЯ КОМАНДА →
                         </button>
@@ -584,23 +595,25 @@ export const BlitzArcade: React.FC = () => {
 
           {/* GAME 2: CYBER BLITZ SPRINT */}
           {activeGame === 'sprint' && (
-            <div className="border border-[#00e5ff]/40 bg-[#02080a] p-5 rounded space-y-4 font-mono">
+            <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4">
               {!sprintFinished ? (
                 <>
-                  <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
                     <button
                       type="button"
                       onClick={handleExitToMenu}
-                      className="text-xs text-[#00e5ff]/70 hover:text-[#00e5ff] cursor-pointer"
+                      className="min-h-[44px] px-2 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--status-info)] cursor-pointer flex items-center"
                     >
                       ← Прервать спринт
                     </button>
-                    <div className="flex items-center gap-3 text-xs font-bold">
-                      <span className="text-[#ffb000]">КОМБО: x{sprintCombo} 🔥</span>
-                      <span className="text-[#00e5ff]">СЧЕТ: {sprintScore} XP</span>
-                      <div className="flex items-center gap-1 text-[#00e5ff]">
-                        <Timer className="w-4 h-4 animate-spin" />
-                        <span className={`text-sm ${sprintTimer <= 10 ? 'text-red-500 animate-pulse' : ''}`}>
+                    <div className="flex items-center gap-3 text-xs font-mono font-bold">
+                      <span className="text-[var(--status-warn)] flex items-center gap-1">
+                        КОМБО: x{sprintCombo} <Flame className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-[var(--status-info)]">СЧЕТ: {sprintScore} XP</span>
+                      <div className="flex items-center gap-1 text-[var(--status-info)]">
+                        <Timer className="w-4 h-4" />
+                        <span className={`text-sm ${sprintTimer <= 10 ? 'text-[var(--status-danger)] animate-pulse' : ''}`}>
                           {sprintTimer}С
                         </span>
                       </div>
@@ -613,13 +626,13 @@ export const BlitzArcade: React.FC = () => {
                     const sprintShuffle = shuffleWithSeed(origIndices, `${currentQ.question}_${sprintIndex}`);
 
                     return (
-                      <div className="bg-black/60 border border-[#00e5ff]/30 p-4 rounded space-y-3">
+                      <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-4 rounded space-y-3">
                         {sprintTargetedTag && (
-                          <div className="inline-block px-2 py-0.5 rounded bg-[#ff3366]/20 border border-[#ff3366] text-[#ff3366] text-[10px] font-mono font-bold">
+                          <div className="inline-block px-2 py-0.5 rounded bg-[var(--status-danger)]/15 border border-[var(--status-danger)] text-[var(--status-danger)] text-xs font-mono font-bold">
                             [TARGETING WEAK SPOTS: {sprintTargetedTag.toUpperCase()}]
                           </div>
                         )}
-                        <h4 className="text-sm font-bold text-[#c2f7ff] leading-relaxed">
+                        <h4 className="font-sans text-sm font-bold text-[var(--text-primary)] leading-relaxed">
                           {currentQ.question}
                         </h4>
 
@@ -627,10 +640,14 @@ export const BlitzArcade: React.FC = () => {
                           {sprintShuffle.map((origIdx, displayIdx) => (
                             <button
                               key={origIdx}
+                              type="button"
                               onClick={() => handleSprintAnswer(origIdx)}
-                              className="text-left p-3 rounded border border-[#00e5ff]/30 bg-[#001018] text-[#c2f7ff] hover:border-[#00e5ff] hover:bg-[#00e5ff]/20 text-xs transition-all cursor-pointer"
+                              className="min-h-[44px] text-left p-3 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--status-info)] hover:bg-[var(--status-info)]/15 font-sans text-xs transition-colors cursor-pointer"
                             >
-                              [{displayIdx + 1}] {currentQ.options[origIdx]}
+                              <span className="font-mono font-bold text-[var(--status-info)] mr-1.5">
+                                [{displayIdx + 1}]
+                              </span>
+                              {currentQ.options[origIdx]}
                             </button>
                           ))}
                         </div>
@@ -641,20 +658,20 @@ export const BlitzArcade: React.FC = () => {
               ) : (
                 /* Sprint Finished Screen */
                 <div className="text-center py-6 space-y-4">
-                  <Trophy className="w-12 h-12 text-[#00e5ff] mx-auto animate-bounce" />
-                  <h3 className="text-lg font-bold text-[#c2f7ff]">
+                  <Trophy className="w-12 h-12 text-[var(--status-info)] mx-auto" />
+                  <h3 className="font-sans text-lg font-bold text-[var(--text-primary)]">
                     СПРИНТ 60 СЕКУНД ЗАВЕРШЕН!
                   </h3>
-                  <div className="text-sm text-[#00e5ff]">
-                    ИТОГОВЫЙ СЧЕТ: <strong className="text-xl text-white">+{sprintScore} XP</strong>
+                  <div className="text-sm font-mono text-[var(--status-info)]">
+                    ИТОГОВЫЙ СЧЕТ: <strong className="text-xl text-[var(--text-primary)]">+{sprintScore} XP</strong>
                   </div>
-                  <p className="text-xs text-[#00e5ff]/70 max-w-sm mx-auto">
+                  <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
                     Целостность системы успешно восстановлена (+2 HP).
                   </p>
                   <button
                     type="button"
                     onClick={handleExitToMenu}
-                    className="bg-[#00e5ff] text-black font-bold px-6 py-2 rounded text-xs hover:bg-[#c2f7ff] transition-all cursor-pointer uppercase"
+                    className="min-h-[44px] bg-[var(--status-info)] text-[var(--accent-ink)] font-mono font-bold px-6 py-2 rounded text-xs hover:opacity-90 transition-opacity cursor-pointer uppercase"
                   >
                     ВЕРНУТЬСЯ В АРКАДУ
                   </button>
