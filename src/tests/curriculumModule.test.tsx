@@ -726,7 +726,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
         expect(l4.lessonId).toBe('les_4_4');
         expect(l4.screens.length).toBe(2);
         expect(l4.screens[0].bullets?.length).toBe(3);
-        expect(l4.screens[1].bullets?.length).toBe(7);
+        expect(l4.screens[1].bullets?.length).toBe(8);
         expect(l4.interactive).toBeNull();
         expect(l4.mediaSpec?.durationSec).toBe(45);
         expect(l4.mediaSpec?.visualDescription).toContain('NIST CSF');

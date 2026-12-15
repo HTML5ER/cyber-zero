@@ -1,14 +1,24 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { GameProvider, useGame } from './context/GameContext';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
-import { RoadmapView } from './components/RoadmapView';
-import { ActiveLesson } from './components/ActiveLesson';
-import { IncidentHub } from './components/IncidentHub';
-import { BlitzArcade } from './components/BlitzArcade';
-import { ProfileView } from './components/ProfileView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
+
+const RoadmapView = lazy(() => import('./components/RoadmapView').then((m) => ({ default: m.RoadmapView })));
+const ActiveLesson = lazy(() => import('./components/ActiveLesson').then((m) => ({ default: m.ActiveLesson })));
+const IncidentHub = lazy(() => import('./components/IncidentHub').then((m) => ({ default: m.IncidentHub })));
+const BlitzArcade = lazy(() => import('./components/BlitzArcade').then((m) => ({ default: m.BlitzArcade })));
+const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
+
+const TerminalChunkFallback: React.FC = () => (
+  <div className="border border-[#00ff66]/30 bg-[#050f08]/80 p-6 font-mono text-xs text-[#00ff66]/80">
+    <div className="flex items-center gap-2">
+      <span className="inline-block h-2 w-2 animate-pulse bg-[#00ff66]" />
+      <span>[LOADING_MODULE] Инициализация терминального сектора...</span>
+    </div>
+  </div>
+);
 
 const truncatePreview = (str: string, maxLen: number = 120): string => {
   const trimmed = str.trim();
@@ -167,11 +177,13 @@ const MainLayout: React.FC = () => {
       {/* Main Terminal Body */}
       <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 relative z-10">
         {currentView === 'dashboard' && <Dashboard />}
-        {currentView === 'roadmap' && <RoadmapView />}
-        {currentView === 'lesson' && <ActiveLesson key={activeNodeId || 'none'} />}
-        {currentView === 'incidents' && <IncidentHub />}
-        {currentView === 'blitz' && <BlitzArcade />}
-        {currentView === 'profile' && <ProfileView />}
+        <Suspense fallback={<TerminalChunkFallback />}>
+          {currentView === 'roadmap' && <RoadmapView />}
+          {currentView === 'lesson' && <ActiveLesson key={activeNodeId || 'none'} />}
+          {currentView === 'incidents' && <IncidentHub />}
+          {currentView === 'blitz' && <BlitzArcade />}
+          {currentView === 'profile' && <ProfileView />}
+        </Suspense>
       </main>
 
       {/* Retro Cyberspace Footer */}

@@ -614,6 +614,110 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       minRootMatches: 2,
       genericHint: 'Укажите шаги реагирования: остановка службы, удаление файла из Public, очистка ключа Run и запрет макросов через GPO.'
     }
+  },
+
+  // Case 03: Web SQLi & Webshell
+  case_web_sqli_webshell: {
+    caseId: 'case_web_sqli_webshell',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'веб', 'сайт', 'сервер', 'sql', 'инъекц', 'шелл', 'webshell', 'компромет',
+        'утечк', 'магазин', 'баз', 'web', 'breach', 'compromis'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне не зафиксированы ключевые IoC: IP-адрес атакующего, уязвимый эндпоинт API или путь к веб-шеллу.',
+      iocChecks: [
+        {
+          description: 'IP-адрес атакующего',
+          acceptedHashes: [hashWithSalt('203.0.113.77')] // 203.0.113.77
+        },
+        {
+          description: 'Уязвимый к SQLi эндпоинт API',
+          acceptedHashes: [
+            hashWithSalt('/api/v1/products'), // /api/v1/products
+            hashWithSalt('api/v1/products')
+          ]
+        },
+        {
+          description: 'Путь к загруженному веб-шеллу',
+          acceptedHashes: [
+            hashWithSalt('/var/www/html/uploads/cache_img.php'), // /var/www/html/uploads/cache_img.php
+            hashWithSalt('/uploads/cache_img.php'), // /uploads/cache_img.php
+            hashWithSalt('cache_img.php') // cache_img.php
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'sql', 'инъекц', 'sqli', 'union', 'валидац', 'фильтрац', 'загрузк',
+        'upload', 'php', 'шелл', 'webshell', 'параметр', 'prepared', 'sanitiz'
+      ],
+      genericHint: 'Анализ первопричины должен отражать SQL-инъекцию (UNION SELECT) в API и небезопасную загрузку PHP-файла (веб-шелла) в каталог uploads.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'удал', 'waf', 'блокиров', 'prepared', 'параметр', 'запрет', 'php',
+        'uploads', 'прав', 'патч', 'обнов', 'изол', 'remov', 'block', 'patch'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 шага реагирования: удаление веб-шелла, блокировку IP на WAF/фаерволе, параметризацию SQL-запросов (prepared statements) и запрет исполнения PHP в uploads.'
+    }
+  },
+
+  // Case 04: Phishing Headers & Sysmon PowerShell
+  case_phishing_email_powershell: {
+    caseId: 'case_phishing_email_powershell',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'фишинг', 'письм', 'бухгалтер', 'станц', 'хост', 'powershell', 'компромет',
+        'атак', 'вложен', 'sysmon', 'phish', 'compromis', 'endpoint'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне пропущены ключевые IoC: реальный IP отправителя письма, фишинговый домен Return-Path или C2-домен из Sysmon.',
+      iocChecks: [
+        {
+          description: 'Реальный IP-адрес отправителя фишинга',
+          acceptedHashes: [hashWithSalt('198.51.100.88')] // 198.51.100.88
+        },
+        {
+          description: 'Фишинговый домен отправителя (Return-Path)',
+          acceptedHashes: [
+            hashWithSalt('mail-verify-corp.ru'), // mail-verify-corp.ru
+            hashWithSalt('mail.mail-verify-corp.ru')
+          ]
+        },
+        {
+          description: 'Внешний C2-домен полезной нагрузки',
+          acceptedHashes: [hashWithSalt('cdn-update-sync.ru')] // cdn-update-sync.ru
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'фишинг', 'spf', 'dmarc', 'dkim', 'спуфинг', 'spoof', 'макрос',
+        'winword', 'powershell', 'sysmon', 'docm', 'вложен', 'phish'
+      ],
+      genericHint: 'Первопричина должна раскрывать спуфинг отправителя (spf=fail, dmarc=fail) и запуск скрытого PowerShell из процесса WINWORD.EXE.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'dmarc', 'spf', 'блокиров', 'изол', 'edr', 'макрос', 'gpo', 'удал',
+        'карантин', 'dns', 'прокси', 'парол', 'ротац', 'block', 'isolat'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите конкретные меры: изоляцию хоста, блокировку C2-домена и IP отправителя, настройку карантина при dmarc=fail и запрет макросов через GPO.'
+    }
   }
 };
 

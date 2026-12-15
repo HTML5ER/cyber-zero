@@ -109,15 +109,15 @@
 - [x] Регрессионные автотесты (393 теста) + живое QA в Playwright (Desktop + Mobile).
 
 ### Этап 1 — Выкат MVP и первые 20–50 тестеров *(текущий фокус)*
-- [ ] **Code-splitting бандла:** перевести модули `module01Data`–`module15Data` в `curriculumRegistry.ts` на ленивую загрузку / `manualChunks`, чтобы стартовый JS в Telegram весил ~250–350 КБ вместо ~1.46 МБ.
-- [ ] **Юридическая и ссылочная гигиена:** убрать прямые упоминания закрытых платных курсов (например, `HTB CPTS` в `module09Data.ts`) и перепроверить все ссылки `externalLab`.
+- [x] **Code-splitting бандла:** добавлен `manualChunks` в `vite.config.ts` (`vendor-react`, `vendor-ui`, `curriculum-sec0`–`sec2`, `roadmap-data`) и ленивая загрузка вторичных экранов (`RoadmapView`, `ActiveLesson`, `IncidentHub`, `BlitzArcade`, `ProfileView`) через `React.lazy` + `Suspense` в `src/App.tsx`.
+- [x] **Юридическая и ссылочная гигиена:** убраны прямые упоминания сторонних закрытых/брендовых курсов (`HTB CPTS`, `Cisco`) и перепроверены ссылки `externalLab`.
 - [ ] **Деплой:** развернуть фронтенд (Vercel / Cloudflare Pages) и запустить Telegram-бота из `telegram-bot-template/bot.js`.
 - [ ] **Полевой тест в Telegram:** прокликать руками на реальных iOS и Android клиентах Telegram (клавиатура, `safe-area`, `BackButton`, `CloudStorage`), собрать фидбек от первых 20–50 пользователей.
 
 ### Этап 2 — Развилка, удержание и усиление `IncidentHub`
 - [ ] Реализовать развилку специализации (`selectedTrack`, экран выбора после `SEC-1`, фильтрация маршрута и «Следующего шага»).
 - [ ] Подключить лёгкую анонимную телеметрию воронки (5 событий: `app_open`, `lesson_start`, `lesson_complete`, `incident_submit`, `blitz_finish`), чтобы видеть, где отваливаются ученики.
-- [ ] Добавить 3–4 новых практических расследования в `IncidentHub` (Web SQLi по `access.log`, фишинг + PowerShell, SSH/cron персистентность, AD Kerberoasting).
+- [ ] Добавить 3–4 новых практических расследования в `IncidentHub` (уже добавлены 2 новых реальных кейса: `Web SQLi / access.log` и `фишинг + PowerShell/Sysmon`; в плане — SSH/cron персистентность, AD Kerberoasting).
 - [ ] Ужать длинные текстовые блоки там, где метрики покажут падение доходимости.
 
 ### Этап 3 — Новые модули веток (Web Security + Defense + Purple)
