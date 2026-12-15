@@ -85,6 +85,14 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
   // Parse visualDescription into distinct tactical stages
   const stages = useMemo(() => parseTacticalStages(visualDescription), [visualDescription]);
 
+  const [prevMediaSpec, setPrevMediaSpec] = useState(mediaSpec);
+  if (mediaSpec !== prevMediaSpec) {
+    setPrevMediaSpec(mediaSpec);
+    setActiveStageIdx(0);
+  }
+
+  const safeStageIdx = Math.min(activeStageIdx, Math.max(0, stages.length - 1));
+
   // Scene archetype detector
   const archetype = useMemo(() => {
     return detectSceneArchetype(lessonTitle, visualDescription);
@@ -196,7 +204,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
             <span>PKT: <span className="text-[#00e5ff] font-bold">{packetCounter}</span>/s</span>
           </span>
           <span className="text-[#caffd8] font-bold border-l border-white/10 pl-2">
-            ЭТАП {stages.length > 0 ? activeStageIdx + 1 : 0} ИЗ {stages.length}
+            ЭТАП {stages.length > 0 ? safeStageIdx + 1 : 0} ИЗ {stages.length}
           </span>
         </div>
       </div>
@@ -204,7 +212,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
       {/* Interactive SVG + HTML5 Canvas Visual Scene Player */}
       <CyberVisualScene
         archetype={archetype}
-        activeStageIdx={activeStageIdx}
+        activeStageIdx={safeStageIdx}
         totalStages={stages.length}
         isPlaying={!isPaused}
         lessonTitle={lessonTitle}
@@ -214,7 +222,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
       {stages.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {stages.map((_, idx) => {
-            const isActive = idx === activeStageIdx;
+            const isActive = idx === safeStageIdx;
             return (
               <button
                 key={idx}
@@ -251,13 +259,22 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
         {/* Tactical Stage Cards - CRITICAL: All parts of visualDescription are always in DOM */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
           {stages.map((stageText, idx) => {
-            const isActive = idx === activeStageIdx;
+            const isActive = idx === safeStageIdx;
+            const handleSelectStage = () => {
+              sound.playBeep(1000, 0.02);
+              setActiveStageIdx(idx);
+            };
             return (
               <div
                 key={idx}
-                onClick={() => {
-                  sound.playBeep(1000, 0.02);
-                  setActiveStageIdx(idx);
+                role="button"
+                tabIndex={0}
+                onClick={handleSelectStage}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleSelectStage();
+                  }
                 }}
                 className={`p-2.5 rounded text-xs transition-all cursor-pointer border ${
                   isActive

@@ -101,7 +101,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
             percentage >= 80 ? (
               <p>Отличная работа, оператор! Ты безошибочно различаешь намерения, скоуп и квалификацию киберугроз.</p>
             ) : (
-              <p>Зачёт получен! Ты верно определил большинство угроз, но повтори различия между White, Gray и Black Hat.</p>
+              <p>Зачёт получен! Ты верно классифицировал большинство кейсов, но повтори ключевые различия между категориями.</p>
             )
           ) : (
             <p className="text-red-300">
@@ -161,7 +161,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
 
       {/* Target prompt */}
       <div className="text-[11px] font-mono text-gray-400">
-        Выберите категорию атакующего субъекта:
+        Выберите подходящую категорию для данного кейса:
       </div>
 
       {/* Options Grid (Mobile friendly 2-col / 1-col on small) */}

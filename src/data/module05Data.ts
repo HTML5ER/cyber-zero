@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_05_DATA: CurriculumModule = {
   "moduleId": "mod_05_legal_ethics_and_career",
   "moduleNumber": 5,
+  "sectorId": 0,
   "title": "Право, этика и карьера в ИБ",
   "subtitle": "Уголовно-правовые границы (УК РФ и международное право), регуляторика (152-ФЗ, 187-ФЗ КИИ, GDPR), этика Responsible Disclosure, роли NICE и треки сертификаций",
   "estimatedMinutes": 60,

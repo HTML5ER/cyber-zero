@@ -65,8 +65,11 @@ function isSpamOrGibberish(text: string): boolean {
   const trimmed = text.trim();
   if (trimmed.length < 10) return true;
 
-  // Repetitive identical characters (e.g. "aaaaaaa", "......")
-  if (/(.)\1{5,}/i.test(trimmed)) return true;
+  // Purely separator/zero filler with no real content (e.g. "----------", "==========", "0000000000")
+  if (/^[-=_*#.\s0]+$/.test(trimmed)) return true;
+
+  // Repetitive identical letters (e.g. "aaaaaaa", "бббббб"), allowing legitimate log separators (------, ======, 000000)
+  if (/([a-zA-Zа-яА-ЯёЁ])\1{5,}/i.test(trimmed)) return true;
 
   // Repetitive words (e.g. "test test test test")
   const words = trimmed.toLowerCase().split(/\s+/);
@@ -148,12 +151,34 @@ export function validateSectionCoherence(
     };
   }
 
+  const singleRoots = requiredRoots.filter((r) => !/\s/.test(r.trim()));
+  const multiRoots = requiredRoots
+    .filter((r) => /\s/.test(r.trim()))
+    .map((r) => r.trim().toLowerCase().split(/\s+/));
+
   const analyzedSentences = sentences.map((sentence) => {
     const words = extractWordsFromSentence(sentence);
-    const rubricWords = words.filter((w) => isRubricWord(w, requiredRoots));
+    const isRubricIdx = words.map((w) => isRubricWord(w, singleRoots));
+
+    for (const parts of multiRoots) {
+      if (parts.length === 0 || words.length < parts.length) continue;
+      for (let i = 0; i <= words.length - parts.length; i++) {
+        const matchesPhrase = parts.every((part, offset) =>
+          words[i + offset].toLowerCase().includes(part)
+        );
+        if (matchesPhrase) {
+          for (let offset = 0; offset < parts.length; offset++) {
+            isRubricIdx[i + offset] = true;
+          }
+        }
+      }
+    }
+
+    const rubricWords = words.filter((_, idx) => isRubricIdx[idx]);
     return {
       sentence,
       words,
+      isRubricIdx,
       hasRubricTerms: rubricWords.length > 0,
       rubricWords
     };
@@ -205,8 +230,8 @@ export function validateSectionCoherence(
   // Rule 4: Prohibition of Keyword Stacking (no more than 3 rubric roots in a row without intermediate words)
   for (const s of analyzedSentences) {
     let consecutive = 0;
-    for (const word of s.words) {
-      if (isRubricWord(word, requiredRoots)) {
+    for (let i = 0; i < s.words.length; i++) {
+      if (s.isRubricIdx[i]) {
         consecutive++;
         if (consecutive > 3) {
           return {
@@ -245,6 +270,10 @@ export function validateSectionCoherence(
  */
 export function extractCandidateTokens(text: string): string[] {
   const candidates = new Set<string>();
+  const stripPunct = (s: string) =>
+    s.replace(/^[.,;:!?"'`()[\]{}<>«»]+|[.,;:!?"'`()[\]{}<>«»]+$/g, '');
+  const stripTrailingPunct = (s: string) =>
+    s.replace(/[.,;:!?"'`()[\]{}<>«»]+$/g, '');
 
   // 1. IPv4 addresses
   const ipMatches = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g);
@@ -256,10 +285,15 @@ export function extractCandidateTokens(text: string): string[] {
   const unixPathMatches = text.match(/(?:\/[a-zA-Z0-9_.-]+)+/g);
   if (unixPathMatches) {
     unixPathMatches.forEach((p) => {
-      candidates.add(p.trim());
+      const cleanedPath = stripTrailingPunct(p.trim());
+      if (!cleanedPath) return;
+      candidates.add(cleanedPath);
       // Also add basename
-      const parts = p.split('/').filter(Boolean);
-      if (parts.length > 0) candidates.add(parts[parts.length - 1]);
+      const parts = cleanedPath.split('/').filter(Boolean);
+      if (parts.length > 0) {
+        const base = stripTrailingPunct(parts[parts.length - 1]);
+        if (base) candidates.add(base);
+      }
     });
   }
 
@@ -267,20 +301,46 @@ export function extractCandidateTokens(text: string): string[] {
   const winPathMatches = text.match(/[a-zA-Z]:\\(?:[a-zA-Z0-9_.-]+\\)*[a-zA-Z0-9_.-]+/g);
   if (winPathMatches) {
     winPathMatches.forEach((p) => {
-      candidates.add(p.trim());
-      candidates.add(p.replace(/\\/g, '/').trim());
-      const parts = p.split('\\').filter(Boolean);
-      if (parts.length > 0) candidates.add(parts[parts.length - 1]);
+      const cleanedPath = stripTrailingPunct(p.trim());
+      if (!cleanedPath) return;
+      candidates.add(cleanedPath);
+      candidates.add(cleanedPath.replace(/\\/g, '/'));
+      const parts = cleanedPath.split('\\').filter(Boolean);
+      if (parts.length > 0) {
+        const base = stripTrailingPunct(parts[parts.length - 1]);
+        if (base) candidates.add(base);
+      }
     });
   }
 
-  // 4. Words, filenames, and service identifiers
-  const wordMatches = text.match(/[a-zA-Z0-9_.-]{3,}/g);
+  // 4. Words, filenames, Cyrillic terms, short (1-2 char) and service identifiers
+  const wordMatches = text.match(/[\p{L}\p{N}_.-]+/gu);
+  const cleanedWords: string[] = [];
   if (wordMatches) {
-    wordMatches.forEach((w) => candidates.add(w.trim()));
+    wordMatches.forEach((w) => {
+      const trimmed = w.trim();
+      const cleaned = stripPunct(trimmed);
+      if (cleaned.length > 0) {
+        candidates.add(cleaned);
+        cleanedWords.push(cleaned);
+      }
+      // Preserve dotfiles (e.g. .hidden_daemon) with only trailing punctuation stripped
+      const trailingStripped = stripTrailingPunct(trimmed);
+      if (trailingStripped.startsWith('.') && trailingStripped.length > 1) {
+        candidates.add(trailingStripped);
+      }
+    });
   }
 
-  // 5. MAC addresses (e.g. 00:0c:29:ab:cd:ef or 00-0c-29-ab-cd-ef)
+  // 5. Multi-word n-grams (2 to 4 words) for community cases with multi-word IoCs
+  const maxWordsForNgrams = Math.min(cleanedWords.length, 400);
+  for (let i = 0; i < maxWordsForNgrams; i++) {
+    for (let n = 2; n <= 4 && i + n <= maxWordsForNgrams; n++) {
+      candidates.add(cleanedWords.slice(i, i + n).join(' '));
+    }
+  }
+
+  // 6. MAC addresses (e.g. 00:0c:29:ab:cd:ef or 00-0c-29-ab-cd-ef)
   const macMatches = text.match(/\b(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}\b/g);
   if (macMatches) {
     macMatches.forEach((mac) => {
@@ -374,7 +434,7 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
     },
     remediationPlan: {
       minLength: 35,
-      requiredRoots: ['ключ', 'sudoers', 'chmod', 'удален', 'ротац', 'парол', 'suid', 'revok', 'rotat', 'remov'],
+      requiredRoots: ['ключ', 'sudoers', 'chmod', 'удал', 'ротац', 'парол', 'suid', 'revok', 'rotat', 'remov'],
       minRootMatches: 2,
       genericHint: 'План устранения должен включать минимум 2 конкретных шага: ротацию ключей, очистку sudoers или удаление SUID-бита/бэкдора.'
     }
@@ -508,7 +568,7 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
     },
     remediationPlan: {
       minLength: 35,
-      requiredRoots: ['парол', 'cron', 'chmod', 'удален', 'сегмент', 'файрвол', 'блокиров'],
+      requiredRoots: ['парол', 'cron', 'chmod', 'удал', 'сегмент', 'файрвол', 'блокиров'],
       minRootMatches: 2,
       genericHint: 'Укажите конкретные меры реагирования: сброс паролей, очистка /etc/crontab, снятие прав SUID и сетевая блокировка C2 IP.'
     }
@@ -550,7 +610,7 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
     },
     remediationPlan: {
       minLength: 35,
-      requiredRoots: ['отключ', 'удален', 'gpo', 'реестр', 'edr', 'макрос', 'служб', 'политик'],
+      requiredRoots: ['отключ', 'удал', 'gpo', 'реестр', 'edr', 'макрос', 'служб', 'политик'],
       minRootMatches: 2,
       genericHint: 'Укажите шаги реагирования: остановка службы, удаление файла из Public, очистка ключа Run и запрет макросов через GPO.'
     }

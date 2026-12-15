@@ -37,42 +37,87 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
   }
 
   const mouthToggleRef = useRef(false);
+  const emotionRef = useRef(emotion);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastSoundAtRef = useRef(0);
+
+  useEffect(() => {
+    emotionRef.current = emotion;
+  }, [emotion]);
 
   // Typewriter effect & smooth talking animation
   useEffect(() => {
     let idx = 0;
     let mouthTick = 0;
 
-    const timer = setInterval(() => {
+    timerRef.current = setInterval(() => {
       if (idx < fullText.length) {
         setDisplayedText(fullText.slice(0, idx + 1));
-        sound.playKeyClick();
+        const now = Date.now();
+        if (idx % 3 === 0 && now - lastSoundAtRef.current >= 85) {
+          sound.playKeyClick();
+          lastSoundAtRef.current = now;
+        }
         idx++;
         mouthTick++;
 
         // Toggle mouth frame only every 4th character (~120ms) for smooth natural talking
         if (mouthTick % 4 === 0) {
-          if (emotion === 'idle' || emotion === 'talking') {
+          const currentEmotion = emotionRef.current;
+          if (currentEmotion === 'idle' || currentEmotion === 'talking') {
             mouthToggleRef.current = !mouthToggleRef.current;
             setFrame(mouthToggleRef.current ? 'talking1' : 'talking2');
           }
         }
       } else {
-        clearInterval(timer);
-        if (emotion === 'grinning') setFrame('grinning');
-        else if (emotion === 'angry') setFrame('angry');
-        else if (emotion === 'glitch') setFrame('glitch');
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        const currentEmotion = emotionRef.current;
+        if (currentEmotion === 'grinning') setFrame('grinning');
+        else if (currentEmotion === 'angry') setFrame('angry');
+        else if (currentEmotion === 'glitch') setFrame('glitch');
         else setFrame('idle');
       }
     }, 28);
 
-    return () => clearInterval(timer);
-  }, [fullText, emotion]);
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [fullText]);
 
-  // Next quote
+  const finishTypingNow = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setDisplayedText(fullText);
+    const currentEmotion = emotionRef.current;
+    if (currentEmotion === 'grinning') setFrame('grinning');
+    else if (currentEmotion === 'angry') setFrame('angry');
+    else if (currentEmotion === 'glitch') setFrame('glitch');
+    else setFrame('idle');
+  };
+
+  // Next quote (or skip typing if still animating)
   const handleNextQuote = () => {
+    if (displayedText.length < fullText.length) {
+      finishTypingNow();
+      return;
+    }
     sound.playBeep(920, 0.05);
     setCurrentQuoteIndex((prev) => (prev + 1) % SILVERHAND_QUOTES.length);
+  };
+
+  const handleContainerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      handleNextQuote();
+    }
   };
 
   const getFrameArt = () => {
@@ -85,7 +130,10 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
   };
 
   return (
-    <div className={`border border-[#00ff66]/40 bg-[#020704]/90 p-3 sm:p-4 rounded shadow-[0_0_15px_rgba(0,255,102,0.15)] relative min-h-[160px] ${inline ? 'w-full' : 'my-4'}`}>
+    <div
+      onKeyDown={handleContainerKeyDown}
+      className={`border border-[#00ff66]/40 bg-[#020704]/90 p-3 sm:p-4 rounded shadow-[0_0_15px_rgba(0,255,102,0.15)] relative min-h-[160px] ${inline ? 'w-full' : 'my-4'}`}
+    >
       {/* Top Header Tag */}
       <div className="flex items-center justify-between border-b border-[#00ff66]/30 pb-2 mb-3 text-xs tracking-wider">
         <div className="flex items-center gap-2">
@@ -98,7 +146,9 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
           </span>
           {onDismiss && (
             <button
+              type="button"
               onClick={onDismiss}
+              aria-label="Скрыть Конструкта ZERO"
               className="text-[#ff3366] hover:bg-[#ff3366]/20 px-1.5 py-0.5 text-xs font-bold transition-colors cursor-pointer"
             >
               [X]
@@ -109,8 +159,17 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
 
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
         {/* Animated ASCII Face - Strictly Fixed Dimensions to prevent ANY layout shift */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={handleNextQuote}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleNextQuote();
+            }
+          }}
+          aria-label="Переключить мысль Конструкта ZERO"
           title="Кликни, чтобы переключить мысль Конструкта"
           className="cursor-pointer group flex-shrink-0 select-none bg-black/80 border border-[#00ff66]/30 hover:border-[#00ff66] p-2 rounded transition-all duration-200 text-center w-[190px] h-[135px] flex flex-col items-center justify-between overflow-hidden"
         >
@@ -124,7 +183,14 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
 
         {/* Dialogue Box - Stable Minimum Height */}
         <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch">
-          <div className="bg-[#010402] border border-[#00ff66]/20 p-3 rounded font-mono text-xs sm:text-sm leading-relaxed text-[#caffd8] relative min-h-[96px] flex flex-col justify-start">
+          <div
+            onClick={() => {
+              if (displayedText.length < fullText.length) {
+                finishTypingNow();
+              }
+            }}
+            className="bg-[#010402] border border-[#00ff66]/20 p-3 rounded font-mono text-xs sm:text-sm leading-relaxed text-[#caffd8] relative min-h-[96px] flex flex-col justify-start cursor-pointer"
+          >
             <div>
               <span className="text-[#00ff66] font-bold mr-1.5">&gt;&gt;</span>
               {displayedText}
@@ -134,9 +200,14 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
 
           <div className="flex justify-between items-center mt-2 text-[10px] sm:text-[11px] text-[#00ff66]/50 font-mono">
             <span>НАСТАВНИК: ДЖОННИ СИЛЬВЕРХЕНД</span>
-            <span className="hover:text-[#00ff66] cursor-pointer" onClick={handleNextQuote}>
+            <button
+              type="button"
+              onClick={handleNextQuote}
+              aria-label="Перезагрузить мысль Конструкта ZERO"
+              className="hover:text-[#00ff66] cursor-pointer bg-transparent border-0 p-0 text-inherit font-mono"
+            >
               ПЕРЕЗАГРУЗИТЬ МЫСЛЬ [TAB]
-            </span>
+            </button>
           </div>
         </div>
       </div>

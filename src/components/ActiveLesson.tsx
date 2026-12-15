@@ -30,6 +30,7 @@ export const ActiveLesson: React.FC = () => {
   if (curriculumTarget) {
     return (
       <ModularLessonPlayer
+        key={curriculumTarget.module.moduleId}
         moduleData={curriculumTarget.module}
         initialLessonId={curriculumTarget.mode === 'quiz' ? 'module_quiz' : curriculumTarget.lessonId}
         onBackToRoadmap={() => setCurrentView('roadmap')}
@@ -89,16 +90,19 @@ const SectorNodeLesson: React.FC = () => {
   const [rootCause, setRootCause] = useState('');
   const [remediation, setRemediation] = useState('');
   const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportEvaluation, setReportEvaluation] = useState<ReportEvaluationResult | null>(null);
 
   // Interactive VFS in Boss Raid
   const [showVfsTerminal, setShowVfsTerminal] = useState(false);
   const [vfsSession] = useState<VfsSession>(() => createVfsSession('boss_sector_0'));
   const [vfsInput, setVfsInput] = useState('');
-  const [vfsLogs, setVfsLogs] = useState<Array<{ cmd: string; output: string }>>([
-    { cmd: 'whoami && pwd', output: 'operator\n/home/operator' },
-    { cmd: 'cat /home/operator/notes.txt', output: '[OPERATOR LOG]: Incident investigation active. Check /var/log/auth.log and SUID binaries in /usr/local/bin.' }
+  const [vfsLogs, setVfsLogs] = useState<Array<{ cmd: string; output: string; cwd: string }>>([
+    { cmd: 'whoami && pwd', output: 'operator\n/home/operator', cwd: '/home/operator' },
+    { cmd: 'cat /home/operator/notes.txt', output: '[OPERATOR LOG]: Incident investigation active. Check /var/log/auth.log and SUID binaries in /usr/local/bin.', cwd: '/home/operator' }
   ]);
+
+  const isOutOfLives = user.lives <= 0;
 
   const guideContainerRef = useRef<HTMLDivElement>(null);
   const topLessonRef = useRef<HTMLDivElement>(null);
@@ -142,9 +146,17 @@ const SectorNodeLesson: React.FC = () => {
       return;
     }
 
-    // Default regex check for other nodes
-    const regex = new RegExp(currentNode.microPractice.expectedCommandRegex, 'i');
-    if (regex.test(cliInput.trim())) {
+    // Default regex check for other nodes (guarded against invalid patterns)
+    let isCliMatch = false;
+    const trimmedCli = cliInput.trim();
+    try {
+      const regex = new RegExp(currentNode.microPractice.expectedCommandRegex, 'i');
+      isCliMatch = regex.test(trimmedCli);
+    } catch {
+      isCliMatch = trimmedCli.toLowerCase().includes(currentNode.microPractice.expectedCommandRegex.toLowerCase());
+    }
+
+    if (isCliMatch) {
       sound.playSuccess();
       setCliOutput(currentNode.microPractice.successOutput);
       setCliSuccess(true);
@@ -207,7 +219,7 @@ const SectorNodeLesson: React.FC = () => {
 
   // Quiz answer handler
   const handleSelectQuizOption = (optionIdx: number) => {
-    if (quizAnswered) return;
+    if (quizAnswered || isOutOfLives) return;
     setSelectedOption(optionIdx);
     setQuizAnswered(true);
 
@@ -234,6 +246,7 @@ const SectorNodeLesson: React.FC = () => {
   };
 
   const handleNextQuizQuestion = () => {
+    if (isOutOfLives) return;
     sound.playBeep(980, 0.04);
     const quizList = isBossFight ? currentSector.bossChallenge.questions : currentNode.quiz;
     if (currentQuizIdx + 1 < quizList.length) {
@@ -243,7 +256,7 @@ const SectorNodeLesson: React.FC = () => {
     } else {
       // Quiz finished for this node! Check passing score (>= 50%)
       const totalQuestions = quizList.length;
-      const percentage = Math.round((quizScore / totalQuestions) * 100);
+      const percentage = totalQuestions > 0 ? Math.round((quizScore / totalQuestions) * 100) : 0;
       const isPass = percentage >= 50;
 
       setQuizFinished(true);
@@ -267,6 +280,7 @@ const SectorNodeLesson: React.FC = () => {
   };
 
   const handleRetryQuiz = () => {
+    if (isOutOfLives) return;
     sound.playBeep(1000, 0.04);
     setCurrentQuizIdx(0);
     setSelectedOption(null);
@@ -304,6 +318,8 @@ const SectorNodeLesson: React.FC = () => {
   // Boss Fight Report submission handler with zero-knowledge evaluation
   const handleSubmitReport = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingReport || reportSubmitted || isOutOfLives) return;
+    setIsSubmittingReport(true);
     const bossKey = activeNodeId && REPORT_RUBRICS[activeNodeId] ? activeNodeId : 'boss_fight_0';
     const rubric = REPORT_RUBRICS[bossKey];
     const result = evaluateIncidentReport(
@@ -331,7 +347,7 @@ const SectorNodeLesson: React.FC = () => {
         grade: result.percentage >= 90 ? 'PERFECT' : 'APPROVED',
         scoreXp: 300
       });
-      if (activeNodeId) completeNode(activeNodeId);
+      completeNode(activeNodeId || bossKey, 300);
       setReportSubmitted(true);
       setZeroEmotion('grinning');
       setZeroComment(result.zeroComment);
@@ -342,6 +358,7 @@ const SectorNodeLesson: React.FC = () => {
         origin: { y: 0.5 }
       });
     } else {
+      setIsSubmittingReport(false);
       sound.playError();
       setZeroEmotion('angry');
       setZeroComment(result.zeroComment);
@@ -353,15 +370,20 @@ const SectorNodeLesson: React.FC = () => {
     e.preventDefault();
     if (!vfsInput.trim()) return;
     const cmdToRun = vfsInput;
+    const promptCwd = vfsSession.cwd;
     setVfsInput('');
     try {
       const res = vfsSession.execute(cmdToRun);
       sound.playKeyClick();
-      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output }]);
+      if (res.output === '\x1b[2J\x1b[H') {
+        setVfsLogs([]);
+      } else {
+        setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output, cwd: promptCwd }]);
+      }
     } catch (err) {
       sound.playError();
       const errorMsg = err instanceof Error ? err.message : String(err);
-      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}` }]);
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}`, cwd: promptCwd }]);
     }
   };
 
@@ -370,19 +392,19 @@ const SectorNodeLesson: React.FC = () => {
   return (
     <div ref={topLessonRef} className="space-y-6 pb-20 max-w-3xl mx-auto scroll-mt-20">
       {/* Top Header & Progress */}
-      <div className="flex items-center justify-between border-b border-[#00ff66]/30 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00ff66]/30 pb-3">
         <button
           onClick={() => setCurrentView('roadmap')}
-          className="flex items-center gap-1.5 text-xs text-[#00ff66]/70 hover:text-[#00ff66] font-mono cursor-pointer"
+          className="flex items-center gap-1.5 text-xs text-[#00ff66]/70 hover:text-[#00ff66] font-mono cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> ВЕРНУТЬСЯ К КАРТЕ
         </button>
 
-        <div className="flex items-center gap-1 text-[11px] font-bold">
+        <div className="flex items-center gap-1 text-[11px] font-bold overflow-x-auto max-w-full pb-1">
           {stageTitles.map((st, i) => (
             <span
               key={st}
-              className={`px-2 py-0.5 rounded ${
+              className={`px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${
                 stage === i
                   ? 'bg-[#00ff66] text-black font-bold'
                   : stage > i
@@ -470,7 +492,7 @@ const SectorNodeLesson: React.FC = () => {
                       {vfsLogs.map((log, i) => (
                         <div key={i} className="space-y-0.5">
                           <div className="text-[#00ff66]">
-                            operator@cyberzero:{vfsSession.cwd}$ {log.cmd}
+                            operator@cyberzero:{log.cwd}$ {log.cmd}
                           </div>
                           <div className="text-gray-300 whitespace-pre-wrap">{log.output}</div>
                         </div>
@@ -482,6 +504,7 @@ const SectorNodeLesson: React.FC = () => {
                         type="text"
                         value={vfsInput}
                         onChange={(e) => setVfsInput(e.target.value)}
+                        aria-label="VFS terminal command"
                         placeholder="ls -la, cat /etc/sudoers, find / -perm -4000, crontab -l..."
                         className="flex-1 bg-transparent text-xs font-mono text-[#00ff66] outline-none"
                       />
@@ -536,6 +559,7 @@ const SectorNodeLesson: React.FC = () => {
                 type="text"
                 value={cliInput}
                 onChange={(e) => setCliInput(e.target.value)}
+                aria-label="CLI practice command"
                 placeholder={currentNode.microPractice.hint}
                 className="flex-1 bg-transparent text-[#00ff66] outline-none font-mono placeholder:text-gray-600"
                 autoFocus
@@ -611,13 +635,14 @@ const SectorNodeLesson: React.FC = () => {
           {/* Salted Hash Flag Verification Form */}
           <form onSubmit={handleVerifyFlag} className="border-t border-[#00ff66]/20 pt-3 space-y-3">
             <div>
-              <label className="text-xs font-bold text-[#00ff66] block mb-1">
+              <label htmlFor="ctf-flag-input" className="text-xs font-bold text-[#00ff66] block mb-1">
                 {currentNode.externalLab.validationType === 'artifact_verification'
                   ? 'ПОДТВЕРЖДАЮЩИЙ АРТЕФАКТ / ПАРОЛЬ ПОЛИГОНА:'
                   : 'ФЛАГ ПРОХОЖДЕНИЯ ПОЛИГОНА:'}
               </label>
               <div className="flex gap-2">
                 <input
+                  id="ctf-flag-input"
                   type="text"
                   value={flagInput}
                   onChange={(e) => setFlagInput(e.target.value)}
@@ -673,58 +698,102 @@ const SectorNodeLesson: React.FC = () => {
       {/* STAGE 3: QUIZ */}
       {stage === 3 && (
         <div className="border border-[#00ff66]/40 bg-[#020804] p-5 rounded space-y-4">
-          {quizFinished && !quizPassed ? (
-            /* Quiz Failed (< 50%) Blocking Screen */
-            <div className="border-2 border-red-900 bg-[#120204] p-5 rounded text-center space-y-4 font-mono">
-              <div className="w-12 h-12 rounded-full bg-red-950 border border-red-600 flex items-center justify-center mx-auto text-red-500">
-                <AlertTriangle className="w-6 h-6" />
+          {isOutOfLives && (
+            <div className="border-2 border-[#ff3366] bg-[#1a040a] p-4 rounded space-y-3 font-mono">
+              <div className="flex items-start gap-2.5 text-[#ff3366]">
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold uppercase">
+                    КРИТИЧЕСКИЙ СБОЙ: 0 HP // СИСТЕМА ЗАБЛОКИРОВАНА
+                  </h3>
+                  <p className="text-xs text-red-200 font-sans leading-relaxed">
+                    Ваше здоровье ядра (HP) упало до нуля. Прохождение и завершение квиза заблокировано. Восстановите HP в Блиц-Аркаде или вернитесь на главную панель.
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <span className="text-[10px] tracking-widest text-red-400 uppercase block font-mono">
-                  // ДОСТУП ЗАБЛОКИРОВАН: НИЗКАЯ ТОЧНОСТЬ
-                </span>
-                <h3 className="text-base font-bold text-red-400 mt-1 uppercase">
-                  ТЕСТ УЗЛА НЕ СДАН ({Math.round((quizScore / (isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length)) * 100)}%)
-                </h3>
-              </div>
-
-              <div className="p-3 bg-black/70 border border-red-800/60 rounded text-xs space-y-1.5">
-                <p className="text-gray-300">
-                  Правильных ответов:{' '}
-                  <span className="font-bold text-red-400">{quizScore}</span> из{' '}
-                  <span className="font-bold text-white">
-                    {isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length}
-                  </span>
-                </p>
-                <p className="text-[11px] text-red-300 leading-relaxed font-sans">
-                  Для завершения узла и перехода к следующим этапам необходимо набрать не менее <strong>50% правильных ответов</strong>. Пересдайте тест или вернитесь к теории.
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   type="button"
-                  onClick={handleRetryQuiz}
-                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-red-950 hover:bg-red-900 border border-red-600 text-red-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={() => setCurrentView('blitz')}
+                  className="flex-1 py-2 px-3 rounded bg-[#ff3366] text-black text-xs font-bold hover:bg-[#ff668c] transition-all cursor-pointer"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                  ПЕРЕСДАТЬ ТЕСТ
+                  ВОССТАНОВИТЬ HP В БЛИЦ-АРКАДЕ →
                 </button>
                 <button
                   type="button"
-                  onClick={handleBackToTheoryFromQuiz}
-                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-gray-700 hover:bg-gray-800 text-gray-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={() => setCurrentView('dashboard')}
+                  className="flex-1 py-2 px-3 rounded border border-[#ff3366]/60 text-[#ff3366] hover:bg-[#ff3366]/10 text-xs font-bold transition-all cursor-pointer"
                 >
-                  <ArrowLeft className="w-4 h-4" />
-                  ПОВТОРИТЬ ТЕОРИЮ
+                  ПЕРЕЙТИ НА ДАШБОРД
                 </button>
               </div>
             </div>
+          )}
+
+          {quizFinished && !quizPassed ? (
+            /* Quiz Failed (< 50%) Blocking Screen */
+            (() => {
+              const totalQ = isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length;
+              const failPercentage = totalQ > 0 ? Math.round((quizScore / totalQ) * 100) : 0;
+              return (
+                <div className="border-2 border-red-900 bg-[#120204] p-5 rounded text-center space-y-4 font-mono">
+                  <div className="w-12 h-12 rounded-full bg-red-950 border border-red-600 flex items-center justify-center mx-auto text-red-500">
+                    <AlertTriangle className="w-6 h-6" />
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] tracking-widest text-red-400 uppercase block font-mono">
+                      // ДОСТУП ЗАБЛОКИРОВАН: НИЗКАЯ ТОЧНОСТЬ
+                    </span>
+                    <h3 className="text-base font-bold text-red-400 mt-1 uppercase">
+                      ТЕСТ УЗЛА НЕ СДАН ({failPercentage}%)
+                    </h3>
+                  </div>
+
+                  <div className="p-3 bg-black/70 border border-red-800/60 rounded text-xs space-y-1.5">
+                    <p className="text-gray-300">
+                      Правильных ответов:{' '}
+                      <span className="font-bold text-red-400">{quizScore}</span> из{' '}
+                      <span className="font-bold text-white">{totalQ}</span>
+                    </p>
+                    <p className="text-[11px] text-red-300 leading-relaxed font-sans">
+                      Для завершения узла и перехода к следующим этапам необходимо набрать не менее <strong>50% правильных ответов</strong>. Пересдайте тест или вернитесь к теории.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={isOutOfLives}
+                      onClick={handleRetryQuiz}
+                      className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-red-950 hover:bg-red-900 border border-red-600 text-red-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      ПЕРЕСДАТЬ ТЕСТ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBackToTheoryFromQuiz}
+                      className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-gray-700 hover:bg-gray-800 text-gray-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      ПОВТОРИТЬ ТЕОРИЮ
+                    </button>
+                  </div>
+                </div>
+              );
+            })()
           ) : (
             (() => {
               const quizList = isBossFight ? currentSector.bossChallenge.questions : currentNode.quiz;
               const currentQ = quizList[currentQuizIdx];
+              if (!currentQ) {
+                return (
+                  <div className="text-xs text-gray-400 font-mono">
+                    Вопросы для этого узла не найдены.
+                  </div>
+                );
+              }
 
               return (
                 <>
@@ -756,14 +825,16 @@ const SectorNodeLesson: React.FC = () => {
                           } else {
                             btnStyle = 'border-gray-800 opacity-50';
                           }
+                        } else if (isOutOfLives) {
+                          btnStyle = 'border-gray-800 bg-black/30 text-gray-600 opacity-50 cursor-not-allowed';
                         }
 
                         return (
                           <button
                             key={idx}
-                            disabled={quizAnswered}
+                            disabled={quizAnswered || isOutOfLives}
                             onClick={() => handleSelectQuizOption(idx)}
-                            className={`w-full text-left p-3 rounded border text-xs leading-relaxed transition-all flex items-start gap-2.5 cursor-pointer ${btnStyle}`}
+                            className={`w-full text-left p-3 rounded border text-xs leading-relaxed transition-all flex items-start gap-2.5 cursor-pointer disabled:cursor-not-allowed ${btnStyle}`}
                           >
                             <span className="font-mono text-[#00ff66] font-bold">[{idx + 1}]</span>
                             <span>{opt}</span>
@@ -782,7 +853,7 @@ const SectorNodeLesson: React.FC = () => {
                     )}
                   </div>
 
-                  {quizAnswered && (
+                  {quizAnswered && !isOutOfLives && (
                     <div className="flex justify-end pt-2">
                       <button
                         onClick={handleNextQuizQuestion}
@@ -822,10 +893,11 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 1. Executive Summary */}
               <div>
-                <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                <label htmlFor="boss-exec-summary" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                   1. EXECUTIVE SUMMARY (Резюме инцидента для руководства):
                 </label>
                 <textarea
+                  id="boss-exec-summary"
                   value={execSummary}
                   onChange={(e) => setExecSummary(e.target.value)}
                   placeholder="Краткое описание атаки, скомпрометированный сервер и масштаб угрозы..."
@@ -844,10 +916,11 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 2. Timeline and IoCs */}
               <div>
-                <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                <label htmlFor="boss-timeline-iocs" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                   2. TIMELINE & IOCS (Хронология и индикаторы компрометации):
                 </label>
                 <textarea
+                  id="boss-timeline-iocs"
                   value={timelineIocs}
                   onChange={(e) => setTimelineIocs(e.target.value)}
                   placeholder="Внешний IP-адрес атакующего, время входа, скомпрометированный аккаунт, путь к бинарнику с правами SUID..."
@@ -866,10 +939,11 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 3. Root Cause Analysis */}
               <div>
-                <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                <label htmlFor="boss-root-cause" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                   3. ROOT CAUSE ANALYSIS (Техническая первопричина взлома):
                 </label>
                 <textarea
+                  id="boss-root-cause"
                   value={rootCause}
                   onChange={(e) => setRootCause(e.target.value)}
                   placeholder="Вектор первоначального проникновения через SSH и механизм повышения привилегий через sudo find / GTFOBins..."
@@ -888,10 +962,11 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 4. Remediation Plan */}
               <div>
-                <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                <label htmlFor="boss-remediation" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                   4. REMEDIATION & HARDENING (План устранения и защиты):
                 </label>
                 <textarea
+                  id="boss-remediation"
                   value={remediation}
                   onChange={(e) => setRemediation(e.target.value)}
                   placeholder="Конкретные действия: ротация SSH-ключей, очистка /etc/sudoers, удаление SUID-бита / бинарника..."
@@ -916,9 +991,10 @@ const SectorNodeLesson: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full bg-[#00ff66] text-black font-bold py-2.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer uppercase tracking-wider"
+                disabled={isSubmittingReport || reportSubmitted}
+                className="w-full bg-[#00ff66] text-black font-bold py-2.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                ЗАЩИТИТЬ ОТЧЕТ И СДАТЬ БОСС-РЕЙД (+300 XP)
+                {isSubmittingReport ? 'ОТПРАВКА ОТЧЕТА...' : 'ЗАЩИТИТЬ ОТЧЕТ И СДАТЬ БОСС-РЕЙД (+300 XP)'}
               </button>
             </form>
           ) : (

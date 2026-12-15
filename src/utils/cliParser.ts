@@ -77,7 +77,11 @@ export function tokenizeCommandLine(input: string): string[] {
     const ch = input[i];
 
     if (escaped) {
-      current += ch;
+      if (inDoubleQuote && ch !== '"' && ch !== '\\' && ch !== '$' && ch !== '`') {
+        current += '\\' + ch;
+      } else {
+        current += ch;
+      }
       escaped = false;
       continue;
     }
@@ -142,24 +146,8 @@ export function parseSingleCommand(
     const token = rawTokens[i];
 
     // Check redirections
-    if (token === '2>/dev/null') {
-      parsed.redirects.stderr = '/dev/null';
-      i++;
-      continue;
-    }
     if (token === '2>&1') {
       parsed.redirects.stderr = '&1';
-      i++;
-      continue;
-    }
-    if (token === '>/dev/null' || token === '1>/dev/null') {
-      parsed.redirects.stdout = '/dev/null';
-      i++;
-      continue;
-    }
-    if (token === '&>/dev/null') {
-      parsed.redirects.stdout = '/dev/null';
-      parsed.redirects.stderr = '/dev/null';
       i++;
       continue;
     }
@@ -168,9 +156,37 @@ export function parseSingleCommand(
       i += 2;
       continue;
     }
+    if (token.startsWith('2>') && token.length > 2) {
+      parsed.redirects.stderr = token.slice(2);
+      i++;
+      continue;
+    }
+    if (token === '&>' && i + 1 < rawTokens.length) {
+      parsed.redirects.stdout = rawTokens[i + 1];
+      parsed.redirects.stderr = rawTokens[i + 1];
+      i += 2;
+      continue;
+    }
+    if (token.startsWith('&>') && token.length > 2) {
+      const target = token.slice(2);
+      parsed.redirects.stdout = target;
+      parsed.redirects.stderr = target;
+      i++;
+      continue;
+    }
     if ((token === '>' || token === '1>') && i + 1 < rawTokens.length) {
       parsed.redirects.stdout = rawTokens[i + 1];
       i += 2;
+      continue;
+    }
+    if (token.startsWith('1>') && token.length > 2) {
+      parsed.redirects.stdout = token.slice(2);
+      i++;
+      continue;
+    }
+    if (token.startsWith('>') && token.length > 1) {
+      parsed.redirects.stdout = token.slice(1);
+      i++;
       continue;
     }
 
@@ -220,6 +236,7 @@ export function parseCommandLine(input: string): ParsedPipeline {
     }
     if (ch === '\\' && !inSingleQuote) {
       escaped = true;
+      current += ch;
       continue;
     }
     if (ch === "'" && !inDoubleQuote) {
@@ -274,7 +291,24 @@ export function validateCliCommand(input: string, spec: CliValidationSpec): CliV
     };
   }
 
-  // 2. Check required positional arguments
+  // 2. Check allowed pipes (when declared)
+  if (spec.allowedPipes !== undefined && parsed.commands.length > 1) {
+    const allowedPipeSet = new Set(spec.allowedPipes.map((p) => p.toLowerCase()));
+    for (const pipedCmd of parsed.commands.slice(1)) {
+      if (!allowedPipeSet.has(pipedCmd.command.toLowerCase())) {
+        return {
+          valid: false,
+          feedback:
+            spec.allowedPipes.length === 0
+              ? `Конвейеры (|) не разрешены для этой команды (обнаружено "${pipedCmd.command}").`
+              : `Недопустимая команда в конвейере: "${pipedCmd.command}". Разрешены: ${spec.allowedPipes.join(', ')}.`,
+          parsed
+        };
+      }
+    }
+  }
+
+  // 3. Check required positional arguments
   if (spec.requiredArgs && spec.requiredArgs.length > 0) {
     for (const reqArg of spec.requiredArgs) {
       const hasArg = primary.args.some((a) => a.toLowerCase() === reqArg.toLowerCase());
@@ -293,12 +327,20 @@ export function validateCliCommand(input: string, spec: CliValidationSpec): CliV
     expectedFlags: Record<string, string | string[] | boolean>
   ): boolean => {
     for (const [flag, expectedVal] of Object.entries(expectedFlags)) {
-      if (!(flag in primary.flags)) return false;
+      const hasFlag = flag in primary.flags;
 
-      const actualVal = primary.flags[flag];
       if (typeof expectedVal === 'boolean') {
-        if (expectedVal !== true) return false;
-      } else if (Array.isArray(expectedVal)) {
+        if (expectedVal === false) {
+          if (hasFlag) return false;
+          continue;
+        }
+        if (!hasFlag) return false;
+        continue;
+      }
+
+      if (!hasFlag) return false;
+      const actualVal = primary.flags[flag];
+      if (Array.isArray(expectedVal)) {
         if (typeof actualVal !== 'string') return false;
         const matchesOne = expectedVal.some(
           (opt) => opt.toLowerCase() === actualVal.toLowerCase()
@@ -367,9 +409,18 @@ export const SUID_SEARCH_VALIDATION_SPEC: CliValidationSpec = {
   allowedCommands: ['find'],
   requiredArgs: ['/'],
   allowedAlternativeFlags: [
-    { '-perm': ['-4000', '/4000', '-u=s', '4000'] },
-    { '-perm': ['-4000', '/4000', '-u=s', '4000'], '-type': 'f' }
+    { '-perm': ['-4000', '/4000', '-u=s', '4000'] }
   ],
+  customValidator: (parsed) => {
+    const typeFlag = parsed.commands[0]?.flags['-type'];
+    if (typeFlag !== undefined && typeFlag !== 'f') {
+      return {
+        valid: false,
+        feedback: 'Для поиска SUID-бинарников используйте -type f (или опустите -type), но не -type d.'
+      };
+    }
+    return { valid: true };
+  },
   recommendedRedirection: {
     stderr: '/dev/null',
     tipOnMissing: 'Совет от ZERO: В следующий раз добавь `2>/dev/null` в конец, чтобы подавить тысячи ошибок Permission denied из /proc и /sys.'

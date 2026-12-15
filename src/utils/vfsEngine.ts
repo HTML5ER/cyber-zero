@@ -1,13 +1,22 @@
 import { tokenizeCommandLine } from './cliParser';
 
+const MAX_REGEX_PATTERN_LENGTH = 256;
+
 /**
- * Safely compiles regular expressions, preventing unhandled SyntaxErrors on invalid inputs (e.g. '[').
+ * Safely compiles regular expressions, preventing unhandled SyntaxErrors and ReDoS on invalid/complex inputs.
  */
 export function createSafeRegExp(
   pattern: string,
   flags = '',
   cmd = 'grep'
 ): { regex: RegExp; error?: never } | { regex?: never; error: string } {
+  if (pattern.length > MAX_REGEX_PATTERN_LENGTH) {
+    return { error: `${cmd}: Pattern too long` };
+  }
+  // Guard against nested quantifiers / catastrophic backtracking (ReDoS)
+  if (/(\([^)]*[+*][^)]*\)[+*?{])|([+*?]\s*[+*?{])/.test(pattern)) {
+    return { error: `${cmd}: Pattern too complex` };
+  }
   try {
     return { regex: new RegExp(pattern, flags) };
   } catch {
@@ -25,6 +34,137 @@ export function createSafeRegExp(
     }
     return { error: `${cmd}: Unmatched ${pattern}` };
   }
+}
+
+/**
+ * Strips shell redirections (e.g. 2>/dev/null, 2>&1) only when outside single/double quotes.
+ */
+function stripUnquotedRedirections(input: string): string {
+  let result = '';
+  let inSingleQuote = false;
+  let inDoubleQuote = false;
+  let escaped = false;
+  let i = 0;
+
+  while (i < input.length) {
+    const ch = input[i];
+
+    if (escaped) {
+      result += ch;
+      escaped = false;
+      i++;
+      continue;
+    }
+
+    if (ch === '\\' && !inSingleQuote) {
+      escaped = true;
+      result += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === "'" && !inDoubleQuote) {
+      inSingleQuote = !inSingleQuote;
+      result += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '"' && !inSingleQuote) {
+      inDoubleQuote = !inDoubleQuote;
+      result += ch;
+      i++;
+      continue;
+    }
+
+    if (!inSingleQuote && !inDoubleQuote) {
+      const rest = input.slice(i);
+      const redirMatch = rest.match(/^(?:(?:2>|1>|>|&>)\s*\/dev\/null|2>&1)(?=\s|$)/);
+      if (redirMatch) {
+        i += redirMatch[0].length;
+        continue;
+      }
+    }
+
+    result += ch;
+    i++;
+  }
+
+  return result.trim();
+}
+
+/**
+ * Converts a 9-char permission string (e.g. "rwsr-xr-x") to an octal mode number.
+ */
+function permissionsToOctal(perm: string): number {
+  if (perm.length < 9) return 0;
+  let mode = 0;
+  if (perm[0] === 'r') mode |= 0o400;
+  if (perm[1] === 'w') mode |= 0o200;
+  if (perm[2] === 'x' || perm[2] === 's') mode |= 0o100;
+  if (perm[2] === 's' || perm[2] === 'S') mode |= 0o4000;
+
+  if (perm[3] === 'r') mode |= 0o040;
+  if (perm[4] === 'w') mode |= 0o020;
+  if (perm[5] === 'x' || perm[5] === 's') mode |= 0o010;
+  if (perm[5] === 's' || perm[5] === 'S') mode |= 0o2000;
+
+  if (perm[6] === 'r') mode |= 0o004;
+  if (perm[7] === 'w') mode |= 0o002;
+  if (perm[8] === 'x' || perm[8] === 't') mode |= 0o001;
+  if (perm[8] === 't' || perm[8] === 'T') mode |= 0o1000;
+  return mode;
+}
+
+/**
+ * Evaluates a `find -perm` filter against a permission string.
+ */
+function matchesPermFilter(perm: string, filter: string): boolean {
+  const mode = permissionsToOctal(perm);
+  let modePrefix: 'exact' | 'all' | 'any' = 'exact';
+  let spec = filter;
+
+  if (filter.startsWith('-')) {
+    modePrefix = 'all';
+    spec = filter.slice(1);
+  } else if (filter.startsWith('/')) {
+    modePrefix = 'any';
+    spec = filter.slice(1);
+  }
+
+  let mask = 0;
+  if (/^[0-7]{1,4}$/.test(spec)) {
+    mask = parseInt(spec, 8);
+  } else if (spec === 'u=s') {
+    mask = 0o4000;
+  } else if (spec === 'g=s') {
+    mask = 0o2000;
+  } else if (spec === 'o=t') {
+    mask = 0o1000;
+  } else {
+    return false;
+  }
+
+  if (modePrefix === 'all') return (mode & mask) === mask;
+  if (modePrefix === 'any') return (mode & mask) !== 0;
+  return mode === mask;
+}
+
+/**
+ * Parses and checks a `find -size` filter (e.g. +100c, -1k, 512).
+ */
+function matchesSizeFilter(fileSize: number, filter: string): boolean {
+  const m = filter.match(/^([+-]?)(\d+)([ckMG]?)$/);
+  if (!m) return false;
+  const op = m[1];
+  const val = parseInt(m[2], 10);
+  const unit = m[3];
+  const multiplier =
+    unit === 'k' ? 1024 : unit === 'M' ? 1024 * 1024 : unit === 'G' ? 1024 * 1024 * 1024 : 1;
+  const targetBytes = val * multiplier;
+  if (op === '+') return fileSize > targetBytes;
+  if (op === '-') return fileSize < targetBytes;
+  return fileSize === targetBytes;
 }
 
 /**
@@ -66,14 +206,19 @@ export class VfsSession {
   public resolvePath(pathInput: string): string {
     const trimmed = pathInput.trim();
     if (!trimmed || trimmed === '.') return this.cwd;
-    if (trimmed === '~') return `/home/${this.user}`;
-    if (trimmed.startsWith('~/')) return `/home/${this.user}/${trimmed.slice(2)}`;
+
+    let expanded = trimmed;
+    if (expanded === '~') {
+      expanded = `/home/${this.user}`;
+    } else if (expanded.startsWith('~/')) {
+      expanded = `/home/${this.user}/${expanded.slice(2)}`;
+    }
 
     let parts: string[];
-    if (trimmed.startsWith('/')) {
-      parts = trimmed.split('/').filter(Boolean);
+    if (expanded.startsWith('/')) {
+      parts = expanded.split('/').filter(Boolean);
     } else {
-      parts = (this.cwd + '/' + trimmed).split('/').filter(Boolean);
+      parts = (this.cwd + '/' + expanded).split('/').filter(Boolean);
     }
 
     const resolved: string[] = [];
@@ -144,16 +289,61 @@ export class VfsSession {
     }
   }
 
+  private executeHeadTail(
+    args: string[],
+    pipedStdin: string | undefined,
+    cmdName: 'head' | 'tail'
+  ): { output: string; exitCode: number } {
+    let count = 10;
+    const fileArgs: string[] = [];
+
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === '-n') {
+        if (i + 1 >= args.length) {
+          return { output: `${cmdName}: option requires an argument -- 'n'`, exitCode: 1 };
+        }
+        const n = Number(args[++i]);
+        if (!Number.isInteger(n) || n < 0) {
+          return { output: `${cmdName}: invalid number of lines: '${args[i]}'`, exitCode: 1 };
+        }
+        count = n;
+      } else if (/^-n\d+$/.test(a)) {
+        count = parseInt(a.slice(2), 10);
+      } else if (/^-\d+$/.test(a)) {
+        count = parseInt(a.slice(1), 10);
+      } else if (!a.startsWith('-')) {
+        fileArgs.push(a);
+      }
+    }
+
+    let text = pipedStdin ?? '';
+    if (fileArgs.length > 0) {
+      const node = this.getNode(fileArgs[0]);
+      if (!node) {
+        return { output: `${cmdName}: cannot open '${fileArgs[0]}': No such file or directory`, exitCode: 1 };
+      }
+      if (node.type === 'dir') {
+        return { output: `${cmdName}: error reading '${fileArgs[0]}': Is a directory`, exitCode: 1 };
+      }
+      text = node.content || '';
+    } else if (pipedStdin === undefined) {
+      return { output: '', exitCode: 0 };
+    }
+
+    if (count === 0) return { output: '', exitCode: 0 };
+    const allLines = text.split('\n');
+    const lines =
+      cmdName === 'head'
+        ? allLines.slice(0, count)
+        : allLines.slice(Math.max(0, allLines.length - count));
+    return { output: lines.join('\n'), exitCode: 0 };
+  }
+
   private executeSingle(cmdSegment: string, pipedStdin?: string): { output: string; exitCode: number } {
-    // Strip redirection for emulation
-    const cleanCmd = cmdSegment
-      .replace(/\s*(?:2>|1>|>|&>)\s*\/dev\/null/g, '')
-      .replace(/\s*2>&1/g, '')
-      .trim();
-    const rawTokens = tokenizeCommandLine(cleanCmd);
-    const tokens = rawTokens.filter(
-      (t) => t !== '2>/dev/null' && t !== '2>&1' && t !== '>/dev/null' && t !== '&>/dev/null'
-    );
+    // Strip redirections only outside quotes for emulation
+    const cleanCmd = stripUnquotedRedirections(cmdSegment);
+    const tokens = tokenizeCommandLine(cleanCmd);
     if (tokens.length === 0) return { output: '', exitCode: 0 };
 
     const cmd = tokens[0].toLowerCase();
@@ -241,24 +431,11 @@ export class VfsSession {
         return { output: outputs.join('\n'), exitCode: 0 };
       }
 
-      case 'head': {
-        const text = pipedStdin ?? (args[0] ? this.getNode(args[0])?.content : '');
-        if (text === undefined) {
-          return { output: `head: cannot open '${args[0]}': No such file or directory`, exitCode: 1 };
-        }
-        const lines = text.split('\n').slice(0, 10);
-        return { output: lines.join('\n'), exitCode: 0 };
-      }
+      case 'head':
+        return this.executeHeadTail(args, pipedStdin, 'head');
 
-      case 'tail': {
-        const text = pipedStdin ?? (args[0] ? this.getNode(args[0])?.content : '');
-        if (text === undefined) {
-          return { output: `tail: cannot open '${args[0]}': No such file or directory`, exitCode: 1 };
-        }
-        const allLines = text.split('\n');
-        const lines = allLines.slice(Math.max(0, allLines.length - 10));
-        return { output: lines.join('\n'), exitCode: 0 };
-      }
+      case 'tail':
+        return this.executeHeadTail(args, pipedStdin, 'tail');
 
       case 'grep': {
         let pattern: string | null = null;
@@ -308,12 +485,16 @@ export class VfsSession {
 
         const lines = sourceText ? sourceText.split('\n') : [];
         const matched: string[] = [];
-        lines.forEach((line, idx) => {
-          const matches = invertMatch ? !regex.test(line) : regex.test(line);
-          if (matches) {
-            matched.push(showLineNumbers ? `${idx + 1}:${line}` : line);
-          }
-        });
+        try {
+          lines.forEach((line, idx) => {
+            const matches = invertMatch ? !regex.test(line) : regex.test(line);
+            if (matches) {
+              matched.push(showLineNumbers ? `${idx + 1}:${line}` : line);
+            }
+          });
+        } catch {
+          return { output: 'grep: pattern execution failed', exitCode: 2 };
+        }
 
         if (countOnly) {
           return { output: String(matched.length), exitCode: matched.length > 0 ? 0 : 1 };
@@ -362,6 +543,37 @@ export class VfsSession {
         }
         const typeFilter = typeIdx !== -1 ? args[typeIdx + 1] : null;
 
+        const userIdx = args.findIndex((a) => a === '-user');
+        if (userIdx !== -1 && userIdx + 1 >= args.length) {
+          return { output: "find: missing argument to '-user'", exitCode: 1 };
+        }
+        const userFilter = userIdx !== -1 ? args[userIdx + 1] : null;
+
+        const groupIdx = args.findIndex((a) => a === '-group');
+        if (groupIdx !== -1 && groupIdx + 1 >= args.length) {
+          return { output: "find: missing argument to '-group'", exitCode: 1 };
+        }
+        const groupFilter = groupIdx !== -1 ? args[groupIdx + 1] : null;
+
+        const sizeIdx = args.findIndex((a) => a === '-size');
+        if (sizeIdx !== -1 && sizeIdx + 1 >= args.length) {
+          return { output: "find: missing argument to '-size'", exitCode: 1 };
+        }
+        const sizeFilter = sizeIdx !== -1 ? args[sizeIdx + 1] : null;
+
+        const maxdepthIdx = args.findIndex((a) => a === '-maxdepth');
+        if (maxdepthIdx !== -1 && maxdepthIdx + 1 >= args.length) {
+          return { output: "find: missing argument to '-maxdepth'", exitCode: 1 };
+        }
+        let maxdepth = Infinity;
+        if (maxdepthIdx !== -1) {
+          const parsedDepth = Number(args[maxdepthIdx + 1]);
+          if (!Number.isInteger(parsedDepth) || parsedDepth < 0) {
+            return { output: `find: invalid argument '${args[maxdepthIdx + 1]}' to '-maxdepth'`, exitCode: 1 };
+          }
+          maxdepth = parsedDepth;
+        }
+
         const results: string[] = [];
         const startNode = this.getNode(rootPath);
         const absStart = this.resolvePath(rootPath);
@@ -384,16 +596,11 @@ export class VfsSession {
           nameRegex = safe.regex!;
         }
 
-        const walk = (curr: VfsNode, currPath: string) => {
+        const walk = (curr: VfsNode, currPath: string, depth: number) => {
           let matches = true;
 
-          if (permFilter) {
-            // SUID search matching 4000, -4000, /4000, -u=s
-            const isSuidSearch = permFilter === '-4000' || permFilter === '/4000' || permFilter === '-u=s' || permFilter === '4000';
-            if (isSuidSearch) {
-              const hasSuid = curr.permissions.includes('s');
-              if (!hasSuid) matches = false;
-            }
+          if (permFilter && !matchesPermFilter(curr.permissions, permFilter)) {
+            matches = false;
           }
 
           if (typeFilter) {
@@ -401,24 +608,36 @@ export class VfsSession {
             if (typeFilter === 'd' && curr.type !== 'dir') matches = false;
           }
 
+          if (userFilter !== null && curr.owner.split(':')[0] !== userFilter) {
+            matches = false;
+          }
+
+          if (groupFilter !== null && curr.owner.split(':')[1] !== groupFilter) {
+            matches = false;
+          }
+
+          if (sizeFilter !== null && !matchesSizeFilter(curr.size, sizeFilter)) {
+            matches = false;
+          }
+
           if (nameFilter !== null && nameRegex) {
             if (!nameRegex.test(curr.name)) matches = false;
           }
 
-          if (matches && curr !== startNode) {
+          if (matches) {
             results.push(currPath);
           }
 
-          if (curr.type === 'dir' && curr.children) {
+          if (depth < maxdepth && curr.type === 'dir' && curr.children) {
             for (const childName of Object.keys(curr.children)) {
               const child = curr.children[childName];
               const childPath = currPath === '/' ? `/${childName}` : `${currPath}/${childName}`;
-              walk(child, childPath);
+              walk(child, childPath, depth + 1);
             }
           }
         };
 
-        walk(startNode, absStart);
+        walk(startNode, absStart, 0);
         return { output: results.join('\n'), exitCode: 0 };
       }
 
@@ -490,11 +709,12 @@ Modify: ${node.mtime}`,
         }
         let text = echoArgs.join(' ');
         if (interpretEscapes) {
-          text = text
-            .replace(/\\n/g, '\n')
-            .replace(/\\t/g, '\t')
-            .replace(/\\r/g, '\r')
-            .replace(/\\\\/g, '\\');
+          text = text.replace(/\\([ntr\\])/g, (_, esc: string) => {
+            if (esc === 'n') return '\n';
+            if (esc === 't') return '\t';
+            if (esc === 'r') return '\r';
+            return '\\';
+          });
         }
         return { output: text, exitCode: 0 };
       }

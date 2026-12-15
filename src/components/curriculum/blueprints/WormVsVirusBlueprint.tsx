@@ -148,6 +148,12 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
           role="button"
           tabIndex={0}
           onClick={() => setUserTriggeredVirus(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setUserTriggeredVirus(true);
+            }
+          }}
           className="cursor-pointer"
         >
           <rect

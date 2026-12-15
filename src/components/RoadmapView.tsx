@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
@@ -89,11 +89,18 @@ export const RoadmapView: React.FC = () => {
     }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (tabsContainerRef.current && e.deltaY !== 0) {
-      tabsContainerRef.current.scrollLeft += e.deltaY;
-    }
-  };
+  useEffect(() => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   return (
     <div className="space-y-6 pb-16">
@@ -101,7 +108,9 @@ export const RoadmapView: React.FC = () => {
       <div className="relative flex items-center gap-1 border-b border-[#00ff66]/20 pb-2">
         {/* Scroll Left Button */}
         <button
+          type="button"
           onClick={() => scrollTabs('left')}
+          aria-label="Прокрутить секторы влево"
           title="Прокрутить влево"
           className="p-1.5 rounded bg-black/60 border border-[#00ff66]/30 hover:border-[#00ff66] text-[#00ff66] hover:bg-[#00ff66]/20 transition-colors flex-shrink-0 cursor-pointer"
         >
@@ -111,7 +120,6 @@ export const RoadmapView: React.FC = () => {
         {/* Scrollable Tabs Container */}
         <div 
           ref={tabsContainerRef}
-          onWheel={handleWheel}
           className="flex-1 flex items-center gap-2 overflow-x-auto scroll-smooth py-1 px-1 select-none"
           style={{ scrollbarWidth: 'thin' }}
         >
@@ -127,6 +135,7 @@ export const RoadmapView: React.FC = () => {
                 : !isSector2Complete;
             return (
               <button
+                type="button"
                 key={sector.id}
                 onClick={() => handleSelectSector(sector.id)}
                 className={`flex items-center gap-2 px-3 py-2 rounded text-xs font-mono font-bold whitespace-nowrap transition-all border flex-shrink-0 cursor-pointer ${
@@ -137,7 +146,7 @@ export const RoadmapView: React.FC = () => {
                       ? 'bg-[#00e5ff]/20 border-[#00e5ff] text-[#00e5ff] shadow-[0_0_10px_rgba(0,229,255,0.2)]'
                       : 'bg-[#00ff66]/20 border-[#00ff66] text-[#00ff66] shadow-[0_0_10px_rgba(0,255,102,0.2)]'
                     : isLocked
-                    ? 'bg-black/30 border-gray-800 text-gray-600 cursor-not-allowed'
+                    ? 'bg-black/30 border-gray-800 text-gray-500 hover:border-gray-600 hover:text-gray-300'
                     : sector.id === 2
                     ? 'bg-[#140d00] border-[#ffb000]/20 text-[#ffb000]/60 hover:text-[#ffb000] hover:border-[#ffb000]/40'
                     : sector.id === 1
@@ -155,7 +164,9 @@ export const RoadmapView: React.FC = () => {
 
         {/* Scroll Right Button */}
         <button
+          type="button"
           onClick={() => scrollTabs('right')}
+          aria-label="Прокрутить секторы вправо"
           title="Прокрутить вправо"
           className="p-1.5 rounded bg-black/60 border border-[#00ff66]/30 hover:border-[#00ff66] text-[#00ff66] hover:bg-[#00ff66]/20 transition-colors flex-shrink-0 cursor-pointer"
         >

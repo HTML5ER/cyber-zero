@@ -10,8 +10,13 @@ import { ProfileView } from './components/ProfileView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
 
+const truncatePreview = (str: string, maxLen: number = 120): string => {
+  const trimmed = str.trim();
+  return trimmed.length > maxLen ? `${trimmed.slice(0, maxLen - 1)}…` : trimmed;
+};
+
 const MainLayout: React.FC = () => {
-  const { currentView, user, addCommunityCase, setActiveCaseId, setCurrentView } = useGame();
+  const { currentView, user, activeNodeId, addCommunityCase, setActiveCaseId, setCurrentView } = useGame();
   const handledCaseRef = useRef<string | null>(null);
 
   // Parse community case from URL query (?case=...), URL hash (#case=...), or Telegram start_param (case_... / c_...)
@@ -72,13 +77,31 @@ const MainLayout: React.FC = () => {
         handledCaseRef.current = targetParam;
         const importedCase = importCase(targetParam);
         if (importedCase) {
-          const confirmed = typeof window.confirm === 'function'
-            ? window.confirm(`Импортировать кейс "${importedCase.title}" от ${importedCase.author}?`)
-            : true;
-          if (confirmed) {
-            addCommunityCase(importedCase);
-            setActiveCaseId(importedCase.id);
+          const safeTitle = truncatePreview(importedCase.title, 120);
+          const safeAuthor = truncatePreview(importedCase.author || 'Anonymous', 120);
+          const promptMsg = `Импортировать кейс "${safeTitle}" от ${safeAuthor}?`;
+          const applyImport = () => {
+            const savedId = addCommunityCase(importedCase);
+            setActiveCaseId(savedId);
             setCurrentView('incidents');
+          };
+
+          const tg = (window as unknown as {
+            Telegram?: { WebApp?: { showConfirm?: (msg: string, cb: (ok: boolean) => void) => void } };
+          }).Telegram?.WebApp;
+
+          if (tg && typeof tg.showConfirm === 'function') {
+            try {
+              tg.showConfirm(promptMsg, (ok) => {
+                if (ok) applyImport();
+              });
+            } catch {
+              if (typeof window.confirm !== 'function' || window.confirm(promptMsg)) {
+                applyImport();
+              }
+            }
+          } else if (typeof window.confirm !== 'function' || window.confirm(promptMsg)) {
+            applyImport();
           }
         }
       }
@@ -91,6 +114,41 @@ const MainLayout: React.FC = () => {
     };
   }, [addCommunityCase, setActiveCaseId, setCurrentView]);
 
+  // Wire Telegram WebApp BackButton for sub-views
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const backButton = (window as unknown as {
+      Telegram?: {
+        WebApp?: {
+          BackButton?: {
+            show?: () => void;
+            hide?: () => void;
+            onClick?: (cb: () => void) => void;
+            offClick?: (cb: () => void) => void;
+          };
+        };
+      };
+    }).Telegram?.WebApp?.BackButton;
+
+    if (!backButton) return;
+
+    const handleBack = () => {
+      setCurrentView('dashboard');
+    };
+
+    if (currentView === 'dashboard') {
+      if (typeof backButton.hide === 'function') backButton.hide();
+      return;
+    }
+
+    if (typeof backButton.show === 'function') backButton.show();
+    if (typeof backButton.onClick === 'function') backButton.onClick(handleBack);
+
+    return () => {
+      if (typeof backButton.offClick === 'function') backButton.offClick(handleBack);
+    };
+  }, [currentView, setCurrentView]);
+
   const getThemeClass = () => {
     if (user.theme === 'amber') return 'theme-amber text-[#ffb000]';
     if (user.theme === 'cyan') return 'theme-cyan text-[#00e5ff]';
@@ -98,7 +156,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen bg-[#030805] font-mono selection:bg-[#00ff66] selection:text-black relative ${getThemeClass()}`}>
+    <div className={`min-h-screen bg-[#030805] font-mono selection:bg-[#00ff66] selection:text-black relative tma-safe-area ${getThemeClass()}`}>
       {/* CRT Monitor Effects */}
       <div className="crt-overlay" />
       <div className="crt-vignette" />
@@ -110,7 +168,7 @@ const MainLayout: React.FC = () => {
       <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 relative z-10">
         {currentView === 'dashboard' && <Dashboard />}
         {currentView === 'roadmap' && <RoadmapView />}
-        {currentView === 'lesson' && <ActiveLesson />}
+        {currentView === 'lesson' && <ActiveLesson key={activeNodeId || 'none'} />}
         {currentView === 'incidents' && <IncidentHub />}
         {currentView === 'blitz' && <BlitzArcade />}
         {currentView === 'profile' && <ProfileView />}

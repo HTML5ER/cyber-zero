@@ -150,43 +150,48 @@ export const BlitzArcade: React.FC = () => {
   const [sprintCombo, setSprintCombo] = useState(1);
   const [sprintFinished, setSprintFinished] = useState(false);
 
+  const cmdTimerRef = useRef(30);
+  const sprintTimerRef = useRef(60);
+
   // CLI Assembly Timer Effect
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (cmdActive && cmdTimer > 0) {
-      interval = setInterval(() => {
-        setCmdTimer((prev) => {
-          if (prev <= 1) {
-            setCmdActive(false);
-            setCmdResult('timeout');
-            sound.playError();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
+    if (!cmdActive) return;
+    const interval = setInterval(() => {
+      const next = cmdTimerRef.current - 1;
+      if (next <= 0) {
+        clearInterval(interval);
+        cmdTimerRef.current = 0;
+        setCmdTimer(0);
+        setCmdActive(false);
+        setCmdResult('timeout');
+        sound.playError();
+      } else {
+        cmdTimerRef.current = next;
+        setCmdTimer(next);
+      }
+    }, 1000);
     return () => clearInterval(interval);
-  }, [cmdActive, cmdTimer]);
+  }, [cmdActive]);
 
   // Cyber Blitz Sprint Timer Effect
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (sprintActive && sprintTimer > 0) {
-      interval = setInterval(() => {
-        setSprintTimer((prev) => {
-          if (prev <= 1) {
-            setSprintActive(false);
-            setSprintFinished(true);
-            sound.playSuccess();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
+    if (!sprintActive) return;
+    const interval = setInterval(() => {
+      const next = sprintTimerRef.current - 1;
+      if (next <= 0) {
+        clearInterval(interval);
+        sprintTimerRef.current = 0;
+        setSprintTimer(0);
+        setSprintActive(false);
+        setSprintFinished(true);
+        sound.playSuccess();
+      } else {
+        sprintTimerRef.current = next;
+        setSprintTimer(next);
+      }
+    }, 1000);
     return () => clearInterval(interval);
-  }, [sprintActive, sprintTimer]);
+  }, [sprintActive]);
 
   // When Cyber Blitz Sprint finishes, award bonuses and record solved blitz once
   useEffect(() => {
@@ -196,10 +201,16 @@ export const BlitzArcade: React.FC = () => {
       checkAndUpdateStreak();
       confetti({ particleCount: 70, spread: 60 });
       if (sprintScore > 0) {
-        incrementSolvedBlitz();
+        incrementSolvedBlitz(50);
       }
     }
   }, [sprintFinished, sprintScore, incrementSolvedBlitz, restoreLives, checkAndUpdateStreak]);
+
+  const handleExitToMenu = () => {
+    setCmdActive(false);
+    setSprintActive(false);
+    setActiveGame('menu');
+  };
 
   // Start CLI Assembly
   const handleStartAssembly = () => {
@@ -208,6 +219,7 @@ export const BlitzArcade: React.FC = () => {
     setCmdIndex(sel.index);
     setCmdTargetedTag(sel.targetedTag);
     setAssembledTokens([]);
+    cmdTimerRef.current = 30;
     setCmdTimer(30);
     setCmdResult(null);
     setCmdActive(true);
@@ -221,6 +233,7 @@ export const BlitzArcade: React.FC = () => {
     setCmdIndex(sel.index);
     setCmdTargetedTag(sel.targetedTag);
     setAssembledTokens([]);
+    cmdTimerRef.current = 30;
     setCmdTimer(30);
     setCmdResult(null);
     setCmdActive(true);
@@ -228,12 +241,14 @@ export const BlitzArcade: React.FC = () => {
 
   // Click token in CLI Assembly
   const handleAddToken = (token: string) => {
+    if (!cmdActive) return;
     sound.playKeyClick();
-    setAssembledTokens([...assembledTokens, token]);
+    setAssembledTokens((prev) => [...prev, token]);
   };
 
   // Submit assembled command
   const handleSubmitCommand = () => {
+    if (!cmdActive || assembledTokens.length === 0) return;
     const currentTask = availableCommands[cmdIndex % availableCommands.length];
     const fullCmd = assembledTokens.join(' ').trim();
     const isCorrect = fullCmd === currentTask.targetCommand;
@@ -244,16 +259,28 @@ export const BlitzArcade: React.FC = () => {
       sound.playSuccess();
       setCmdResult('success');
       setCmdActive(false);
-      addXp(75);
       restoreLives(1);
       checkAndUpdateStreak();
-      incrementSolvedBlitz();
+      incrementSolvedBlitz(75);
       confetti({ particleCount: 60, spread: 60 });
     } else {
       sound.playError();
       setCmdResult('fail');
     }
   };
+
+  // [ENTER] keyboard shortcut for CLI Speed Assembly
+  useEffect(() => {
+    if (activeGame !== 'assembly' || !cmdActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && assembledTokens.length > 0) {
+        e.preventDefault();
+        handleSubmitCommand();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   // Start Cyber Blitz Sprint
   const handleStartSprint = () => {
@@ -262,6 +289,7 @@ export const BlitzArcade: React.FC = () => {
     const sel = weightedRandomSelect(availableTrivia, user.skillTelemetry);
     setSprintIndex(sel.index);
     setSprintTargetedTag(sel.targetedTag);
+    sprintTimerRef.current = 60;
     setSprintTimer(60);
     setSprintScore(0);
     setSprintCombo(1);
@@ -272,6 +300,7 @@ export const BlitzArcade: React.FC = () => {
 
   // Answer in Cyber Blitz
   const handleSprintAnswer = (optionIdx: number) => {
+    if (!sprintActive || sprintFinished) return;
     const currentQ = availableTrivia[sprintIndex % availableTrivia.length];
     const isCorrect = optionIdx === currentQ.correctIndex;
 
@@ -282,19 +311,21 @@ export const BlitzArcade: React.FC = () => {
       const points = 25 * sprintCombo;
       setSprintScore((prev) => prev + points);
       setSprintCombo((prev) => prev + 1);
-      setSprintTimer((prev) => Math.min(60, prev + 2)); // +2 seconds bonus!
+      const nextTime = Math.min(60, sprintTimerRef.current + 2);
+      sprintTimerRef.current = nextTime;
+      setSprintTimer(nextTime); // +2 seconds bonus!
       addXp(points);
     } else {
       sound.playError();
       setSprintCombo(1);
-      setSprintTimer((prev) => {
-        const next = Math.max(0, prev - 3);
-        if (next === 0) {
-          setSprintActive(false);
-          setSprintFinished(true);
-        }
-        return next;
-      });
+      const nextTime = Math.max(0, sprintTimerRef.current - 3);
+      sprintTimerRef.current = nextTime;
+      setSprintTimer(nextTime);
+      if (nextTime === 0) {
+        setSprintActive(false);
+        setSprintFinished(true);
+        sound.playSuccess();
+      }
     }
 
     const nextSel = weightedRandomSelect(availableTrivia, user.skillTelemetry, sprintIndex);
@@ -321,7 +352,9 @@ export const BlitzArcade: React.FC = () => {
                 ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + 1 + 2 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
                 : hasSector1Unlocked
                 ? `АКТИВНЫЙ ПУЛ: СЕКТОР 0 + СЕКТОР 1 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
-                : `АКТИВНЫЙ ПУЛ: ${currentMaxModule >= 2 ? 'МОДУЛИ M01 + M02 (26 вопросов, 12 команд)' : 'МОДУЛЬ M01 (13 вопросов, 6 команд)'}`}
+                : currentMaxModule >= 2
+                ? `АКТИВНЫЙ ПУЛ: МОДУЛИ M01 + M02 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`
+                : `АКТИВНЫЙ ПУЛ: МОДУЛЬ M01 (${availableTrivia.length} вопр., ${availableCommands.length} ком.)`}
             </span>
             {!hasSector1Unlocked && !hasSector2Unlocked && currentMaxModule === 1 && (
               <span className="text-[#ffb000]/60">
@@ -358,11 +391,13 @@ export const BlitzArcade: React.FC = () => {
           {activeGame === 'menu' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Game 1 Card */}
-              <div 
+              <button
+                type="button"
                 onClick={handleStartAssembly}
-                className="cursor-pointer border border-[#ffb000]/40 bg-[#080602] p-4 rounded hover:border-[#ffb000] hover:shadow-[0_0_15px_rgba(255,176,0,0.2)] transition-all flex flex-col justify-between"
+                aria-label="Запустить CLI Speed Assembly: 30 секунд, +1 HP / +75 XP"
+                className="text-left cursor-pointer border border-[#ffb000]/40 bg-[#080602] p-4 rounded hover:border-[#ffb000] hover:shadow-[0_0_15px_rgba(255,176,0,0.2)] transition-all flex flex-col justify-between"
               >
-                <div>
+                <div className="w-full">
                   <div className="flex items-center justify-between text-xs text-[#ffb000] mb-2 font-mono">
                     <span className="font-bold flex items-center gap-1">
                       <Timer className="w-3.5 h-3.5" /> 30 СЕКУНД
@@ -380,17 +415,19 @@ export const BlitzArcade: React.FC = () => {
                   </p>
                 </div>
 
-                <button className="w-full bg-[#ffb000] text-black font-bold py-2 rounded text-xs hover:bg-[#fff1cc] transition-all flex items-center justify-center gap-1.5">
+                <span className="w-full bg-[#ffb000] text-black font-bold py-2 rounded text-xs hover:bg-[#fff1cc] transition-all flex items-center justify-center gap-1.5">
                   <Play className="w-3.5 h-3.5 fill-black" /> НАЧАТЬ СБОРКУ
-                </button>
-              </div>
+                </span>
+              </button>
 
               {/* Game 2 Card */}
-              <div 
+              <button
+                type="button"
                 onClick={handleStartSprint}
-                className="cursor-pointer border border-[#00e5ff]/40 bg-[#02080a] p-4 rounded hover:border-[#00e5ff] hover:shadow-[0_0_15px_rgba(0,229,255,0.2)] transition-all flex flex-col justify-between"
+                aria-label="Запустить Cyber Blitz Sprint: 60 секунд, комбо множитель"
+                className="text-left cursor-pointer border border-[#00e5ff]/40 bg-[#02080a] p-4 rounded hover:border-[#00e5ff] hover:shadow-[0_0_15px_rgba(0,229,255,0.2)] transition-all flex flex-col justify-between"
               >
-                <div>
+                <div className="w-full">
                   <div className="flex items-center justify-between text-xs text-[#00e5ff] mb-2 font-mono">
                     <span className="font-bold flex items-center gap-1">
                       <Timer className="w-3.5 h-3.5" /> 60 СЕКУНД
@@ -408,10 +445,10 @@ export const BlitzArcade: React.FC = () => {
                   </p>
                 </div>
 
-                <button className="w-full bg-[#00e5ff] text-black font-bold py-2 rounded text-xs hover:bg-[#c2f7ff] transition-all flex items-center justify-center gap-1.5">
+                <span className="w-full bg-[#00e5ff] text-black font-bold py-2 rounded text-xs hover:bg-[#c2f7ff] transition-all flex items-center justify-center gap-1.5">
                   <Play className="w-3.5 h-3.5 fill-black" /> НАЧАТЬ СПРИНТ
-                </button>
-              </div>
+                </span>
+              </button>
             </div>
           )}
 
@@ -426,8 +463,9 @@ export const BlitzArcade: React.FC = () => {
                   <>
                     <div className="flex items-center justify-between border-b border-[#ffb000]/20 pb-2">
                       <button
-                        onClick={() => setActiveGame('menu')}
-                        className="text-xs text-[#ffb000]/70 hover:text-[#ffb000] font-mono"
+                        type="button"
+                        onClick={handleExitToMenu}
+                        className="text-xs text-[#ffb000]/70 hover:text-[#ffb000] font-mono cursor-pointer"
                       >
                         ← Выход в меню
                       </button>
@@ -467,9 +505,11 @@ export const BlitzArcade: React.FC = () => {
 
                       {assembledTokens.length > 0 && (
                         <button
+                          type="button"
                           onClick={() => setAssembledTokens([])}
+                          aria-label="Очистить собранную команду"
                           title="Очистить строку"
-                          className="text-xs text-red-400 hover:text-red-300 ml-2"
+                          className="text-xs text-red-400 hover:text-red-300 ml-2 cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                         </button>
@@ -549,8 +589,9 @@ export const BlitzArcade: React.FC = () => {
                 <>
                   <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2">
                     <button
-                      onClick={() => setActiveGame('menu')}
-                      className="text-xs text-[#00e5ff]/70 hover:text-[#00e5ff]"
+                      type="button"
+                      onClick={handleExitToMenu}
+                      className="text-xs text-[#00e5ff]/70 hover:text-[#00e5ff] cursor-pointer"
                     >
                       ← Прервать спринт
                     </button>
@@ -611,7 +652,8 @@ export const BlitzArcade: React.FC = () => {
                     Целостность системы успешно восстановлена (+2 HP).
                   </p>
                   <button
-                    onClick={() => setActiveGame('menu')}
+                    type="button"
+                    onClick={handleExitToMenu}
                     className="bg-[#00e5ff] text-black font-bold px-6 py-2 rounded text-xs hover:bg-[#c2f7ff] transition-all cursor-pointer uppercase"
                   >
                     ВЕРНУТЬСЯ В АРКАДУ

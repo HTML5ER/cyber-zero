@@ -141,6 +141,12 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
               role="button"
               tabIndex={0}
               onClick={() => setSelectedIdx(idx)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedIdx(idx);
+                }
+              }}
               className="cursor-pointer"
               transform={`translate(0, ${yPos})`}
             >

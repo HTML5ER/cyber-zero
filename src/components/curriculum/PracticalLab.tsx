@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { PracticalLabInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -32,6 +32,15 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
   });
 
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   // Sync completed steps to localStorage / CloudStorage
   useEffect(() => {
@@ -44,20 +53,18 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
 
   const toggleStep = (stepNumber: number) => {
     sound.playKeyClick();
-    setCompletedSteps((prev) => {
-      const next = prev.includes(stepNumber)
-        ? prev.filter((s) => s !== stepNumber)
-        : [...prev, stepNumber];
+    const next = completedSteps.includes(stepNumber)
+      ? completedSteps.filter((s) => s !== stepNumber)
+      : [...completedSteps, stepNumber];
 
-      if (next.length === interactive.steps.length) {
-        sound.playSuccess();
-        onZeroReact?.(
-          'grinning',
-          'Все шаги аудита цифрового следа и сетевой поверхности закрыты! Отличная практическая работа.'
-        );
-      }
-      return next;
-    });
+    setCompletedSteps(next);
+    if (next.length === interactive.steps.length) {
+      sound.playSuccess();
+      onZeroReact?.(
+        'grinning',
+        `Все шаги практикума «${interactive.title}» выполнены! Отличная практическая работа.`
+      );
+    }
   };
 
   const copyCommand = async (command: string, stepNumber: number) => {
@@ -65,7 +72,13 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
     if (success) {
       sound.playBeep(1200, 0.04);
       setCopiedStepIdx(stepNumber);
-      setTimeout(() => setCopiedStepIdx(null), 2000);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedStepIdx(null);
+        copyTimerRef.current = null;
+      }, 2000);
     } else {
       sound.playError();
       console.warn('[CYBER//ZERO] Could not copy to clipboard. Please copy manually.');

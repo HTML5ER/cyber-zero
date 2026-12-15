@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_04_DATA: CurriculumModule = {
   moduleId: "mod_04_protecting_the_organization",
   moduleNumber: 4,
+  sectorId: 0,
   title: "Защита организации",
   subtitle: "Архитектура NGFW, IDS/IPS, AAA, SIEM, NetFlow, 5 фаз пентеста, управление рисками и реагирование по NIST CSF",
   estimatedMinutes: 65,

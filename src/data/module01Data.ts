@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_01_DATA: CurriculumModule = {
   moduleId: "mod_01_need_for_cybersecurity",
   moduleNumber: 1,
+  sectorId: 0,
   title: "Потребность в кибербезопасности",
   subtitle: "Поверхность атаки, классификация угроз, триада CIA и анатомия кибероружия",
   estimatedMinutes: 45,

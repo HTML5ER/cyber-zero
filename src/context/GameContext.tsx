@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
-import { setStorageItem, syncUserProgressWithCloud } from '../utils/storage';
+import { fetchCloudUser, mergeUserProfiles, removeStorageItem, setStorageItem } from '../utils/storage';
 import { computeUserRank } from '../data/rankRegistry';
 
 export function getLocalDateString(d: Date = new Date()): string {
@@ -19,10 +19,11 @@ export interface GameContextType {
   addXp: (amount: number) => void;
   claimReward: (id: string, xp: number) => boolean;
   checkAndUpdateStreak: () => void;
-  completeNode: (nodeId: string) => void;
-  completeCase: (caseId: string) => void;
-  incrementSolvedBlitz: () => void;
+  completeNode: (nodeId: string, customXp?: number) => void;
+  completeCase: (caseId: string, customXp?: number) => void;
+  incrementSolvedBlitz: (customXp?: number) => void;
   saveReport: (report: Omit<IncidentReport, 'id' | 'createdAt'>) => void;
+  resetProgress: () => void;
   toggleSound: () => void;
   setTheme: (theme: ThemeType) => void;
   recordQuizAttempt: (tags: string[], isSuccess: boolean) => void;
@@ -34,7 +35,7 @@ export interface GameContextType {
   currentView: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile';
   setCurrentView: (view: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile') => void;
   communityCases: PracticeCase[];
-  addCommunityCase: (newCase: PracticeCase) => void;
+  addCommunityCase: (newCase: PracticeCase) => string;
   activeCaseId: string | null;
   setActiveCaseId: (id: string | null) => void;
 }
@@ -83,20 +84,62 @@ const createInitialUser = (): UserProfile => ({
 });
 
 
+const COMMUNITY_CASES_KEY = 'cyberzero_community_cases_v1';
+
+const VALID_THEMES: ThemeType[] = ['matrix', 'amber', 'cyan'];
+
+function applyEarnedBadges(profile: UserProfile): string[] {
+  const badges = new Set<string>(profile.unlockedBadges || []);
+  badges.add('badge_first_boot');
+
+  if (
+    profile.completedCases.includes('case_linux_suid_cron') ||
+    profile.completedNodes.includes('node_0_4') ||
+    profile.completedNodes.includes('node_0_6')
+  ) {
+    badges.add('badge_suid_hunter');
+  }
+
+  if (
+    profile.claimedRewards.includes('dossier:dossier_stuxnet') ||
+    profile.completedCases.some((c) => c.includes('stuxnet')) ||
+    profile.completedNodes.includes('les_1_4')
+  ) {
+    badges.add('badge_stuxnet');
+  }
+
+  if ((profile.solvedBlitzCount || 0) >= 1) {
+    badges.add('badge_speedrunner');
+  }
+
+  if ((profile.savedReports?.length || 0) >= 1) {
+    badges.add('badge_report_lead');
+  }
+
+  return Array.from(badges);
+}
+
+const getTelegramDisplayName = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string; first_name?: string } } } } }).Telegram?.WebApp;
+  const tgUser = tg?.initDataUnsafe?.user;
+  if (tgUser && (tgUser.username || tgUser.first_name)) {
+    return tgUser.username || tgUser.first_name || null;
+  }
+  return null;
+};
+
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile>(() => {
     let baseUser = createInitialUser();
-    if (typeof window !== 'undefined') {
-      const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string; first_name?: string } } } } }).Telegram?.WebApp;
-      const tgUser = tg?.initDataUnsafe?.user;
-      if (tgUser && (tgUser.username || tgUser.first_name)) {
-        baseUser = {
-          ...baseUser,
-          username: tgUser.username || tgUser.first_name || baseUser.username
-        };
-      }
+    const tgDisplayName = getTelegramDisplayName();
+    if (tgDisplayName) {
+      baseUser = {
+        ...baseUser,
+        username: tgDisplayName
+      };
     }
 
     try {
@@ -107,30 +150,63 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? (parsed.user || (typeof parsed.xp === 'number' ? parsed : null))
           : null;
 
-        if (loadedUser) {
+        if (loadedUser && typeof loadedUser === 'object') {
           const { tamperDetected: _obsoleteTamper, ...sanitizedUser } = loadedUser as Record<string, unknown>;
+          const safeMaxLives = typeof loadedUser.maxLives === 'number' && !isNaN(loadedUser.maxLives)
+            ? Math.max(1, Math.floor(loadedUser.maxLives))
+            : baseUser.maxLives;
+          const safeLives = typeof loadedUser.lives === 'number' && !isNaN(loadedUser.lives)
+            ? Math.max(0, Math.min(safeMaxLives, Math.floor(loadedUser.lives)))
+            : safeMaxLives;
+          const safeXp = typeof loadedUser.xp === 'number' && !isNaN(loadedUser.xp)
+            ? Math.max(0, loadedUser.xp)
+            : 0;
+          const safeStreak = typeof loadedUser.streak === 'number' && !isNaN(loadedUser.streak)
+            ? Math.max(0, Math.floor(loadedUser.streak))
+            : 1;
+          const safeBlitz = typeof loadedUser.solvedBlitzCount === 'number' && !isNaN(loadedUser.solvedBlitzCount)
+            ? Math.max(0, Math.floor(loadedUser.solvedBlitzCount))
+            : 0;
+          const safeTheme: ThemeType = VALID_THEMES.includes(loadedUser.theme)
+            ? loadedUser.theme
+            : 'matrix';
+
+          const storedUsername = typeof loadedUser.username === 'string' ? loadedUser.username : '';
+          const shouldUseTgName = Boolean(
+            tgDisplayName && (!storedUsername || storedUsername === 'Agent_Zero' || storedUsername === 'net_intruder_0x')
+          );
+
           const restoredUser: UserProfile = {
             ...baseUser,
             ...(sanitizedUser as unknown as Partial<UserProfile>),
+            username: shouldUseTgName && tgDisplayName ? tgDisplayName : (storedUsername || baseUser.username),
+            xp: safeXp,
+            maxLives: safeMaxLives,
+            lives: safeLives,
+            streak: safeStreak,
+            solvedBlitzCount: safeBlitz,
+            theme: safeTheme,
             claimedRewards: Array.isArray(loadedUser.claimedRewards) ? loadedUser.claimedRewards : [],
             completedNodes: Array.isArray(loadedUser.completedNodes) ? loadedUser.completedNodes : [],
             completedCases: Array.isArray(loadedUser.completedCases) ? loadedUser.completedCases : [],
             savedReports: Array.isArray(loadedUser.savedReports) ? loadedUser.savedReports : [],
             unlockedBadges: Array.isArray(loadedUser.unlockedBadges) ? loadedUser.unlockedBadges : ['badge_first_boot'],
-            streak: typeof loadedUser.streak === 'number' && !isNaN(loadedUser.streak) ? loadedUser.streak : 1,
-            skillTelemetry: loadedUser.skillTelemetry || {},
+            skillTelemetry: loadedUser.skillTelemetry && typeof loadedUser.skillTelemetry === 'object' && !Array.isArray(loadedUser.skillTelemetry)
+              ? loadedUser.skillTelemetry
+              : {},
             affinityStats: loadedUser.affinityStats && typeof loadedUser.affinityStats === 'object'
               ? {
-                  redScore: Number(loadedUser.affinityStats.redScore) || 0,
-                  blueScore: Number(loadedUser.affinityStats.blueScore) || 0,
-                  redAttempts: Number(loadedUser.affinityStats.redAttempts) || 0,
-                  blueAttempts: Number(loadedUser.affinityStats.blueAttempts) || 0
+                  redScore: Math.max(0, Number(loadedUser.affinityStats.redScore) || 0),
+                  blueScore: Math.max(0, Number(loadedUser.affinityStats.blueScore) || 0),
+                  redAttempts: Math.max(0, Number(loadedUser.affinityStats.redAttempts) || 0),
+                  blueAttempts: Math.max(0, Number(loadedUser.affinityStats.blueAttempts) || 0)
                 }
               : { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 }
           };
           delete (restoredUser as unknown as { tamperDetected?: boolean }).tamperDetected;
           return {
             ...restoredUser,
+            unlockedBadges: applyEarnedBadges(restoredUser),
             rank: computeUserRank(restoredUser).id
           };
         }
@@ -147,26 +223,38 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [communityCases, setCommunityCases] = useState<PracticeCase[]>(() => {
     try {
-      const saved = localStorage.getItem('cyberzero_community_cases_v1');
-      return saved ? JSON.parse(saved) : [];
+      const saved = localStorage.getItem(COMMUNITY_CASES_KEY);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   });
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
 
-  const addCommunityCase = (newCase: PracticeCase) => {
-    setCommunityCases((prev) => {
-      const exists = prev.some((c) => c.id === newCase.id || c.title === newCase.title);
-      const updated = exists ? prev : [newCase, ...prev];
-      try {
-        localStorage.setItem('cyberzero_community_cases_v1', JSON.stringify(updated));
-      } catch {
-        // Ignore quota error
-      }
-      return updated;
-    });
-  };
+  const communityCasesRef = useRef<PracticeCase[]>(communityCases);
+  useEffect(() => {
+    communityCasesRef.current = communityCases;
+  }, [communityCases]);
+
+  const addCommunityCase = useCallback((newCase: PracticeCase): string => {
+    const existing = communityCasesRef.current.find(
+      (c) => c.id === newCase.id || c.title === newCase.title
+    );
+    if (existing) {
+      return existing.id;
+    }
+    const updated = [...communityCasesRef.current, newCase];
+    communityCasesRef.current = updated;
+    setCommunityCases(updated);
+    try {
+      localStorage.setItem(COMMUNITY_CASES_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore quota error
+    }
+    return newCase.id;
+  }, []);
 
   // Telegram WebApp lifecycle initialization
   useEffect(() => {
@@ -179,38 +267,56 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // CloudStorage hydration check
-  const initialUserRef = React.useRef(user);
+  // CloudStorage hydration check (gate cloud writes until hydration completes)
+  const cloudHydratedRef = useRef(false);
+  const latestUserRef = useRef(user);
   useEffect(() => {
-    syncUserProgressWithCloud(STORAGE_KEY, initialUserRef.current).then((merged) => {
-      if (merged) {
-        setUser(merged);
+    latestUserRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCloudUser(STORAGE_KEY).then((cloudUser) => {
+      if (cancelled) return;
+      cloudHydratedRef.current = true;
+      if (cloudUser) {
+        setUser((prev) => mergeUserProfiles(prev, cloudUser));
+      } else {
+        setStorageItem(STORAGE_KEY, JSON.stringify({ user: latestUserRef.current }), true);
       }
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Save state to localStorage and sync to Telegram CloudStorage on change
+  // Save state to localStorage immediately; sync to Telegram CloudStorage only after hydration
   useEffect(() => {
     try {
-      setStorageItem(STORAGE_KEY, JSON.stringify({ user }));
+      setStorageItem(STORAGE_KEY, JSON.stringify({ user }), cloudHydratedRef.current);
     } catch {
       // Ignore quota exceeded
     }
   }, [user]);
 
-  // Sync sound setting
+  // Sync sound setting and play rank-up sound outside state updaters
   useEffect(() => {
     sound.enabled = user.soundEnabled;
   }, [user.soundEnabled]);
 
+  const prevRankRef = useRef<UserRank>(user.rank);
+  useEffect(() => {
+    if (user.rank !== prevRankRef.current) {
+      prevRankRef.current = user.rank;
+      sound.playSuccess();
+    }
+  }, [user.rank]);
+
   const addXp = useCallback((amount: number) => {
     setUser((prev) => {
-      const newXp = prev.xp + amount;
+      const newXp = Math.max(0, prev.xp + amount);
       const candidateUser = { ...prev, xp: newXp };
       const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
         rank: newRank
@@ -218,14 +324,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
-  const claimedRewardsRef = React.useRef<Set<string>>(new Set(user.claimedRewards || []));
+  const claimedRewardsRef = useRef<Set<string>>(new Set(user.claimedRewards || []));
   useEffect(() => {
     claimedRewardsRef.current = new Set(user.claimedRewards || []);
   }, [user.claimedRewards]);
 
-  const claimReward = (id: string, xpAmount: number): boolean => {
+  const claimReward = useCallback((id: string, xpAmount: number): boolean => {
     if (!id || typeof id !== 'string') return false;
-    if (claimedRewardsRef.current.has(id) || (user.claimedRewards && user.claimedRewards.includes(id))) {
+    if (claimedRewardsRef.current.has(id) || (latestUserRef.current.claimedRewards && latestUserRef.current.claimedRewards.includes(id))) {
       return false;
     }
     claimedRewardsRef.current.add(id);
@@ -234,32 +340,31 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (existing.includes(id)) {
         return prev;
       }
-      const newXp = prev.xp + xpAmount;
+      const newXp = Math.max(0, prev.xp + xpAmount);
       const candidateUser = {
         ...prev,
         claimedRewards: [...existing, id],
         xp: newXp
       };
-      const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
-        rank: newRank
+        unlockedBadges: applyEarnedBadges(candidateUser),
+        rank: computeUserRank(candidateUser).id
       };
     });
     return true;
-  };
+  }, []);
 
-  const livesRef = React.useRef(user.lives);
+  const livesRef = useRef(user.lives);
   useEffect(() => {
     livesRef.current = user.lives;
   }, [user.lives]);
 
-  const deductLife = (): boolean => {
+  const deductLife = useCallback((): boolean => {
     sound.playError();
-    const currentLives = typeof livesRef.current === 'number' ? Math.min(user.lives, livesRef.current) : user.lives;
+    const currentLives = typeof livesRef.current === 'number'
+      ? Math.min(latestUserRef.current.lives, livesRef.current)
+      : latestUserRef.current.lives;
     const stillAlive = currentLives > 1;
     livesRef.current = Math.max(0, currentLives - 1);
     setUser((prev) => ({
@@ -268,10 +373,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastLifeLostTimestamp: Date.now()
     }));
     return stillAlive;
-  };
+  }, []);
 
   const restoreLives = useCallback((amount: number = 5) => {
     sound.playSuccess();
+    livesRef.current = Math.min(latestUserRef.current.maxLives, Math.max(0, livesRef.current + amount));
     setUser((prev) => ({
       ...prev,
       lives: Math.min(prev.maxLives, prev.lives + amount)
@@ -297,101 +403,140 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
-  const completeNode = useCallback((nodeId: string) => {
+  const completeNode = useCallback((nodeId: string, customXp?: number) => {
     sound.playSuccess();
     checkAndUpdateStreak();
+    const xpAward = customXp ?? 150;
     setUser((prev) => {
       if (prev.completedNodes.includes(nodeId)) return prev;
       const nextNodes = [...prev.completedNodes, nodeId];
-      const nextXp = prev.xp + 150;
+      const nextXp = Math.max(0, prev.xp + xpAward);
       const candidateUser = {
         ...prev,
         completedNodes: nextNodes,
         xp: nextXp
       };
-      const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
-        rank: newRank
+        unlockedBadges: applyEarnedBadges(candidateUser),
+        rank: computeUserRank(candidateUser).id
       };
     });
   }, [checkAndUpdateStreak]);
 
-  const completeCase = useCallback((caseId: string) => {
+  const completeCase = useCallback((caseId: string, customXp?: number) => {
     sound.playSuccess();
     checkAndUpdateStreak();
+    const xpAward = customXp ?? 250;
     setUser((prev) => {
       if (prev.completedCases.includes(caseId)) return prev;
       const nextCases = [...prev.completedCases, caseId];
-      const nextXp = prev.xp + 250;
+      const nextXp = Math.max(0, prev.xp + xpAward);
       const candidateUser = {
         ...prev,
         completedCases: nextCases,
         xp: nextXp
       };
-      const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
-        rank: newRank
+        unlockedBadges: applyEarnedBadges(candidateUser),
+        rank: computeUserRank(candidateUser).id
       };
     });
   }, [checkAndUpdateStreak]);
 
-  const incrementSolvedBlitz = useCallback(() => {
+  const incrementSolvedBlitz = useCallback((customXp?: number) => {
     sound.playSuccess();
     checkAndUpdateStreak();
+    const xpAward = customXp ?? 50;
     setUser((prev) => {
       const nextCount = (prev.solvedBlitzCount || 0) + 1;
-      const nextXp = prev.xp + 50;
+      const nextXp = Math.max(0, prev.xp + xpAward);
       const candidateUser = {
         ...prev,
         solvedBlitzCount: nextCount,
         xp: nextXp
       };
-      const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
-        rank: newRank
+        unlockedBadges: applyEarnedBadges(candidateUser),
+        rank: computeUserRank(candidateUser).id
       };
     });
   }, [checkAndUpdateStreak]);
 
-  const saveReport = (reportData: Omit<IncidentReport, 'id' | 'createdAt'>) => {
+  const saveReport = useCallback((reportData: Omit<IncidentReport, 'id' | 'createdAt'>) => {
     sound.playSuccess();
-    const newReport: IncidentReport = {
-      ...reportData,
-      id: 'rep_' + Math.random().toString(36).substring(2, 9),
-      createdAt: new Date().toISOString()
-    };
+    const createdAt = new Date().toISOString();
+    const newId = 'rep_' + Math.random().toString(36).substring(2, 9);
     setUser((prev) => {
-      const nextReports = [newReport, ...prev.savedReports];
-      const nextXp = prev.xp + 200;
+      const existingIdx = prev.savedReports.findIndex((r) => r.caseId === reportData.caseId);
+      let nextReports: IncidentReport[];
+      if (existingIdx >= 0) {
+        const existing = prev.savedReports[existingIdx];
+        const updatedReport: IncidentReport = {
+          ...existing,
+          ...reportData,
+          id: existing.id,
+          createdAt
+        };
+        nextReports = prev.savedReports.map((r, idx) => (idx === existingIdx ? updatedReport : r));
+      } else {
+        const newReport: IncidentReport = {
+          ...reportData,
+          id: newId,
+          createdAt
+        };
+        nextReports = [newReport, ...prev.savedReports];
+      }
       const candidateUser = {
         ...prev,
-        savedReports: nextReports,
-        xp: nextXp
+        savedReports: nextReports
       };
-      const newRank = computeUserRank(candidateUser).id;
-      if (newRank !== prev.rank) {
-        sound.playSuccess();
-      }
       return {
         ...candidateUser,
-        rank: newRank
+        unlockedBadges: applyEarnedBadges(candidateUser),
+        rank: computeUserRank(candidateUser).id
       };
     });
-  };
+  }, []);
 
-  const recordQuizAttempt = (tags: string[], isSuccess: boolean) => {
+  const resetProgress = useCallback(() => {
+    let freshUser = createInitialUser();
+    const tgDisplayName = getTelegramDisplayName();
+    if (tgDisplayName) {
+      freshUser = { ...freshUser, username: tgDisplayName };
+    }
+
+    removeStorageItem(STORAGE_KEY);
+    try {
+      localStorage.removeItem(COMMUNITY_CASES_KEY);
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('cz_module_session_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+
+    livesRef.current = freshUser.lives;
+    claimedRewardsRef.current = new Set();
+    communityCasesRef.current = [];
+    prevRankRef.current = freshUser.rank;
+
+    setUser(freshUser);
+    setCommunityCases([]);
+    setActiveNodeId(null);
+    setActiveCaseId(null);
+    setActiveSectorId(0);
+    setCurrentView('dashboard');
+  }, []);
+
+  const recordQuizAttempt = useCallback((tags: string[], isSuccess: boolean) => {
     if (!tags || tags.length === 0) return;
     setUser((prev) => {
       const nextTelemetry = { ...(prev.skillTelemetry || {}) };
@@ -420,9 +565,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         skillTelemetry: nextTelemetry
       };
     });
-  };
+  }, []);
 
-  const recordAffinityAttempt = (side: 'red' | 'blue', isSuccess: boolean) => {
+  const recordAffinityAttempt = useCallback((side: 'red' | 'blue', isSuccess: boolean) => {
     setUser((prev) => {
       const cur = prev.affinityStats || { redScore: 0, blueScore: 0, redAttempts: 0, blueAttempts: 0 };
       const nextStats = {
@@ -437,51 +582,72 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         affinityStats: nextStats
       };
     });
-  };
+  }, []);
 
-  const toggleSound = () => {
-    setUser((prev) => {
-      const nextVal = !prev.soundEnabled;
-      sound.enabled = nextVal;
-      if (nextVal) sound.playBeep(880, 0.05);
-      return { ...prev, soundEnabled: nextVal };
-    });
-  };
+  const toggleSound = useCallback(() => {
+    const nextVal = !latestUserRef.current.soundEnabled;
+    sound.enabled = nextVal;
+    if (nextVal) sound.playBeep(880, 0.05);
+    setUser((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
+  }, []);
 
-  const setTheme = (theme: ThemeType) => {
+  const setTheme = useCallback((theme: ThemeType) => {
     sound.playBeep(1100, 0.04);
     setUser((prev) => ({ ...prev, theme }));
-  };
+  }, []);
+
+  const contextValue = useMemo<GameContextType>(() => ({
+    user,
+    deductLife,
+    restoreLives,
+    addXp,
+    claimReward,
+    checkAndUpdateStreak,
+    completeNode,
+    completeCase,
+    incrementSolvedBlitz,
+    saveReport,
+    resetProgress,
+    toggleSound,
+    setTheme,
+    recordQuizAttempt,
+    recordAffinityAttempt,
+    activeSectorId,
+    setActiveSectorId,
+    activeNodeId,
+    setActiveNodeId,
+    currentView,
+    setCurrentView,
+    communityCases,
+    addCommunityCase,
+    activeCaseId,
+    setActiveCaseId
+  }), [
+    user,
+    deductLife,
+    restoreLives,
+    addXp,
+    claimReward,
+    checkAndUpdateStreak,
+    completeNode,
+    completeCase,
+    incrementSolvedBlitz,
+    saveReport,
+    resetProgress,
+    toggleSound,
+    setTheme,
+    recordQuizAttempt,
+    recordAffinityAttempt,
+    activeSectorId,
+    activeNodeId,
+    currentView,
+    communityCases,
+    addCommunityCase,
+    activeCaseId
+  ]);
 
   return (
-    <GameContext.Provider
-      value={{
-        user,
-        deductLife,
-        restoreLives,
-        addXp,
-        claimReward,
-        checkAndUpdateStreak,
-        completeNode,
-        completeCase,
-        incrementSolvedBlitz,
-        saveReport,
-        toggleSound,
-        setTheme,
-        recordQuizAttempt,
-        recordAffinityAttempt,
-        activeSectorId,
-        setActiveSectorId,
-        activeNodeId,
-        setActiveNodeId,
-        currentView,
-        setCurrentView,
-        communityCases,
-        addCommunityCase,
-        activeCaseId,
-        setActiveCaseId
-      }}
-    >
+    <GameContext.Provider value={contextValue}>
       {children}
     </GameContext.Provider>
   );

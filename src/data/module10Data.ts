@@ -46,7 +46,7 @@ export const MODULE_10_DATA: CurriculumModule = {
             affinityTag: 'blue',
             terminalContext: 'Расследование утечки учетных данных: необходимо найти сессии отправки форм авторизации.',
             targetCommand: 'tshark -r capture.pcap -Y http.request.method=="POST"',
-            acceptedVariants: ['tshark -r capture.pcap -Y http.request.method=="POST"', 'tshark -r capture.pcap -Y "http.request.method == \\"POST\\""'],
+            acceptedVariants: ['tshark -r capture.pcap -Y http.request.method=="POST"'],
             tokensPool: ['tshark', '-r', 'capture.pcap', '-Y', 'http.request.method=="POST"', 'tcpdump', '-nn', 'port 80'],
             successOutput: '  14   1.204912 192.168.1.50 -> 192.168.1.10 HTTP 242 POST /api/login HTTP/1.1\n  89   4.102840 192.168.1.66 -> 192.168.1.10 HTTP 210 POST /transfer HTTP/1.1\n[+] Обнаружено 2 подозрительные POST-транзакции.',
             explanation: 'Ключ -r задает входной файл дампа, а -Y применяет фильтр отображения Wireshark к содержимому пакетов.'
@@ -59,8 +59,7 @@ export const MODULE_10_DATA: CurriculumModule = {
             terminalContext: 'Мониторинг сетевого периметра: выявление попыток сканирования хоста.',
             targetCommand: 'tcpdump -i eth0 tcp[tcpflags] & tcp-syn != 0 and tcp[tcpflags] & tcp-ack == 0',
             acceptedVariants: [
-              'tcpdump -i eth0 tcp[tcpflags] & tcp-syn != 0 and tcp[tcpflags] & tcp-ack == 0',
-              'tcpdump -i eth0 "tcp[tcpflags] & tcp-syn != 0 and tcp[tcpflags] & tcp-ack == 0"'
+              'tcpdump -i eth0 tcp[tcpflags] & tcp-syn != 0 and tcp[tcpflags] & tcp-ack == 0'
             ],
             tokensPool: [
               'tcpdump',

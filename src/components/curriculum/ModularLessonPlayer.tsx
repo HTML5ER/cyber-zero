@@ -47,103 +47,159 @@ export function generateQuestionShuffles(quizLength: number): number[][] {
   return shuffles;
 }
 
+interface SavedModuleSession {
+  activeLessonId?: string;
+  isQuizMode?: boolean;
+  currentScreenIdx?: number;
+  quizIdx?: number;
+  quizScore?: number;
+  selectedQuizOption?: number | null;
+  quizFinished?: boolean;
+  questionShuffles?: number[][];
+}
+
+function readSavedSession(storageKey: string): SavedModuleSession | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = getStorageItem(storageKey);
+    if (raw) {
+      return JSON.parse(raw) as SavedModuleSession;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function resolveInitialSessionState(moduleData: CurriculumModule, initialLessonId?: string) {
+  const storageKey = `cz_module_session_${moduleData.moduleId}`;
+  const savedSession = readSavedSession(storageKey);
+
+  let activeLessonId = moduleData.lessons[0].lessonId;
+  if (initialLessonId && initialLessonId !== 'module_quiz' && initialLessonId !== moduleData.moduleId) {
+    activeLessonId = initialLessonId;
+  } else if (
+    savedSession?.activeLessonId &&
+    moduleData.lessons.some((l) => l.lessonId === savedSession.activeLessonId)
+  ) {
+    activeLessonId = savedSession.activeLessonId;
+  }
+
+  let isQuizMode = false;
+  if (initialLessonId === 'module_quiz') {
+    isQuizMode = true;
+  } else if (initialLessonId && initialLessonId !== moduleData.moduleId) {
+    isQuizMode = false;
+  } else {
+    isQuizMode = Boolean(savedSession?.isQuizMode);
+  }
+
+  const lesson = moduleData.lessons.find((l) => l.lessonId === activeLessonId) || moduleData.lessons[0];
+  const lessonMaxStep =
+    lesson.screens.length + (lesson.mediaSpec ? 1 : 0) + (lesson.interactive ? 1 : 0);
+
+  let currentScreenIdx = 0;
+  if (initialLessonId && initialLessonId !== savedSession?.activeLessonId) {
+    currentScreenIdx = 0;
+  } else if (typeof savedSession?.currentScreenIdx === 'number') {
+    currentScreenIdx = Math.min(Math.max(0, savedSession.currentScreenIdx), lessonMaxStep);
+  }
+
+  const quizIdx =
+    typeof savedSession?.quizIdx === 'number' &&
+    savedSession.quizIdx >= 0 &&
+    savedSession.quizIdx < moduleData.quiz.length
+      ? savedSession.quizIdx
+      : 0;
+
+  const selectedQuizOption =
+    typeof savedSession?.selectedQuizOption === 'number'
+      ? savedSession.selectedQuizOption
+      : null;
+
+  const quizScore = typeof savedSession?.quizScore === 'number' ? savedSession.quizScore : 0;
+  const quizFinished = Boolean(savedSession?.quizFinished);
+
+  const questionShuffles =
+    Array.isArray(savedSession?.questionShuffles) &&
+    savedSession.questionShuffles.length === moduleData.quiz.length
+      ? savedSession.questionShuffles
+      : generateQuestionShuffles(moduleData.quiz.length);
+
+  return {
+    activeLessonId,
+    isQuizMode,
+    currentScreenIdx,
+    quizIdx,
+    selectedQuizOption,
+    quizScore,
+    quizFinished,
+    questionShuffles
+  };
+}
+
 export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   moduleData,
   initialLessonId,
   onBackToRoadmap
 }) => {
-  const { user, addXp, completeNode, recordQuizAttempt } = useGame();
+  const { user, completeNode, recordQuizAttempt } = useGame();
   const storageKey = `cz_module_session_${moduleData.moduleId}`;
 
-  // Helper to read initial saved state
-  const getSavedSession = () => {
-    try {
-      if (typeof window === 'undefined') return null;
-      const raw = getStorageItem(storageKey);
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch {
-      // Ignore
-    }
-    return null;
-  };
-
-  const savedSession = getSavedSession();
+  const [initialState] = useState(() => resolveInitialSessionState(moduleData, initialLessonId));
 
   // Active view: 'lesson' (screens + interactive) or 'quiz' (12/15 exam questions)
-  const [activeLessonId, setActiveLessonId] = useState<string>(() => {
-    if (initialLessonId && initialLessonId !== 'module_quiz' && initialLessonId !== moduleData.moduleId) {
-      return initialLessonId;
-    }
-    if (savedSession?.activeLessonId && moduleData.lessons.some((l) => l.lessonId === savedSession.activeLessonId)) {
-      return savedSession.activeLessonId;
-    }
-    return moduleData.lessons[0].lessonId;
-  });
-
-  const [isQuizMode, setIsQuizMode] = useState<boolean>(() => {
-    if (initialLessonId === 'module_quiz') return true;
-    if (initialLessonId && initialLessonId !== moduleData.moduleId) return false;
-    return Boolean(savedSession?.isQuizMode);
-  });
-
+  const [activeLessonId, setActiveLessonId] = useState<string>(initialState.activeLessonId);
+  const [isQuizMode, setIsQuizMode] = useState<boolean>(initialState.isQuizMode);
   // Lesson Screen state (0-indexed for screens)
-  const [currentScreenIdx, setCurrentScreenIdx] = useState<number>(() => {
-    if (initialLessonId && initialLessonId !== savedSession?.activeLessonId) {
-      return 0;
-    }
-    if (typeof savedSession?.currentScreenIdx === 'number') {
-      return Math.max(0, savedSession.currentScreenIdx);
-    }
-    return 0;
-  });
+  const [currentScreenIdx, setCurrentScreenIdx] = useState<number>(initialState.currentScreenIdx);
 
   // ZERO reaction state
   const [zeroEmotion, setZeroEmotion] = useState<'idle' | 'talking' | 'grinning' | 'angry' | 'glitch'>('idle');
   const [zeroComment, setZeroComment] = useState<string | null>(null);
 
   // Final Quiz state (Persisted so users never lose progress on 10/12 if Telegram WebView reloads)
-  const [quizIdx, setQuizIdx] = useState<number>(() => {
-    if (typeof savedSession?.quizIdx === 'number' && savedSession.quizIdx >= 0 && savedSession.quizIdx < moduleData.quiz.length) {
-      return savedSession.quizIdx;
-    }
-    return 0;
-  });
-
-  const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(() => {
-    if (typeof savedSession?.selectedQuizOption === 'number') {
-      return savedSession.selectedQuizOption;
-    }
-    return null;
-  });
-
-  const [quizScore, setQuizScore] = useState<number>(() => {
-    if (typeof savedSession?.quizScore === 'number') {
-      return savedSession.quizScore;
-    }
-    return 0;
-  });
-
-  const [quizFinished, setQuizFinished] = useState<boolean>(() => {
-    return Boolean(savedSession?.quizFinished);
-  });
+  const [quizIdx, setQuizIdx] = useState<number>(initialState.quizIdx);
+  const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(initialState.selectedQuizOption);
+  const [quizScore, setQuizScore] = useState<number>(initialState.quizScore);
+  const [quizFinished, setQuizFinished] = useState<boolean>(initialState.quizFinished);
 
   // Deterministic shuffled option mappings per question: array of [0..3] permutations
-  const [questionShuffles, setQuestionShuffles] = useState<number[][]>(() => {
-    if (
-      Array.isArray(savedSession?.questionShuffles) &&
-      savedSession.questionShuffles.length === moduleData.quiz.length
-    ) {
-      return savedSession.questionShuffles;
-    }
-    return generateQuestionShuffles(moduleData.quiz.length);
-  });
+  const [questionShuffles, setQuestionShuffles] = useState<number[][]>(initialState.questionShuffles);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const prevPropsRef = useRef({ moduleId: moduleData.moduleId, initialLessonId });
+  const persistedModuleIdRef = useRef(moduleData.moduleId);
+
+  // Sync/reset internal state when moduleData.moduleId or initialLessonId changes while mounted
+  useEffect(() => {
+    if (
+      prevPropsRef.current.moduleId === moduleData.moduleId &&
+      prevPropsRef.current.initialLessonId === initialLessonId
+    ) {
+      return;
+    }
+    prevPropsRef.current = { moduleId: moduleData.moduleId, initialLessonId };
+    const nextState = resolveInitialSessionState(moduleData, initialLessonId);
+    setActiveLessonId(nextState.activeLessonId);
+    setIsQuizMode(nextState.isQuizMode);
+    setCurrentScreenIdx(nextState.currentScreenIdx);
+    setQuizIdx(nextState.quizIdx);
+    setSelectedQuizOption(nextState.selectedQuizOption);
+    setQuizScore(nextState.quizScore);
+    setQuizFinished(nextState.quizFinished);
+    setQuestionShuffles(nextState.questionShuffles);
+    setZeroEmotion('idle');
+    setZeroComment(null);
+  }, [moduleData, initialLessonId]);
 
   // Sync state to localStorage / Telegram CloudStorage on every change
   useEffect(() => {
+    // Skip writing stale state on the render where moduleData.moduleId just switched
+    if (persistedModuleIdRef.current !== moduleData.moduleId) {
+      persistedModuleIdRef.current = moduleData.moduleId;
+      return;
+    }
     try {
       const payload = {
         activeLessonId,
@@ -161,6 +217,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       // Ignore quota errors
     }
   }, [
+    moduleData.moduleId,
     storageKey,
     activeLessonId,
     isQuizMode,
@@ -186,11 +243,12 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   // totalTheoryScreens + (hasMediaSim ? 1 : 0) (if hasInteractive): Interactive Lab
   // maxStep: Lesson Summary / Complete Screen
   const maxStep = totalTheoryScreens + (hasMediaSim ? 1 : 0) + (hasInteractive ? 1 : 0);
+  const clampedScreenIdx = Math.min(Math.max(0, currentScreenIdx), maxStep);
 
-  const isTheoryScreen = currentScreenIdx < totalTheoryScreens;
-  const isMediaSimScreen = hasMediaSim && currentScreenIdx === totalTheoryScreens;
-  const isInteractiveScreen = hasInteractive && currentScreenIdx === (totalTheoryScreens + (hasMediaSim ? 1 : 0));
-  const isLessonCompleteScreen = currentScreenIdx === maxStep;
+  const isTheoryScreen = clampedScreenIdx < totalTheoryScreens;
+  const isMediaSimScreen = hasMediaSim && clampedScreenIdx === totalTheoryScreens;
+  const isInteractiveScreen = hasInteractive && clampedScreenIdx === (totalTheoryScreens + (hasMediaSim ? 1 : 0));
+  const isLessonCompleteScreen = clampedScreenIdx === maxStep;
 
   // Scroll to top when changing screens or questions
   useEffect(() => {
@@ -252,8 +310,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
   const handleFinishLesson = () => {
     sound.playSuccess();
-    completeNode(currentLesson.lessonId);
-    addXp(75);
+    completeNode(currentLesson.lessonId, 75);
 
     // Find next lesson index
     const currentIdx = moduleData.lessons.findIndex((l) => l.lessonId === currentLesson.lessonId);
@@ -273,8 +330,9 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   // ----------------------------------------------------
   // Quiz Question Submission with Shuffled Options
   // ----------------------------------------------------
-  const currentQuizQ: QuizQuestion = moduleData.quiz[quizIdx];
-  const currentShuffle = questionShuffles[quizIdx] || [0, 1, 2, 3];
+  const safeQuizIdx = Math.min(quizIdx, Math.max(0, moduleData.quiz.length - 1));
+  const currentQuizQ: QuizQuestion = moduleData.quiz[safeQuizIdx];
+  const currentShuffle = questionShuffles[safeQuizIdx] || [0, 1, 2, 3];
 
   const handleSelectQuizOption = (btnIdx: number) => {
     if (selectedQuizOption !== null) return; // Block repeat clicks!
@@ -308,9 +366,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       const pct = Math.round((quizScore / moduleData.quiz.length) * 100);
 
       if (pct >= 75) {
-        completeNode(moduleData.moduleId);
-        const rewardXp = moduleData.examXp ?? 250;
-        addXp(rewardXp);
+        completeNode(moduleData.moduleId, moduleData.examXp ?? 250);
         confetti({
           particleCount: 100,
           spread: 70,
@@ -549,11 +605,11 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   // 3. LESSON SCREEN-BY-SCREEN PLAYER
   // ====================================================
   // Active theory screen
-  const activeScreen: CurriculumScreen | undefined = currentLesson.screens[currentScreenIdx];
+  const activeScreen: CurriculumScreen | undefined = currentLesson.screens[clampedScreenIdx];
 
   // Screen progress
   const screenProgress = Math.round(
-    ((currentScreenIdx + 1) / (maxStep + 1)) * 100
+    ((clampedScreenIdx + 1) / (maxStep + 1)) * 100
   );
 
   return (
@@ -575,7 +631,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
             ? 'ИНТЕРАКТИВНАЯ ЛАБА'
             : isMediaSimScreen
             ? 'ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ'
-            : `ЭКРАН ${currentScreenIdx + 1} ИЗ ${totalTheoryScreens}`}
+            : `ЭКРАН ${clampedScreenIdx + 1} ИЗ ${totalTheoryScreens}`}
         </span>
       </div>
 
@@ -673,7 +729,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
           )}
 
           {/* Media Spec Briefing Box (if present on lesson) */}
-          {currentLesson.mediaSpec && currentScreenIdx === 0 && (
+          {currentLesson.mediaSpec && clampedScreenIdx === 0 && (
             <div className="border border-[#00ff66]/20 bg-black/70 p-3 rounded text-xs space-y-2 mt-3">
               <div className="flex items-center justify-between text-[10px] font-mono text-[#00ff66] border-b border-[#00ff66]/20 pb-1">
                 <div className="flex items-center gap-1.5 font-bold">
@@ -692,7 +748,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
           <div className="flex items-center justify-between pt-3 border-t border-[#00ff66]/20">
             <button
               type="button"
-              disabled={currentScreenIdx === 0}
+              disabled={clampedScreenIdx === 0}
               onClick={handlePrevScreen}
               className="flex items-center gap-1 text-xs font-mono text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
@@ -706,7 +762,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
             >
               <span>
-                {currentScreenIdx + 1 < totalTheoryScreens
+                {clampedScreenIdx + 1 < totalTheoryScreens
                   ? 'ДАЛЕЕ'
                   : hasMediaSim
                   ? 'К СИМУЛЯЦИИ'

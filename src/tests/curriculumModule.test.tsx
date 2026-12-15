@@ -1919,7 +1919,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       );
 
       // Start Assembly
-      const startBtn = screen.getByRole('button', { name: /НАЧАТЬ СБОРКУ/i });
+      const startBtn = screen.getByRole('button', { name: /CLI Speed Assembly/i });
       fireEvent.click(startBtn);
 
       expect(screen.getByText(/ДОСТУПНЫЕ ТОКЕНЫ КОМАНДЫ:/i)).toBeDefined();
@@ -1947,7 +1947,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       );
 
       // Start Sprint
-      const startBtn = screen.getByRole('button', { name: /НАЧАТЬ СПРИНТ/i });
+      const startBtn = screen.getByRole('button', { name: /Cyber Blitz Sprint/i });
       fireEvent.click(startBtn);
 
       expect(screen.getByText(/КОМБО: x1/i)).toBeDefined();

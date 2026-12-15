@@ -542,7 +542,7 @@ describe('Sector 1 Curriculum & HTB CJCA/CPTS Integration (sector01Curriculum)',
       );
 
       const sec2Tab = screen.getByRole('button', { name: /SEC-2/i });
-      expect(sec2Tab.className).toContain('cursor-not-allowed');
+      expect(sec2Tab.className).toContain('cursor-pointer');
 
       fireEvent.click(sec2Tab);
       expect(screen.getByText(/СТАТУС: ЗАБЛОКИРОВАНО/i)).toBeDefined();

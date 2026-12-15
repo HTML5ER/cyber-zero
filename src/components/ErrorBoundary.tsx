@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
@@ -46,6 +46,24 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   };
 
+  private handleResetAndReload = (): void => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('cyberzero_player_state_v1');
+        window.localStorage.removeItem('cyberzero_community_cases_v1');
+        for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+          const key = window.localStorage.key(i);
+          if (key && key.startsWith('cz_module_session_')) {
+            window.localStorage.removeItem(key);
+          }
+        }
+      } catch {
+        // Ignore storage errors in restricted WebViews
+      }
+    }
+    this.handleReload();
+  };
+
   public override render(): ReactNode {
     if (this.state.hasError) {
       if (this.props.fallback) {
@@ -89,9 +107,18 @@ export class ErrorBoundary extends Component<Props, State> {
               )}
             </div>
 
-            {/* Action Button */}
+            {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 justify-end pt-2 border-t border-[#ff3366]/20">
               <button
+                type="button"
+                onClick={this.handleResetAndReload}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-black/60 border border-[#ff3366]/60 text-[#ff99aa] rounded text-xs font-mono font-bold hover:bg-[#ff3366]/20 hover:text-[#ff3366] transition-all cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Сбросить локальные данные и перезагрузить</span>
+              </button>
+              <button
+                type="button"
                 onClick={this.handleReload}
                 className="flex items-center justify-center gap-2 px-4 py-2 bg-[#ff3366]/20 border border-[#ff3366] text-[#ff3366] rounded text-xs font-mono font-bold hover:bg-[#ff3366] hover:text-black transition-all cursor-pointer shadow-[0_0_10px_rgba(255,51,102,0.3)]"
               >

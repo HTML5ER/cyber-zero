@@ -237,7 +237,15 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
             return (
               <div
                 key={idx}
+                role="button"
+                tabIndex={isAnswered ? -1 : 0}
                 onClick={() => handleSelectLine(idx)}
+                onKeyDown={(e) => {
+                  if (!isAnswered && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    handleSelectLine(idx);
+                  }
+                }}
                 className={`flex items-start gap-3 py-1.5 px-3 transition-colors ${rowClass}`}
               >
                 <span className="w-6 text-gray-500 text-right select-none font-mono flex-shrink-0 text-[10px] pt-0.5">

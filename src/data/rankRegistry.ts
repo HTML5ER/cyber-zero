@@ -93,6 +93,7 @@ export const RANKS_REGISTRY: RankDefinition[] = [
     bgColor: 'bg-[#ffb000]/10',
     requirements: {
       minXp: 1600,
+      requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
       minCompletedLessons: 6,
       minSolvedBlitz: 3
     }
@@ -117,6 +118,7 @@ export const RANKS_REGISTRY: RankDefinition[] = [
     bgColor: 'bg-[#b366ff]/10',
     requirements: {
       minXp: 3200,
+      requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
       minCompletedCases: 2,
       minSavedReports: 1
     }

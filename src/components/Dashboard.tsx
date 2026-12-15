@@ -62,6 +62,14 @@ export const Dashboard: React.FC = () => {
     setCurrentView('blitz');
   };
 
+  const isBlitzUnlocked = user.completedNodes.length >= 2;
+  const litDays = user.streak === 0 ? 0 : ((user.streak - 1) % 7) + 1;
+
+  const handleOpenProfile = () => {
+    sound.playBeep(1100, 0.04);
+    setCurrentView('profile');
+  };
+
   return (
     <div className="space-y-6 pb-12">
       {/* Mini ASCII Cyber Header */}
@@ -83,11 +91,17 @@ export const Dashboard: React.FC = () => {
       />
 
       {/* Operator Qualification Telemetry Strip */}
-      <div 
-        onClick={() => {
-          sound.playBeep(1100, 0.04);
-          setCurrentView('profile');
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenProfile}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpenProfile();
+          }
         }}
+        aria-label={`Квалификация: L${currentRank.level} ${currentRank.titleRu}. Открыть профиль`}
         className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#020d05] border border-[#00ff66]/30 hover:border-[#00ff66] px-3.5 py-2.5 rounded transition-all shadow-[0_0_10px_rgba(0,255,102,0.05)]"
       >
         <div className="flex items-center gap-2.5">
@@ -184,7 +198,7 @@ export const Dashboard: React.FC = () => {
                 <div 
                   key={day} 
                   className={`flex-1 text-center py-1.5 rounded border text-[10px] font-bold ${
-                    idx < (user.streak % 7 || 1)
+                    idx < litDays
                       ? 'bg-[#ffb000]/20 border-[#ffb000] text-[#ffb000]'
                       : 'bg-black/40 border-[#00ff66]/20 text-[#00ff66]/40'
                   }`}
@@ -220,8 +234,17 @@ export const Dashboard: React.FC = () => {
       {/* Second Row: Daily Case & Mini Games Spotlight */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Daily Incident Dossier Spotlight */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={handleOpenIncidents}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleOpenIncidents();
+            }
+          }}
+          aria-label={`Открыть Чёрный архив: ${dailyIncident.title}`}
           className="cursor-pointer group border border-[#00e5ff]/40 bg-[#02080a] p-4 rounded hover:border-[#00e5ff] transition-all"
         >
           <div className="flex items-center justify-between text-xs text-[#00e5ff]/70 border-b border-[#00e5ff]/30 pb-2 mb-2">
@@ -250,8 +273,17 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Blitz Arcade Spotlight */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={handleOpenBlitz}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleOpenBlitz();
+            }
+          }}
+          aria-label="Открыть Блиц-терминал: мини-игры на время"
           className="cursor-pointer group border border-[#ffb000]/40 bg-[#080602] p-4 rounded hover:border-[#ffb000] transition-all"
         >
           <div className="flex items-center justify-between text-xs text-[#ffb000]/70 border-b border-[#ffb000]/30 pb-2 mb-2">
@@ -259,8 +291,14 @@ export const Dashboard: React.FC = () => {
               <Zap className="w-3.5 h-3.5" />
               БЛИЦ-ТЕРМИНАЛ // МИНИ-ИГРЫ НА ВРЕМЯ
             </span>
-            <span className="text-[10px] bg-[#ffb000]/10 px-2 py-0.5 rounded text-[#ffb000]">
-              РАЗБЛОКИРОВАНО
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded ${
+                isBlitzUnlocked
+                  ? 'bg-[#ffb000]/10 text-[#ffb000]'
+                  : 'bg-[#ff3366]/10 text-[#ff3366] border border-[#ff3366]/30'
+              }`}
+            >
+              {isBlitzUnlocked ? 'РАЗБЛОКИРОВАНО' : `ЗАБЛОКИРОВАНО (${user.completedNodes.length}/2)`}
             </span>
           </div>
 

@@ -228,7 +228,15 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
           return (
             <div
               key={option.optionId}
+              role="button"
+              tabIndex={isAnswered ? -1 : 0}
               onClick={() => handleSelectOption(option.optionId)}
+              onKeyDown={(e) => {
+                if (!isAnswered && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handleSelectOption(option.optionId);
+                }
+              }}
               className={`p-3.5 rounded border transition-all text-left space-y-2 ${btnBorder} ${
                 !isAnswered ? 'cursor-pointer hover:bg-white/[0.03]' : ''
               }`}

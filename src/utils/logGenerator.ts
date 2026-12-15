@@ -14,7 +14,7 @@ export interface SiemLogEntry {
   isTargetArtifact?: boolean;
 }
 
-const NOISE_TEMPLATES: {
+const LINUX_NOISE_TEMPLATES: {
   source: 'AUTH' | 'CRON' | 'SYSTEM' | 'SECURITY';
   level: 'INFO' | 'WARN';
   msg: (idx: number) => string;
@@ -29,10 +29,30 @@ const NOISE_TEMPLATES: {
   { source: 'AUTH', level: 'INFO', msg: (i) => `sshd[${1300 + i}]: Received disconnect from 10.0.4.${20 + (i % 50)} port ${34000 + i}:11: Normal Shutdown` },
   { source: 'AUTH', level: 'INFO', msg: () => `sudo: pam_unix(sudo:session): session opened for user monitoring(uid=0) by (uid=1005)` },
   { source: 'AUTH', level: 'INFO', msg: () => `sudo: pam_unix(sudo:session): session closed for user monitoring` },
-  { source: 'SYSTEM', level: 'INFO', msg: () => `systemd-journald[412]: Runtime Journal (/run/log/journal/sys) is 8.0M, max 128.0M, 120.0M free.` },
-  { source: 'SECURITY', level: 'INFO', msg: (i) => `Microsoft-Windows-Security-Auditing: Event ID 4624: An account was successfully logged on. Account Name: DWM-${i}` },
-  { source: 'SECURITY', level: 'INFO', msg: () => `Microsoft-Windows-Security-Auditing: Event ID 4672: Special privileges assigned to new logon.` }
+  { source: 'SYSTEM', level: 'INFO', msg: () => `systemd-journald[412]: Runtime Journal (/run/log/journal/sys) is 8.0M, max 128.0M, 120.0M free.` }
 ];
+
+const WINDOWS_NOISE_TEMPLATES: {
+  source: 'AUTH' | 'CRON' | 'SYSTEM' | 'SECURITY';
+  level: 'INFO' | 'WARN';
+  msg: (idx: number) => string;
+}[] = [
+  { source: 'SECURITY', level: 'INFO', msg: (i) => `Microsoft-Windows-Security-Auditing: Event ID 4624: An account was successfully logged on. Account Name: DWM-${i}` },
+  { source: 'SECURITY', level: 'INFO', msg: () => `Microsoft-Windows-Security-Auditing: Event ID 4672: Special privileges assigned to new logon.` },
+  { source: 'SECURITY', level: 'INFO', msg: (i) => `Microsoft-Windows-Security-Auditing: Event ID 4634: An account was logged off. Logon ID: 0x3E${i}` },
+  { source: 'SYSTEM', level: 'INFO', msg: () => `Service Control Manager: Event ID 7036: The Background Intelligent Transfer Service service entered the running state.` },
+  { source: 'SYSTEM', level: 'INFO', msg: () => `Service Control Manager: Event ID 7036: The Windows Update service entered the stopped state.` },
+  { source: 'SYSTEM', level: 'WARN', msg: (i) => `Microsoft-Windows-Kernel-General: Event ID 16: The access history in hive \\SystemRoot\\System32\\Config\\SAM was cleared (${i}).` },
+  { source: 'SECURITY', level: 'INFO', msg: (i) => `Microsoft-Windows-Security-Auditing: Event ID 4688: A new process has been created. Process: svchost.exe (PID ${2100 + i})` }
+];
+
+function formatChronologicalTimestamp(baseHour: number, index: number): string {
+  const totalSeconds = index * 20;
+  const hour = baseHour + Math.floor(totalSeconds / 3600);
+  const minute = Math.floor((totalSeconds % 3600) / 60);
+  const second = totalSeconds % 60;
+  return `2026-10-28 ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}:${second.toString().padStart(2, '0')}`;
+}
 
 /**
  * Deterministic PRNG based on simple mulberry32.
@@ -49,7 +69,9 @@ function pseudoRandom(seed: number) {
  */
 export function generateCaseLogs(caseId: string): SiemLogEntry[] {
   const logs: SiemLogEntry[] = [];
-  const baseDate = caseId === 'boss_fight_0' ? '2026-10-28 03:' : '2026-10-28 01:';
+  const baseHour = caseId === 'boss_fight_0' ? 3 : 1;
+  const isWindowsCase = caseId.toLowerCase().includes('windows');
+  const noiseTemplates = isWindowsCase ? WINDOWS_NOISE_TEMPLATES : LINUX_NOISE_TEMPLATES;
 
   // Seed for reproducibility
   let seed = 42;
@@ -219,17 +241,21 @@ export function generateCaseLogs(caseId: string): SiemLogEntry[] {
 
   const totalLines = 160;
   for (let i = 0; i < totalLines; i++) {
+    const timeStr = formatChronologicalTimestamp(baseHour, i);
+
     if (targetMap.has(i)) {
-      logs.push(targetMap.get(i)!);
+      const artifact = targetMap.get(i)!;
+      const normalizedRaw = artifact.raw.replace(/^(?:\[[^\]]+\]\s*|Oct\s+\d+\s+\d{2}:\d{2}:\d{2}\s+)/, '');
+      logs.push({
+        ...artifact,
+        timestamp: timeStr,
+        raw: `[${timeStr}] ${normalizedRaw}`
+      });
       continue;
     }
 
     const rnd = pseudoRandom(seed + i * 17);
-    const tmpl = NOISE_TEMPLATES[Math.floor(rnd * NOISE_TEMPLATES.length)];
-
-    const minute = Math.floor(i / 3);
-    const second = (i * 13) % 60;
-    const timeStr = `${baseDate}${minute.toString().padStart(2, '0')}:${second.toString().padStart(2, '0')}`;
+    const tmpl = noiseTemplates[Math.floor(rnd * noiseTemplates.length)];
     const msg = tmpl.msg(i);
 
     logs.push({
@@ -255,12 +281,26 @@ export interface SiemFilterOptions {
   levelFilter?: 'ALL' | 'WARN_CRIT';
 }
 
+const MAX_SIEM_REGEX_LENGTH = 128;
+
 /**
  * Filters SIEM log entries based on search query, source, and level.
  */
 export function filterSiemLogs(logs: SiemLogEntry[], options: SiemFilterOptions): SiemLogEntry[] {
   const { searchQuery = '', sourceFilter = 'ALL', levelFilter = 'ALL' } = options;
   const q = searchQuery.trim().toLowerCase();
+
+  let searchRegex: RegExp | null = null;
+  if (q && q.length <= MAX_SIEM_REGEX_LENGTH) {
+    const hasNestedQuantifiers = /(\([^)]*[+*][^)]*\)[+*?{])|([+*?]\s*[+*?{])/.test(q);
+    if (!hasNestedQuantifiers) {
+      try {
+        searchRegex = new RegExp(q, 'i');
+      } catch {
+        searchRegex = null;
+      }
+    }
+  }
 
   return logs.filter((entry) => {
     // Level filter
@@ -273,14 +313,16 @@ export function filterSiemLogs(logs: SiemLogEntry[], options: SiemFilterOptions)
       if (entry.source !== sourceFilter) return false;
     }
 
-    // Search query (string or regex)
+    // Search query (pre-compiled safe regex or literal substring fallback)
     if (q) {
-      try {
-        const regex = new RegExp(q, 'i');
-        return regex.test(entry.raw) || regex.test(entry.message);
-      } catch {
-        return entry.raw.toLowerCase().includes(q) || entry.message.toLowerCase().includes(q);
+      if (searchRegex) {
+        try {
+          return searchRegex.test(entry.raw) || searchRegex.test(entry.message);
+        } catch {
+          return entry.raw.toLowerCase().includes(q) || entry.message.toLowerCase().includes(q);
+        }
       }
+      return entry.raw.toLowerCase().includes(q) || entry.message.toLowerCase().includes(q);
     }
 
     return true;

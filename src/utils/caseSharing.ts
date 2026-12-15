@@ -113,8 +113,12 @@ export function exportCase(
   const startAppParam = `${prefix}${base64UrlStr}`;
   const isTelegramSupported = startAppParam.length <= TELEGRAM_STARTAPP_MAX_LENGTH;
 
+  const botBaseUrl = (
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_TELEGRAM_BOT_URL) ||
+    'https://t.me/cyber_zero_bot/app'
+  ).replace(/\/+$/, '');
   const telegramUrl = isTelegramSupported
-    ? `https://t.me/cyber_zero_bot/app?startapp=${startAppParam}`
+    ? `${botBaseUrl}?startapp=${startAppParam}`
     : undefined;
 
   return {
@@ -151,21 +155,20 @@ export function importCase(rawInput: string): PracticeCase | null {
     cleaned = cleaned.split('tgWebAppStartParam=')[1];
   } else if (cleaned.includes('start_param=')) {
     cleaned = cleaned.split('start_param=')[1];
-  } else if (cleaned.startsWith('#case=')) {
-    cleaned = cleaned.slice(6);
   } else if (cleaned.startsWith('case=')) {
     cleaned = cleaned.slice(5);
-  } else if (cleaned.startsWith('#startapp=')) {
-    cleaned = cleaned.slice(10);
   } else if (cleaned.startsWith('startapp=')) {
     cleaned = cleaned.slice(9);
   } else if (cleaned.startsWith('#')) {
     cleaned = cleaned.slice(1);
   }
 
-  // Strip trailing query parameters if any (e.g. &tgWebAppVersion=...)
+  // Strip trailing query parameters or URL fragments if any (e.g. &tgWebAppVersion=..., #tgWebAppData=...)
   if (cleaned.includes('&')) {
     cleaned = cleaned.split('&')[0];
+  }
+  if (cleaned.includes('#')) {
+    cleaned = cleaned.split('#')[0];
   }
 
   // Decode percent-encoded characters if present

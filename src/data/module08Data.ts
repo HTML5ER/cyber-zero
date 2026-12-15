@@ -56,7 +56,7 @@ export const MODULE_08_DATA: CurriculumModule = {
             affinityTag: 'blue',
             terminalContext: 'Аудит почтовой инфраструктуры: требуется выявить внешние почтовые шлюзы компании.',
             targetCommand: 'nslookup -type=mx target.corp 8.8.8.8',
-            acceptedVariants: ['nslookup -type=mx target.corp 8.8.8.8', 'nslookup -query=mx target.corp 8.8.8.8'],
+            acceptedVariants: ['nslookup -type=mx target.corp 8.8.8.8'],
             tokensPool: ['nslookup', '-type=mx', 'target.corp', '8.8.8.8', '-type=txt', 'dig', 'mx'],
             successOutput: 'Server: 8.8.8.8\nAddress: 8.8.8.8#53\nNon-authoritative answer:\ntarget.corp mail exchanger = 10 mailgw01.target.corp.\ntarget.corp mail exchanger = 20 mailbackup.target.corp.',
             explanation: 'Параметр -type=mx предписывает утилите nslookup запрашивать ресурсные записи почтовых серверов.'
@@ -68,7 +68,7 @@ export const MODULE_08_DATA: CurriculumModule = {
             affinityTag: 'blue',
             terminalContext: 'Проверка параметров безопасности почты: необходимо выгрузить строку политики SPF.',
             targetCommand: 'host -t txt target.corp',
-            acceptedVariants: ['host -t txt target.corp', 'host -t TXT target.corp'],
+            acceptedVariants: ['host -t txt target.corp'],
             tokensPool: ['host', '-t', 'txt', 'target.corp', '-a', 'dig', 'grep', 'spf'],
             successOutput: 'target.corp descriptive text "v=spf1 ip4:198.51.100.0/24 include:_spf.google.com ~all"\ntarget.corp descriptive text "google-site-verification=AbCdEf12345"',
             explanation: 'Команда host -t txt выводит все текстовые записи DNS, включая политики SPF и токены верификации.'

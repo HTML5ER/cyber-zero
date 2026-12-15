@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '../context/GameContext';
 import { DAILY_INCIDENT_DOSSIERS, READY_MADE_PRACTICE_CASES } from '../data/incidentsData';
 import type { IncidentDossier, PracticeCase, PracticeTask } from '../types';
@@ -52,24 +52,7 @@ export const IncidentHub: React.FC = () => {
   // Combined ready-made and community practice cases
   const allPracticeCases = useMemo(() => [...communityCases, ...READY_MADE_PRACTICE_CASES], [communityCases]);
 
-  const [selectedCase, setSelectedCase] = useState<PracticeCase | null>(() => {
-    if (activeCaseId) {
-      return allPracticeCases.find((c) => c.id === activeCaseId) || null;
-    }
-    return null;
-  });
-
-  // Adjust state if activeCaseId is set in context
-  const [prevActiveCaseId, setPrevActiveCaseId] = useState<string | null>(activeCaseId);
-  if (activeCaseId && activeCaseId !== prevActiveCaseId) {
-    setPrevActiveCaseId(activeCaseId);
-    const match = allPracticeCases.find((c) => c.id === activeCaseId);
-    if (match) {
-      setSelectedCase(match);
-      setActiveTab('practice');
-      setActiveCaseId(null);
-    }
-  }
+  const [selectedCase, setSelectedCase] = useState<PracticeCase | null>(null);
 
   // Verdict question state (Daily Dossier)
   const [verdictOption, setVerdictOption] = useState<number | null>(null);
@@ -94,7 +77,7 @@ export const IncidentHub: React.FC = () => {
   const [showVfsTerminal, setShowVfsTerminal] = useState(false);
   const [vfsSession, setVfsSession] = useState<VfsSession>(() => createVfsSession('default'));
   const [vfsInput, setVfsInput] = useState('');
-  const [vfsLogs, setVfsLogs] = useState<Array<{ cmd: string; output: string }>>([]);
+  const [vfsLogs, setVfsLogs] = useState<Array<{ cmd: string; output: string; cwd: string }>>([]);
 
   // Report writing in practice case
   const [showReportForm, setShowReportForm] = useState(false);
@@ -103,6 +86,25 @@ export const IncidentHub: React.FC = () => {
   const [pRootCause, setPRootCause] = useState('');
   const [pRemediation, setPRemediation] = useState('');
   const [reportEvaluation, setReportEvaluation] = useState<ReportEvaluationResult | null>(null);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const isSubmittingReportRef = useRef(false);
+
+  // Timer refs for cleanup
+  const reportSubmitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const importModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTokenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedWebTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (reportSubmitTimerRef.current) clearTimeout(reportSubmitTimerRef.current);
+      if (importModalTimerRef.current) clearTimeout(importModalTimerRef.current);
+      if (copiedTokenTimerRef.current) clearTimeout(copiedTokenTimerRef.current);
+      if (copiedWebTimerRef.current) clearTimeout(copiedWebTimerRef.current);
+      if (copiedTgTimerRef.current) clearTimeout(copiedTgTimerRef.current);
+    };
+  }, []);
 
   // P2P Case Import Modal state
   const [showImportModal, setShowImportModal] = useState(false);
@@ -126,12 +128,22 @@ export const IncidentHub: React.FC = () => {
   const [copiedTg, setCopiedTg] = useState(false);
 
   // Method to select a case and reset state cleanly
-  const handleSelectCase = (cs: PracticeCase) => {
+  const handleSelectCase = useCallback((cs: PracticeCase) => {
+    if (reportSubmitTimerRef.current) {
+      clearTimeout(reportSubmitTimerRef.current);
+      reportSubmitTimerRef.current = null;
+    }
     sound.playBeep(1100, 0.05);
     setSelectedCase(cs);
     setShowReportForm(false);
+    setIsSubmittingReport(false);
+    isSubmittingReportRef.current = false;
     setTaskAnswers({});
     setTaskStatus({});
+    setPExecSummary('');
+    setPTimelineIocs('');
+    setPRootCause('');
+    setPRemediation('');
     setReportEvaluation(null);
     setPinnedLogIds([]);
     setSiemSearchQuery('');
@@ -142,11 +154,38 @@ export const IncidentHub: React.FC = () => {
     const session = createVfsSession(preset);
     setVfsSession(session);
     setVfsLogs([
-      { cmd: 'whoami && hostname', output: `operator\n${cs.targetSystem.split(' ')[0].toLowerCase()}` },
-      { cmd: 'pwd', output: '/home/operator' }
+      { cmd: 'whoami && hostname', output: `operator\n${cs.targetSystem.split(' ')[0].toLowerCase()}`, cwd: session.cwd },
+      { cmd: 'pwd', output: '/home/operator', cwd: session.cwd }
     ]);
     setVfsInput('');
-  };
+  }, []);
+
+  // Sync deep-linked activeCaseId from context
+  useEffect(() => {
+    if (!activeCaseId) return;
+    const match = allPracticeCases.find((c) => c.id === activeCaseId);
+    if (match) {
+      handleSelectCase(match);
+      setActiveTab('practice');
+      setActiveCaseId(null);
+    }
+  }, [activeCaseId, allPracticeCases, handleSelectCase, setActiveCaseId]);
+
+  // Close open modals on Escape
+  useEffect(() => {
+    if (!showImportModal && !showReportForm) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showImportModal) {
+          setShowImportModal(false);
+        } else if (showReportForm) {
+          setShowReportForm(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showImportModal, showReportForm]);
 
   // Dossier completion state including claimed rewards
   const isDossierClaimed = Boolean(user.claimedRewards?.includes('dossier:' + selectedDossier.id));
@@ -187,37 +226,60 @@ export const IncidentHub: React.FC = () => {
     }
   };
 
-  // Pin SIEM Log as IoC evidence into report draft
+  // Pin / unpin SIEM Log as IoC evidence into report draft
   const handlePinSiemLog = (entry: SiemLogEntry) => {
     sound.playKeyClick();
-    if (!pinnedLogIds.includes(entry.id)) {
-      setPinnedLogIds((prev) => [...prev, entry.id]);
-    }
     const snippet = `[${entry.timestamp}] [${entry.source}] ${entry.message}`;
-    setPTimelineIocs((prev) => (prev ? `${prev}\n${snippet}` : snippet));
+    const isAlreadyPinned = pinnedLogIds.includes(entry.id);
+
+    if (isAlreadyPinned) {
+      setPinnedLogIds((prev) => prev.filter((id) => id !== entry.id));
+      setPTimelineIocs((prev) =>
+        prev
+          .split('\n')
+          .filter((line) => line !== snippet)
+          .join('\n')
+      );
+    } else {
+      setPinnedLogIds((prev) => [...prev, entry.id]);
+      setPTimelineIocs((prev) => {
+        const existingLines = prev ? prev.split('\n') : [];
+        if (existingLines.includes(snippet)) return prev;
+        return prev ? `${prev}\n${snippet}` : snippet;
+      });
+    }
   };
 
   // Execute command in in-memory VFS
+  const executeVfsCommand = (cmdToRun: string) => {
+    const promptCwd = vfsSession.cwd;
+    try {
+      const res = vfsSession.execute(cmdToRun);
+      sound.playKeyClick();
+      if (res.output === '\x1b[2J\x1b[H') {
+        setVfsLogs([]);
+      } else {
+        setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output, cwd: promptCwd }]);
+      }
+    } catch (err) {
+      sound.playError();
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}`, cwd: promptCwd }]);
+    }
+  };
+
   const handleVfsCommandSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!vfsInput.trim()) return;
     const cmdToRun = vfsInput;
     setVfsInput('');
-    try {
-      const res = vfsSession.execute(cmdToRun);
-      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: res.output }]);
-      sound.playKeyClick();
-    } catch (err) {
-      sound.playError();
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      setVfsLogs((prev) => [...prev, { cmd: cmdToRun, output: `bash: internal error: ${errorMsg}` }]);
-    }
+    executeVfsCommand(cmdToRun);
   };
 
   // Submit Practice Case Report through Heuristic Rubric Evaluator
   const handleSubmitPracticeReport = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCase) return;
+    if (!selectedCase || isSubmittingReportRef.current) return;
 
     // Use rubric from REPORT_RUBRICS or construct dynamic rubric for custom/community cases
     const rubric: ReportRubric = REPORT_RUBRICS[selectedCase.id] || {
@@ -259,6 +321,8 @@ export const IncidentHub: React.FC = () => {
     setReportEvaluation(evalResult);
 
     if (evalResult.status === 'APPROVED') {
+      isSubmittingReportRef.current = true;
+      setIsSubmittingReport(true);
       sound.playSuccess();
       confetti({ particleCount: 100, spread: 80 });
 
@@ -274,11 +338,14 @@ export const IncidentHub: React.FC = () => {
         scoreXp: 250
       });
 
-      completeCase(selectedCase.id);
-      setTimeout(() => {
+      completeCase(selectedCase.id, 250);
+      if (reportSubmitTimerRef.current) clearTimeout(reportSubmitTimerRef.current);
+      reportSubmitTimerRef.current = setTimeout(() => {
         setShowReportForm(false);
         setSelectedCase(null);
         setReportEvaluation(null);
+        setIsSubmittingReport(false);
+        isSubmittingReportRef.current = false;
       }, 2500);
     } else {
       sound.playError();
@@ -338,10 +405,11 @@ export const IncidentHub: React.FC = () => {
     }
 
     addCommunityCase(imported);
-    setSelectedCase(imported);
+    handleSelectCase(imported);
     sound.playSuccess();
     setImportSuccessMsg(`Сценарий «${imported.title}» успешно загружен!`);
-    setTimeout(() => {
+    if (importModalTimerRef.current) clearTimeout(importModalTimerRef.current);
+    importModalTimerRef.current = setTimeout(() => {
       setShowImportModal(false);
       setImportTokenInput('');
       setImportSuccessMsg(null);
@@ -349,11 +417,15 @@ export const IncidentHub: React.FC = () => {
   };
 
   // Filtered SIEM logs
-  const filteredSiemLogs = filterSiemLogs(siemLogs, {
-    searchQuery: siemSearchQuery,
-    sourceFilter: siemSourceFilter,
-    levelFilter: siemLevelFilter
-  });
+  const filteredSiemLogs = useMemo(
+    () =>
+      filterSiemLogs(siemLogs, {
+        searchQuery: siemSearchQuery,
+        sourceFilter: siemSourceFilter,
+        levelFilter: siemLevelFilter
+      }),
+    [siemLogs, siemSearchQuery, siemSourceFilter, siemLevelFilter]
+  );
 
   return (
     <div className="space-y-6 pb-16 max-w-4xl mx-auto">
@@ -531,14 +603,21 @@ export const IncidentHub: React.FC = () => {
 
               {/* Import Modal */}
               {showImportModal && (
-                <div className="p-4 bg-black/90 border-2 border-[#00e5ff] rounded space-y-3 font-mono">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="import-modal-title"
+                  className="p-4 bg-black/90 border-2 border-[#00e5ff] rounded space-y-3 font-mono"
+                >
                   <div className="flex items-center justify-between border-b border-[#00e5ff]/30 pb-2">
-                    <span className="text-xs font-bold text-[#00e5ff] flex items-center gap-1.5">
+                    <span id="import-modal-title" className="text-xs font-bold text-[#00e5ff] flex items-center gap-1.5">
                       <Share2 className="w-4 h-4" /> ИМПОРТ КЕЙСА (CZ-CASE TOKEN / TELEGRAM URL)
                     </span>
                     <button
+                      type="button"
+                      aria-label="Закрыть окно импорта"
                       onClick={() => setShowImportModal(false)}
-                      className="text-xs text-gray-400 hover:text-white"
+                      className="text-xs text-gray-400 hover:text-white cursor-pointer"
                     >
                       ✕
                     </button>
@@ -587,7 +666,15 @@ export const IncidentHub: React.FC = () => {
                   return (
                     <div
                       key={cs.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleSelectCase(cs)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleSelectCase(cs);
+                        }
+                      }}
                       className={`p-4 rounded border cursor-pointer transition-all ${
                         isSolved
                           ? 'bg-[#021508] border-[#00ff66] shadow-[0_0_10px_rgba(0,255,102,0.2)]'
@@ -630,7 +717,7 @@ export const IncidentHub: React.FC = () => {
           ) : (
             /* Active Investigation Workplace */
             <div className="border border-[#00ff66]/40 bg-[#020804] p-5 rounded space-y-5">
-              <div className="flex items-center justify-between border-b border-[#00ff66]/20 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-2">
                 <div>
                   <button
                     onClick={() => setSelectedCase(null)}
@@ -654,7 +741,7 @@ export const IncidentHub: React.FC = () => {
 
               {/* 1. SIEM / LOG FILTER TRAINER («Иголка в стоге сена») */}
               <div className="border border-[#00e5ff]/30 bg-[#01080a] rounded p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00e5ff]/20 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-[#00e5ff] font-mono flex items-center gap-1.5">
                       <Search className="w-3.5 h-3.5" /> SIEM LOG MONITOR // АНАЛИЗ ПОТОКА СОБЫТИЙ
@@ -776,7 +863,7 @@ export const IncidentHub: React.FC = () => {
 
               {/* 2. IN-MEMORY VFS TERMINAL WORKBENCH */}
               <div className="border border-[#00ff66]/30 bg-[#010804] rounded p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#00ff66]/20 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-[#00ff66] font-mono flex items-center gap-1.5">
                       <TerminalIcon className="w-3.5 h-3.5" /> ИНТЕРАКТИВНЫЙ VFS ТЕРМИНАЛ ХОСТА
@@ -802,17 +889,7 @@ export const IncidentHub: React.FC = () => {
                       {['ls -la', 'pwd', 'cat /etc/crontab', 'find / -perm -4000', 'ps aux', 'whoami'].map((qCmd) => (
                         <button
                           key={qCmd}
-                          onClick={() => {
-                            try {
-                              const res = vfsSession.execute(qCmd);
-                              setVfsLogs((prev) => [...prev, { cmd: qCmd, output: res.output }]);
-                              sound.playKeyClick();
-                            } catch (err) {
-                              sound.playError();
-                              const errorMsg = err instanceof Error ? err.message : String(err);
-                              setVfsLogs((prev) => [...prev, { cmd: qCmd, output: `bash: internal error: ${errorMsg}` }]);
-                            }
-                          }}
+                          onClick={() => executeVfsCommand(qCmd)}
                           className="bg-black/60 border border-gray-800 text-[#00ff66]/70 hover:border-[#00ff66] hover:text-[#00ff66] px-2 py-0.5 rounded transition-all cursor-pointer"
                         >
                           {qCmd}
@@ -825,7 +902,7 @@ export const IncidentHub: React.FC = () => {
                       {vfsLogs.map((log, idx) => (
                         <div key={idx} className="space-y-1">
                           <div className="text-[#00ff66] flex items-center gap-1">
-                            <span>operator@host:{vfsSession.cwd}$</span>
+                            <span>operator@host:{log.cwd}$</span>
                             <span className="text-white font-bold">{log.cmd}</span>
                           </div>
                           {log.output && (
@@ -929,8 +1006,13 @@ export const IncidentHub: React.FC = () => {
 
               {/* Report Builder Modal / Form */}
               {showReportForm && (
-                <div className="mt-4 p-4 border-2 border-[#00ff66] bg-[#010804] rounded space-y-3 font-mono">
-                  <h4 className="text-sm font-bold text-[#00ff66] border-b border-[#00ff66]/30 pb-1">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="report-modal-title"
+                  className="mt-4 p-4 border-2 border-[#00ff66] bg-[#010804] rounded space-y-3 font-mono"
+                >
+                  <h4 id="report-modal-title" className="text-sm font-bold text-[#00ff66] border-b border-[#00ff66]/30 pb-1">
                     ФОРМА ОТЧЕТА ОБ ИНЦИДЕНТЕ (INCIDENT REPORT FORM)
                   </h4>
 
@@ -968,10 +1050,11 @@ export const IncidentHub: React.FC = () => {
 
                   <form onSubmit={handleSubmitPracticeReport} className="space-y-3">
                     <div>
-                      <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                      <label htmlFor="practice-exec-summary" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                         1. Резюме инцидента (Executive Summary):
                       </label>
                       <textarea
+                        id="practice-exec-summary"
                         value={pExecSummary}
                         onChange={(e) => setPExecSummary(e.target.value)}
                         placeholder="Краткое описание произошедшего инцидента, затронутых серверов и масштаба..."
@@ -982,7 +1065,7 @@ export const IncidentHub: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-[#00ff66] block mb-1 flex items-center justify-between">
+                      <label htmlFor="practice-timeline-iocs" className="text-[11px] font-bold text-[#00ff66] block mb-1 flex items-center justify-between">
                         <span>2. Хронология и IoCs (Timeline & Indicators):</span>
                         {pinnedLogIds.length > 0 && (
                           <span className="text-[10px] text-[#00e5ff]">
@@ -991,6 +1074,7 @@ export const IncidentHub: React.FC = () => {
                         )}
                       </label>
                       <textarea
+                        id="practice-timeline-iocs"
                         value={pTimelineIocs}
                         onChange={(e) => setPTimelineIocs(e.target.value)}
                         placeholder="IP-адреса атакующих, пути к бинарникам, время атаки..."
@@ -1001,10 +1085,11 @@ export const IncidentHub: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                      <label htmlFor="practice-root-cause" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                         3. Первопричина (Root Cause Analysis):
                       </label>
                       <textarea
+                        id="practice-root-cause"
                         value={pRootCause}
                         onChange={(e) => setPRootCause(e.target.value)}
                         placeholder="Какая уязвимость или ошибка конфигурации использована для проникновения..."
@@ -1015,10 +1100,11 @@ export const IncidentHub: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-[#00ff66] block mb-1">
+                      <label htmlFor="practice-remediation" className="text-[11px] font-bold text-[#00ff66] block mb-1">
                         4. Рекомендации по устранению (Remediation Plan):
                       </label>
                       <textarea
+                        id="practice-remediation"
                         value={pRemediation}
                         onChange={(e) => setPRemediation(e.target.value)}
                         placeholder="Конкретные шаги по устранению, изоляции хоста и закрытию бреши..."
@@ -1038,9 +1124,10 @@ export const IncidentHub: React.FC = () => {
                       </button>
                       <button
                         type="submit"
-                        className="bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] cursor-pointer"
+                        disabled={isSubmittingReport}
+                        className="bg-[#00ff66] text-black font-bold px-4 py-2 rounded text-xs hover:bg-[#caffd8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        СДАТЬ ОТЧЕТ (+250 XP)
+                        {isSubmittingReport ? 'ОТПРАВКА ОТЧЕТА...' : 'СДАТЬ ОТЧЕТ (+250 XP)'}
                       </button>
                     </div>
                   </form>
@@ -1054,7 +1141,7 @@ export const IncidentHub: React.FC = () => {
       {/* TAB 3: SAVED REPORTS PORTFOLIO */}
       {activeTab === 'reports' && (
         <div className="space-y-4">
-          <div className="border border-[#00ff66]/30 bg-[#020804] p-4 rounded text-xs text-[#00ff66]/80 flex items-center justify-between font-mono">
+          <div className="border border-[#00ff66]/30 bg-[#020804] p-4 rounded text-xs text-[#00ff66]/80 flex flex-wrap items-center justify-between gap-2 font-mono">
             <span>РЕЕСТР СОСТАВЛЕННЫХ ОТЧЕТОВ ПО ИНЦИДЕНТАМ (INCIDENT REPORTS PORTFOLIO)</span>
             <span className="font-bold text-[#00ff66]">ВСЕГО ОТЧЕТОВ: {user.savedReports.length}</span>
           </div>
@@ -1107,8 +1194,9 @@ export const IncidentHub: React.FC = () => {
           <form onSubmit={handlePublishCustomCase} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">НАЗВАНИЕ КЕЙСА:</label>
+                <label htmlFor="builder-title" className="text-xs font-bold text-[#00ff66] block mb-1">НАЗВАНИЕ КЕЙСА:</label>
                 <input
+                  id="builder-title"
                   type="text"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
@@ -1119,8 +1207,9 @@ export const IncidentHub: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">СЛОЖНОСТЬ:</label>
+                <label htmlFor="builder-difficulty" className="text-xs font-bold text-[#00ff66] block mb-1">СЛОЖНОСТЬ:</label>
                 <select
+                  id="builder-difficulty"
                   value={customDifficulty}
                   onChange={(e) => setCustomDifficulty(e.target.value as typeof customDifficulty)}
                   className="w-full bg-black border border-[#00ff66]/30 rounded p-2 text-xs text-[#caffd8] outline-none"
@@ -1135,8 +1224,9 @@ export const IncidentHub: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">АВТОР / ХЭНДЛ:</label>
+                <label htmlFor="builder-author" className="text-xs font-bold text-[#00ff66] block mb-1">АВТОР / ХЭНДЛ:</label>
                 <input
+                  id="builder-author"
                   type="text"
                   value={customAuthor}
                   onChange={(e) => setCustomAuthor(e.target.value)}
@@ -1146,8 +1236,9 @@ export const IncidentHub: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">ЦЕЛЕВАЯ СИСТЕМА:</label>
+                <label htmlFor="builder-target" className="text-xs font-bold text-[#00ff66] block mb-1">ЦЕЛЕВАЯ СИСТЕМА:</label>
                 <input
+                  id="builder-target"
                   type="text"
                   value={customTarget}
                   onChange={(e) => setCustomTarget(e.target.value)}
@@ -1158,8 +1249,9 @@ export const IncidentHub: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-[#00ff66] block mb-1">СЦЕНАРИЙ И ЛЕГЕНДА ВТОРЖЕНИЯ:</label>
+              <label htmlFor="builder-scenario" className="text-xs font-bold text-[#00ff66] block mb-1">СЦЕНАРИЙ И ЛЕГЕНДА ВТОРЖЕНИЯ:</label>
               <textarea
+                id="builder-scenario"
                 value={customScenario}
                 onChange={(e) => setCustomScenario(e.target.value)}
                 placeholder="Опишите, что произошло в инфраструктуре..."
@@ -1170,8 +1262,9 @@ export const IncidentHub: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-[#00ff66] block mb-1">АРТЕФАКТЫ / СФАБРИКОВАННЫЙ ЛОГ:</label>
+              <label htmlFor="builder-logs" className="text-xs font-bold text-[#00ff66] block mb-1">АРТЕФАКТЫ / СФАБРИКОВАННЫЙ ЛОГ:</label>
               <textarea
+                id="builder-logs"
                 value={customLogs}
                 onChange={(e) => setCustomLogs(e.target.value)}
                 placeholder="Строки из /var/log/auth.log, syslog или дамп сетевого трафика..."
@@ -1183,8 +1276,9 @@ export const IncidentHub: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">ВОПРОС РАССЛЕДОВАНИЯ:</label>
+                <label htmlFor="builder-question" className="text-xs font-bold text-[#00ff66] block mb-1">ВОПРОС РАССЛЕДОВАНИЯ:</label>
                 <input
+                  id="builder-question"
                   type="text"
                   value={customQuestion}
                   onChange={(e) => setCustomQuestion(e.target.value)}
@@ -1195,8 +1289,9 @@ export const IncidentHub: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#00ff66] block mb-1">ОТВЕТ / IoC (СОХРАНЯЕТСЯ ХЕШ):</label>
+                <label htmlFor="builder-answer" className="text-xs font-bold text-[#00ff66] block mb-1">ОТВЕТ / IoC (СОХРАНЯЕТСЯ ХЕШ):</label>
                 <input
+                  id="builder-answer"
                   type="text"
                   value={customAnswer}
                   onChange={(e) => setCustomAnswer(e.target.value)}
@@ -1208,8 +1303,9 @@ export const IncidentHub: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-[#00ff66] block mb-1">ПОДСКАЗКА:</label>
+              <label htmlFor="builder-hint" className="text-xs font-bold text-[#00ff66] block mb-1">ПОДСКАЗКА:</label>
               <input
+                id="builder-hint"
                 type="text"
                 value={customHint}
                 onChange={(e) => setCustomHint(e.target.value)}
@@ -1247,7 +1343,8 @@ export const IncidentHub: React.FC = () => {
                       const ok = await copyToClipboard(exportPackage.cipherToken);
                       if (ok) {
                         setCopiedToken(true);
-                        setTimeout(() => setCopiedToken(false), 2000);
+                        if (copiedTokenTimerRef.current) clearTimeout(copiedTokenTimerRef.current);
+                        copiedTokenTimerRef.current = setTimeout(() => setCopiedToken(false), 2000);
                         sound.playKeyClick();
                       }
                     }}
@@ -1271,7 +1368,8 @@ export const IncidentHub: React.FC = () => {
                       const ok = await copyToClipboard(exportPackage.webUrl);
                       if (ok) {
                         setCopiedWeb(true);
-                        setTimeout(() => setCopiedWeb(false), 2000);
+                        if (copiedWebTimerRef.current) clearTimeout(copiedWebTimerRef.current);
+                        copiedWebTimerRef.current = setTimeout(() => setCopiedWeb(false), 2000);
                         sound.playKeyClick();
                       }
                     }}
@@ -1296,7 +1394,8 @@ export const IncidentHub: React.FC = () => {
                         const ok = await copyToClipboard(exportPackage.telegramUrl!);
                         if (ok) {
                           setCopiedTg(true);
-                          setTimeout(() => setCopiedTg(false), 2000);
+                          if (copiedTgTimerRef.current) clearTimeout(copiedTgTimerRef.current);
+                          copiedTgTimerRef.current = setTimeout(() => setCopiedTg(false), 2000);
                           sound.playKeyClick();
                         }
                       }}

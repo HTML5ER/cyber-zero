@@ -490,7 +490,7 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
       );
 
       // Start sprint
-      const startSprintBtn = screen.getByRole('button', { name: /НАЧАТЬ СПРИНТ/i });
+      const startSprintBtn = screen.getByRole('button', { name: /Cyber Blitz Sprint/i });
       fireEvent.click(startSprintBtn);
 
       // Answer questions to ensure score > 0

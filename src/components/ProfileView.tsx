@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
-import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
+import { computeUserRank, getNextRankProgress, RANKS_REGISTRY } from '../data/rankRegistry';
 import { SKULL_ART } from '../utils/asciiArt';
 import { 
   Shield, 
@@ -36,6 +36,8 @@ export const ProfileView: React.FC = () => {
   const currentRank = computeUserRank(user);
   const nextProgress = getNextRankProgress(user);
   const nextRank = nextProgress.nextRank;
+  const rankIndex = Math.max(0, RANKS_REGISTRY.findIndex((r) => r.id === currentRank.id));
+  const userLeaderboardPosition = SIMULATED_LEADERBOARD.filter((p) => p.xp > user.xp).length + 1;
 
   return (
     <div className="space-y-6 pb-20 max-w-3xl mx-auto font-mono">
@@ -127,7 +129,7 @@ export const ProfileView: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0 pr-2">
-                    <span className={item.completed ? 'text-[#00ff66] font-bold' : 'text-gray-500 font-bold'}>
+                    <span className={`shrink-0 whitespace-nowrap font-bold ${item.completed ? 'text-[#00ff66]' : 'text-gray-500'}`}>
                       {item.completed ? '[✓]' : '[ ]'}
                     </span>
                     <span className={`text-[11px] truncate ${item.completed ? 'text-gray-200' : 'text-gray-400'}`}>
@@ -163,7 +165,7 @@ export const ProfileView: React.FC = () => {
           </div>
           <div className="p-2.5 bg-black/60 border border-[#00ff66]/20 rounded">
             <span className="text-gray-500 block text-[10px]">ЦЕЛОСТНОСТЬ</span>
-            <span className="text-sm font-bold text-[#ff3366]">{user.lives}/5 HP</span>
+            <span className="text-sm font-bold text-[#ff3366]">{user.lives}/{user.maxLives} HP</span>
           </div>
         </div>
       </div>
@@ -260,13 +262,13 @@ export const ProfileView: React.FC = () => {
 
       {/* Network Tiers (Duolingo Style Weekly Leagues) */}
       <div className="border border-[#00e5ff]/40 bg-[#02080a] p-5 rounded space-y-3">
-        <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00e5ff]/20 pb-2">
           <h3 className="text-sm font-bold text-[#00e5ff] flex items-center gap-2">
             <Trophy className="w-4 h-4" />
             СЕТЕВЫЕ ЛИГИ (NETWORK TIERS LEADERBOARD)
           </h3>
           <span className="text-[10px] text-[#00e5ff] bg-[#00e5ff]/10 px-2 py-0.5 rounded border border-[#00e5ff]/30">
-            СУБНЕТ: GATEWAY TIER
+            РАНГ {rankIndex + 1}/{RANKS_REGISTRY.length}: {currentRank.shortTitle.toUpperCase()}
           </span>
         </div>
 
@@ -300,13 +302,13 @@ export const ProfileView: React.FC = () => {
           ))}
 
           {/* Current User in Leaderboard */}
-          <div className="flex items-center justify-between p-2 rounded bg-[#00e5ff]/10 border border-[#00e5ff]">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-[#00e5ff]/10 border border-[#00e5ff]">
             <div className="flex items-center gap-2">
-              <span className="w-5 font-bold text-[#00e5ff]">#6</span>
+              <span className="w-5 font-bold text-[#00e5ff]">#{userLeaderboardPosition}</span>
               <span className="text-white font-bold">{user.username} (ВЫ)</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-[10px] text-[#00e5ff]">Gateway</span>
+              <span className="text-[10px] text-[#00e5ff]">{currentRank.titleEn}</span>
               <span className="text-[#00e5ff] font-bold">{user.xp} XP</span>
             </div>
           </div>

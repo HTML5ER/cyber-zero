@@ -145,6 +145,12 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
         role="button"
         tabIndex={0}
         onClick={() => setSelectedTrack('blue')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setSelectedTrack('blue');
+          }
+        }}
         className="cursor-pointer"
         transform="translate(25, 96)"
       >
@@ -172,6 +178,12 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
         role="button"
         tabIndex={0}
         onClick={() => setSelectedTrack('red')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setSelectedTrack('red');
+          }
+        }}
         className="cursor-pointer"
         transform="translate(282, 96)"
       >
@@ -199,6 +211,12 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
         role="button"
         tabIndex={0}
         onClick={() => setSelectedTrack('seceng')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setSelectedTrack('seceng');
+          }
+        }}
         className="cursor-pointer"
         transform="translate(540, 96)"
       >

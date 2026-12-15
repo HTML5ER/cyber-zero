@@ -239,7 +239,7 @@ export const MODULE_09_DATA: CurriculumModule = {
             affinityTag: 'red',
             terminalContext: 'Аудит аномального порта: требуется дождаться баннера службы с задержкой ответа 15 секунд.',
             targetCommand: 'nc -nv 10.129.2.28 2121',
-            acceptedVariants: ['nc -nv 10.129.2.28 2121', 'nc -vn 10.129.2.28 2121'],
+            acceptedVariants: ['nc -nv 10.129.2.28 2121'],
             tokensPool: ['nc', '-nv', '10.129.2.28', '2121', 'telnet', '-u', 'curl', '-z'],
             successOutput: '(UNKNOWN) [10.129.2.28] 2121 (?) open\n[Пауза 15 секунд...]\n220 ProFTPD 1.3.5 Server (Debian) [10.129.2.28]',
             explanation: 'Команда nc -nv подключается к сокету без задержек на обратный DNS-резолвинг, позволяя вручную получить баннер.'

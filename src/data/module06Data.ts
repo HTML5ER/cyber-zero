@@ -235,7 +235,7 @@ export const MODULE_06_DATA: CurriculumModule = {
             affinityTag: 'blue',
             terminalContext: 'Требуется провести аудит сетевых сервисов перед закрытием внешнего периметра хоста Linux.',
             targetCommand: 'ss -tulnp',
-            acceptedVariants: ['ss -tulnp', 'ss -lutnp'],
+            acceptedVariants: ['ss -tulnp'],
             tokensPool: ['ss', '-tulnp', 'netstat', '-ano', 'lsof', '-i', 'grep', 'LISTEN'],
             successOutput: 'Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\ntcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=842,fd=3))\ntcp LISTEN 0 511 0.0.0.0:80 0.0.0.0:* users:(("nginx",pid=1204,fd=6))',
             explanation: 'Флаги утилиты ss: -t (TCP), -u (UDP), -l (Listening), -n (Numeric), -p (Processes/PID).'
