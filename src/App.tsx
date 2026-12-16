@@ -5,6 +5,7 @@ import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
+import { trackAppOpenOnce } from './utils/telemetry';
 
 const RoadmapView = lazy(() => import('./components/RoadmapView').then((m) => ({ default: m.RoadmapView })));
 const ActiveLesson = lazy(() => import('./components/ActiveLesson').then((m) => ({ default: m.ActiveLesson })));
@@ -29,6 +30,10 @@ const truncatePreview = (str: string, maxLen: number = 120): string => {
 const MainLayout: React.FC = () => {
   const { currentView, user, activeNodeId, addCommunityCase, setActiveCaseId, setCurrentView } = useGame();
   const handledCaseRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    trackAppOpenOnce({ track: user.selectedTrack ?? 'core' });
+  }, [user.selectedTrack]);
 
   // Parse community case from URL query (?case=...), URL hash (#case=...), or Telegram start_param (case_... / c_...)
   useEffect(() => {

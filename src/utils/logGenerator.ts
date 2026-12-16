@@ -71,7 +71,9 @@ export function generateCaseLogs(caseId: string): SiemLogEntry[] {
   const logs: SiemLogEntry[] = [];
   const baseHour = caseId === 'boss_fight_0' ? 3 : 1;
   const lowerCaseId = caseId.toLowerCase();
-  const isWindowsCase = ['windows', 'powershell', 'sysmon', 'phishing'].some((kw) => lowerCaseId.includes(kw));
+  const isWindowsCase = ['windows', 'powershell', 'sysmon', 'phishing', 'kerberoast', 'ad_'].some((kw) =>
+    lowerCaseId.includes(kw)
+  );
   const noiseTemplates = isWindowsCase ? WINDOWS_NOISE_TEMPLATES : LINUX_NOISE_TEMPLATES;
 
   // Seed for reproducibility
@@ -80,6 +82,8 @@ export function generateCaseLogs(caseId: string): SiemLogEntry[] {
   if (caseId === 'case_windows_registry_persistence') seed = 7045;
   if (caseId === 'case_web_sqli_webshell') seed = 8080;
   if (caseId === 'case_phishing_email_powershell') seed = 9044;
+  if (caseId === 'case_ssh_cron_persistence') seed = 2205;
+  if (caseId === 'case_ad_kerberoasting') seed = 4769;
 
   // Attack artifacts to inject at specific intervals
   let targetArtifacts: { atIndex: number; entry: SiemLogEntry }[] = [];
@@ -323,6 +327,108 @@ export function generateCaseLogs(caseId: string): SiemLogEntry[] {
           level: 'CRIT',
           message: 'Sysmon Event ID 3: powershell.exe (10.20.4.14) -> DestinationHostname=cdn-update-sync.ru DestinationPort=443',
           raw: 'Microsoft-Windows-Sysmon/Operational EventID 3: Network connection detected powershell.exe -> cdn-update-sync.ru:443',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_ssh_cron_persistence') {
+    targetArtifacts = [
+      {
+        atIndex: 14,
+        entry: {
+          id: 'c5_ioc_1',
+          timestamp: '02:14:05',
+          source: 'AUTH',
+          level: 'WARN',
+          message: 'sshd[8102]: message repeated 14 times: [ Failed password for deploy_bot from 198.51.100.64 port 51904 ssh2 ]',
+          raw: 'Oct 28 02:14:05 prod-bastion-01 sshd[8102]: Failed password for deploy_bot from 198.51.100.64 port 51904 ssh2 (repeated 14 times)',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 34,
+        entry: {
+          id: 'c5_ioc_2',
+          timestamp: '02:14:19',
+          source: 'AUTH',
+          level: 'CRIT',
+          message: 'sshd[8119]: Accepted password for deploy_bot from 198.51.100.64 port 51922 ssh2',
+          raw: 'Oct 28 02:14:19 prod-bastion-01 sshd[8119]: Accepted password for deploy_bot from 198.51.100.64 port 51922 ssh2',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 76,
+        entry: {
+          id: 'c5_ioc_3',
+          timestamp: '02:15:18',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'auditd[612]: SYSCALL arch=c000003e syscall=openat path=/home/deploy_bot/.ssh/authorized_keys uid=1008 comm="tee" key="ssh_keys"',
+          raw: 'auditd: write to /home/deploy_bot/.ssh/authorized_keys (ops-recovery@198.51.100.64)',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 118,
+        entry: {
+          id: 'c5_ioc_4',
+          timestamp: '02:20:01',
+          source: 'CRON',
+          level: 'CRIT',
+          message: 'CRON[8290]: (root) CMD (/etc/cron.d/sys-telemetry -> /var/tmp/.metric_sync 198.51.100.64:4444)',
+          raw: 'CRON[8290]: (root) CMD (/etc/cron.d/sys-telemetry -> /var/tmp/.metric_sync 198.51.100.64:4444)',
+          isTargetArtifact: true
+        }
+      }
+    ];
+  } else if (caseId === 'case_ad_kerberoasting') {
+    targetArtifacts = [
+      {
+        atIndex: 16,
+        entry: {
+          id: 'c6_ioc_1',
+          timestamp: '04:11:08',
+          source: 'SECURITY',
+          level: 'INFO',
+          message: 'Microsoft-Windows-Security-Auditing: Event ID 4624: LogonType=3 TargetUserName=j.miller@CORP.LOCAL IpAddress=10.20.15.42',
+          raw: 'DC01.CORP.LOCAL Security Event ID 4624: LogonType=3 Account=j.miller@CORP.LOCAL SourceIP=10.20.15.42',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 48,
+        entry: {
+          id: 'c6_ioc_2',
+          timestamp: '04:12:31',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'Microsoft-Windows-Security-Auditing: Event ID 4769: ServiceName=MSSQLSvc/sql01.corp.local:1433 TargetAccount=svc_mssql ClientAddress=::ffff:10.20.15.42 TicketEncryptionType=0x17',
+          raw: 'DC01.CORP.LOCAL Security Event ID 4769: Account=j.miller@CORP.LOCAL ServiceName=MSSQLSvc/sql01.corp.local:1433 TargetAccount=svc_mssql ClientAddress=10.20.15.42 TicketEncryptionType=0x17',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 88,
+        entry: {
+          id: 'c6_ioc_3',
+          timestamp: '04:12:34',
+          source: 'SECURITY',
+          level: 'WARN',
+          message: 'Microsoft-Windows-Security-Auditing: Event ID 4769: Bulk TGS requests anomaly from 10.20.15.42 (TicketEncryptionType=0x17 RC4-HMAC)',
+          raw: 'DC01.CORP.LOCAL Security Event ID 4769: Kerberos TGS anomaly from 10.20.15.42 using RC4 (0x17)',
+          isTargetArtifact: true
+        }
+      },
+      {
+        atIndex: 124,
+        entry: {
+          id: 'c6_ioc_4',
+          timestamp: '04:18:45',
+          source: 'SECURITY',
+          level: 'CRIT',
+          message: 'Microsoft-Windows-Security-Auditing: Event ID 4672: Special privileges assigned to new logon. SubjectUserName=svc_mssql (SeDebugPrivilege)',
+          raw: 'DC01.CORP.LOCAL Security Event ID 4672: Special privileges assigned to svc_mssql',
           isTargetArtifact: true
         }
       }

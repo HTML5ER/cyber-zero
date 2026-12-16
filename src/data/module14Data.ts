@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_14_DATA: CurriculumModule = {
   moduleId: 'mod_14_password_attacks_cracking_and_lateral_auth',
   moduleNumber: 14,
+  track: 'red',
   sectorId: 2,
   title: 'Атаки на пароли, криптоанализ хешей и Pass-the-Hash',
   subtitle: 'Hydra, Password Spraying, дамп SAM/LSASS, режимы Hashcat, John the Ripper rules, Pass-the-Hash via netexec, LAPS и Credential Guard',

@@ -7,6 +7,7 @@ export const SECTORS_DATA: Sector[] = [
     title: 'FUNDAMENTAL IT SKILLS (Основы IT и ИБ)',
     description: 'Поверхность атаки, классификация угроз, триада CIA, анатомия кибероружия, аппаратные платформы, сетевой стек и операционные системы.',
     color: 'var(--accent)',
+    track: 'core',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 0: Экспертиза взломанного хоста (Host Compromise)',
       scenario: 'В 03:42 ночи система мониторинга зафиксировала подозрительный всплеск исходящего трафика с производственного хоста Linux. Пользовательская учетная запись "developer" была скомпрометирована через слабый SSH-ключ. Злоумышленник повысил привилегии до root и закрепился в системе.',
@@ -576,6 +577,7 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
     title: 'СЕТЕВЫЕ ТЕХНОЛОГИИ И АНАЛИЗ (Networking & Protocols)',
     description: 'Модель OSI/TCP-IP, адресация и маски подсетей CIDR, порты и протоколы, анализ трафика в Wireshark, DNS, DHCP, SSL/TLS рукопожатия и сетевые атаки (MITM, ARP spoofing).',
     color: 'var(--status-info)',
+    track: 'core',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 1: Анализ перехваченного PCAP дампа сетевой атаки',
       scenario: 'Служба сетевого мониторинга выгрузила дамп трафика pcap. Злоумышленник провел ARP Spoofing и осуществил перехват учетных записей.',
@@ -644,6 +646,7 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
     title: 'ИНСТРУМЕНТЫ ВЗЛОМА И МЕТОДОЛОГИИ (Hacking Tools & IR)',
     description: 'Арсенал Kali Linux: Nmap, Wireshark, Metasploit, John/Hashcat, методологии Cyber Kill Chain, MITRE ATT&CK, основы форензики и реагирования на инциденты.',
     color: '#ffb000',
+    track: 'shared',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 2: Восстановление хронологии вторжения по MITRE ATT&CK',
       scenario: 'Разбор следов проникновения через фишинг, дамп памяти LSASS и горизонтальное перемещение (Pass-the-Hash).',
@@ -731,6 +734,7 @@ ProcessName: C:\\Windows\\System32\\wevtutil.exe (CommandLine: wevtutil cl Secur
     title: 'КРИПТОГРАФИЯ И СТАНДАРТЫ (Crypto & Governance)',
     description: 'Симметричное и асимметричное шифрование (AES, RSA), хэширование и соль, PKI и сертификаты X.509, фреймворки NIST CSF, ISO 27001, CIS Benchmarks.',
     color: '#aa3bff',
+    track: 'purple',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 3: Аудит соответствия инфраструктуры стандарту CIS Benchmark',
       scenario: 'Проведение комплаенс-проверки конфигурации криптографических протоколов и политик безопасности.',
@@ -746,6 +750,7 @@ ProcessName: C:\\Windows\\System32\\wevtutil.exe (CommandLine: wevtutil cl Secur
     title: 'ЭШЕЛОНИРОВАННАЯ ЗАЩИТА И ОБЛАКА (Hardening & Cloud)',
     description: 'Концепция Zero Trust, сегментация сетей, WAF, EDR/SIEM/SOAR, безопасность сред AWS/GCP/Azure, IAM политики и защита облачных хранилищ S3.',
     color: '#ff3366',
+    track: 'blue',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 4: Отражение комплексной APT-атаки на гибридную инфраструктуру',
       scenario: 'Расследование утечки секретных ключей доступа к облаку и изоляция скомпрометированного кластера.',

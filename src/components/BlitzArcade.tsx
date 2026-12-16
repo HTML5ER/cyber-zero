@@ -9,6 +9,7 @@ import {
   SECTOR_02_BLITZ_TRIVIA
 } from '../data/blitzData';
 import { sound } from '../utils/soundEffects';
+import { trackEvent } from '../utils/telemetry';
 import confetti from 'canvas-confetti';
 import {
   Zap,
@@ -86,6 +87,12 @@ export const BlitzArcade: React.FC = () => {
 
   const [activeGame, setActiveGame] = useState<'menu' | 'assembly' | 'sprint'>('menu');
   const hasRecordedSprintRef = useRef(false);
+  const hasRecordedAssemblyRef = useRef(false);
+  const selectedTrackRef = useRef(user.selectedTrack ?? 'core');
+
+  useEffect(() => {
+    selectedTrackRef.current = user.selectedTrack ?? 'core';
+  }, [user.selectedTrack]);
 
   // Filter pools dynamically by unlocked curriculum modules
   const hasSector1Unlocked =
@@ -169,6 +176,16 @@ export const BlitzArcade: React.FC = () => {
         setCmdActive(false);
         setCmdResult('timeout');
         sound.playError();
+        if (!hasRecordedAssemblyRef.current) {
+          hasRecordedAssemblyRef.current = true;
+          trackEvent('blitz_finish', {
+            track: selectedTrackRef.current,
+            mode: 'assembly',
+            status: 'timeout',
+            scorePct: 0,
+            durationSec: 30
+          });
+        }
       } else {
         cmdTimerRef.current = next;
         setCmdTimer(next);
@@ -207,6 +224,13 @@ export const BlitzArcade: React.FC = () => {
       if (sprintScore > 0) {
         incrementSolvedBlitz(50);
       }
+      trackEvent('blitz_finish', {
+        track: selectedTrackRef.current,
+        mode: 'sprint',
+        status: 'passed',
+        scorePct: Math.min(100, Math.max(0, sprintScore)),
+        durationSec: 60
+      });
     }
   }, [sprintFinished, sprintScore, incrementSolvedBlitz, restoreLives, checkAndUpdateStreak]);
 
@@ -219,6 +243,7 @@ export const BlitzArcade: React.FC = () => {
   // Start CLI Assembly
   const handleStartAssembly = () => {
     sound.playBeep(1200, 0.05);
+    hasRecordedAssemblyRef.current = false;
     const sel = weightedRandomSelect(availableCommands, user.skillTelemetry);
     setCmdIndex(sel.index);
     setCmdTargetedTag(sel.targetedTag);
@@ -233,6 +258,7 @@ export const BlitzArcade: React.FC = () => {
   // Next CLI Assembly Task
   const handleNextAssembly = () => {
     sound.playBeep(1100, 0.04);
+    hasRecordedAssemblyRef.current = false;
     const sel = weightedRandomSelect(availableCommands, user.skillTelemetry, cmdIndex);
     setCmdIndex(sel.index);
     setCmdTargetedTag(sel.targetedTag);
@@ -267,6 +293,16 @@ export const BlitzArcade: React.FC = () => {
       checkAndUpdateStreak();
       incrementSolvedBlitz(75);
       confetti({ particleCount: 60, spread: 60 });
+      if (!hasRecordedAssemblyRef.current) {
+        hasRecordedAssemblyRef.current = true;
+        trackEvent('blitz_finish', {
+          track: selectedTrackRef.current,
+          mode: 'assembly',
+          status: 'passed',
+          scorePct: 100,
+          durationSec: Math.max(0, 30 - cmdTimerRef.current)
+        });
+      }
     } else {
       sound.playError();
       setCmdResult('fail');

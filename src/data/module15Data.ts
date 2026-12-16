@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_15_DATA: CurriculumModule = {
   moduleId: 'mod_15_dfir_siem_event_logs_and_mitre_attack',
   moduleNumber: 15,
+  track: 'blue',
   sectorId: 2,
   title: 'Форензика (DFIR), Windows Event Logs, SIEM и матрица MITRE ATT&CK',
   subtitle: 'Security/Sysmon Event IDs (4624, 4625, 4688, Sysmon 1/10, 4104, 1102), Cyber Kill Chain, MITRE ATT&CK, Pyramid of Pain, NIST IR и APT-реконструкция',

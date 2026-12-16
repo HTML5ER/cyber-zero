@@ -1,4 +1,4 @@
-import type { CurriculumModule } from '../types';
+import type { CurriculumModule, ModuleTrack, SpecializationTrack } from '../types';
 import { MODULE_01_DATA } from './module01Data';
 import { MODULE_02_DATA } from './module02Data';
 import { MODULE_03_DATA } from './module03Data';
@@ -136,47 +136,189 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
   return null;
 }
 
+export interface TrackMetadata {
+  id: SpecializationTrack;
+  shortLabel: string;
+  titleRu: string;
+  subtitleRu: string;
+  accentVar: string;
+}
+
+export const SPECIALIZATION_TRACKS: Record<SpecializationTrack, TrackMetadata> = {
+  core: {
+    id: 'core',
+    shortLabel: 'CORE',
+    titleRu: 'Базовый трек (Core)',
+    subtitleRu: 'Последовательное прохождение всех фундаментальных модулей без фильтрации специализации.',
+    accentVar: 'var(--accent)'
+  },
+  blue: {
+    id: 'blue',
+    shortLabel: 'BLUE TEAM',
+    titleRu: 'Защита и SOC (Blue Team)',
+    subtitleRu: 'Приоритет на ОС, DFIR, анализ логов Windows/Sysmon, SIEM и обнаружение атак по MITRE ATT&CK.',
+    accentVar: 'var(--status-info)'
+  },
+  red: {
+    id: 'red',
+    shortLabel: 'RED TEAM',
+    titleRu: 'Наступление и Пентест (Red Team)',
+    subtitleRu: 'Приоритет на ОС, шеллы, пейлоады, LOLBins, Metasploit и атаки на учётные данные.',
+    accentVar: 'var(--status-danger)'
+  },
+  purple: {
+    id: 'purple',
+    shortLabel: 'PURPLE',
+    titleRu: 'Универсальный трек (Purple Team)',
+    subtitleRu: 'Полный цикл: совместная отработка наступательных техник (Red) и детекта/защиты (Blue).',
+    accentVar: 'var(--status-warn)'
+  }
+};
+
+export const MODULE_TRACK_MAP: Record<number, ModuleTrack> = {
+  1: 'core',
+  2: 'core',
+  3: 'core',
+  4: 'core',
+  5: 'core',
+  6: 'core',
+  7: 'core',
+  8: 'core',
+  9: 'core',
+  10: 'core',
+  11: 'shared',
+  12: 'shared',
+  13: 'red',
+  14: 'red',
+  15: 'blue'
+};
+
+export function getModuleTrack(mod: Pick<CurriculumModule, 'moduleNumber' | 'track'>): ModuleTrack {
+  return mod.track ?? MODULE_TRACK_MAP[mod.moduleNumber] ?? 'core';
+}
+
+export function isModuleCompleted(
+  mod: Pick<CurriculumModule, 'moduleId' | 'moduleNumber'>,
+  completedNodes: string[] = []
+): boolean {
+  const pad = String(mod.moduleNumber).padStart(2, '0');
+  const raw = String(mod.moduleNumber);
+  return (
+    completedNodes.includes(mod.moduleId) ||
+    completedNodes.includes(`module_${pad}_quiz`) ||
+    completedNodes.includes(`module_${raw}_quiz`) ||
+    completedNodes.includes(`module_quiz_${pad}`) ||
+    completedNodes.includes(`module_quiz_${raw}`) ||
+    completedNodes.includes(`module_0${mod.moduleNumber}_quiz`)
+  );
+}
+
+export function isSec1Completed(completedNodes: string[] = []): boolean {
+  return [...SECTOR_0_MODULES_LIST, ...SECTOR_1_MODULES_LIST].every((mod) =>
+    isModuleCompleted(mod, completedNodes)
+  );
+}
+
+export function isModuleInTrack(
+  mod: CurriculumModule,
+  track: SpecializationTrack = 'core'
+): boolean {
+  if (track === 'core' || track === 'purple') {
+    return true;
+  }
+  const modTrack = getModuleTrack(mod);
+  if (modTrack === 'core' || modTrack === 'shared') {
+    return true;
+  }
+  return modTrack === track;
+}
+
+const SECTOR_MODULES_BY_ID: Record<number, CurriculumModule[]> = {
+  0: SECTOR_0_MODULES_LIST,
+  1: SECTOR_1_MODULES_LIST,
+  2: SECTOR_2_MODULES_LIST
+};
+
+export function getModulesForTrack(
+  track: SpecializationTrack = 'core',
+  options?: { sectorId?: number; includeOtherTracks?: boolean }
+): CurriculumModule[] {
+  const baseList =
+    options?.sectorId !== undefined
+      ? (SECTOR_MODULES_BY_ID[options.sectorId] ?? [])
+      : CURRICULUM_MODULES_LIST;
+
+  const primary = baseList.filter((mod) => isModuleInTrack(mod, track));
+  if (!options?.includeOtherTracks) {
+    return primary;
+  }
+
+  const secondary = baseList.filter((mod) => !isModuleInTrack(mod, track));
+  return [...primary, ...secondary];
+}
+
 export interface NextCurriculumAction {
   module: CurriculumModule;
   targetNodeId: string;
   label: string;
   isAllCompleted: boolean;
+  isTrackCompleted?: boolean;
+}
+
+function buildModuleNextAction(
+  mod: CurriculumModule,
+  completedNodes: string[],
+  isTrackCompleted: boolean
+): NextCurriculumAction {
+  const incompleteLesson = mod.lessons.find((l) => !completedNodes.includes(l.lessonId));
+  if (incompleteLesson) {
+    return {
+      module: mod,
+      targetNodeId: incompleteLesson.lessonId,
+      label: incompleteLesson.title,
+      isAllCompleted: false,
+      isTrackCompleted
+    };
+  }
+
+  return {
+    module: mod,
+    targetNodeId: `module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`,
+    label: `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${mod.moduleNumber} (${mod.quiz.length} ВОПРОСОВ)`,
+    isAllCompleted: false,
+    isTrackCompleted
+  };
 }
 
 /**
- * Determines the next required curriculum action for the user (used on Dashboard).
- * Automatically steps through all modules in CURRICULUM_MODULES_LIST.
+ * Determines the next recommended curriculum action for the user (used on Dashboard).
+ * Always completes SEC-0 and SEC-1 first, then prioritizes the user's selectedTrack in SEC-2.
  */
-export function getNextIncompleteCurriculumAction(completedNodes: string[] = []): NextCurriculumAction {
-  for (const mod of CURRICULUM_MODULES_LIST) {
-    const pad = String(mod.moduleNumber).padStart(2, '0');
-    const raw = String(mod.moduleNumber);
-    const isModuleExamDone =
-      completedNodes.includes(mod.moduleId) ||
-      completedNodes.includes(`module_${pad}_quiz`) ||
-      completedNodes.includes(`module_${raw}_quiz`) ||
-      completedNodes.includes(`module_quiz_${pad}`) ||
-      completedNodes.includes(`module_quiz_${raw}`) ||
-      completedNodes.includes(`module_0${mod.moduleNumber}_quiz`);
+export function getNextRecommendedNode(
+  completedNodes: string[] = [],
+  selectedTrack: SpecializationTrack = 'core'
+): NextCurriculumAction {
+  const foundationModules = [...SECTOR_0_MODULES_LIST, ...SECTOR_1_MODULES_LIST];
+  for (const mod of foundationModules) {
+    if (!isModuleCompleted(mod, completedNodes)) {
+      return buildModuleNextAction(mod, completedNodes, false);
+    }
+  }
 
-    if (!isModuleExamDone) {
-      // Find first incomplete lesson in this module
-      const incompleteLesson = mod.lessons.find((l) => !completedNodes.includes(l.lessonId));
-      if (incompleteLesson) {
-        return {
-          module: mod,
-          targetNodeId: incompleteLesson.lessonId,
-          label: incompleteLesson.title,
-          isAllCompleted: false
-        };
-      }
-      // All lessons done -> exam is next!
-      return {
-        module: mod,
-        targetNodeId: `module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`,
-        label: `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${mod.moduleNumber} (${mod.quiz.length} ВОПРОСОВ)`,
-        isAllCompleted: false
-      };
+  const primarySec2Modules = getModulesForTrack(selectedTrack, {
+    sectorId: 2,
+    includeOtherTracks: false
+  });
+  const isTrackDone = primarySec2Modules.every((mod) => isModuleCompleted(mod, completedNodes));
+
+  const orderedSec2Modules = getModulesForTrack(selectedTrack, {
+    sectorId: 2,
+    includeOtherTracks: true
+  });
+
+  for (const mod of orderedSec2Modules) {
+    if (!isModuleCompleted(mod, completedNodes)) {
+      return buildModuleNextAction(mod, completedNodes, isTrackDone);
     }
   }
 
@@ -186,6 +328,17 @@ export function getNextIncompleteCurriculumAction(completedNodes: string[] = [])
     module: lastModule,
     targetNodeId: `module_${String(lastModule.moduleNumber).padStart(2, '0')}_quiz`,
     label: 'КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН!',
-    isAllCompleted: true
+    isAllCompleted: true,
+    isTrackCompleted: true
   };
+}
+
+/**
+ * Backward-compatible alias delegating to getNextRecommendedNode.
+ */
+export function getNextIncompleteCurriculumAction(
+  completedNodes: string[] = [],
+  selectedTrack: SpecializationTrack = 'core'
+): NextCurriculumAction {
+  return getNextRecommendedNode(completedNodes, selectedTrack);
 }

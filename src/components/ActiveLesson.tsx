@@ -9,6 +9,7 @@ import { verifyHash } from '../utils/cryptoValidator';
 import { validateCliCommand, SUID_SEARCH_VALIDATION_SPEC } from '../utils/cliParser';
 import { createVfsSession, type VfsSession } from '../utils/vfsEngine';
 import { evaluateIncidentReport, REPORT_RUBRICS, type ReportEvaluationResult } from '../utils/reportEvaluator';
+import { trackEvent } from '../utils/telemetry';
 import confetti from 'canvas-confetti';
 import { 
   Terminal as TerminalIcon, 
@@ -61,6 +62,20 @@ const SectorNodeLesson: React.FC = () => {
     currentSector.nodes.find((n) => n.id === activeNodeId) ||
     currentSector.nodes[0] ||
     SECTORS_DATA[0].nodes[0];
+
+  const lastTrackedStartRef = useRef<string | null>(null);
+  useEffect(() => {
+    const resolvedNodeId = activeNodeId || currentNode.id;
+    const startKey = `${resolvedNodeId}:${isBossFight ? 'boss' : 'lesson'}`;
+    if (lastTrackedStartRef.current === startKey) return;
+    lastTrackedStartRef.current = startKey;
+    trackEvent('lesson_start', {
+      track: user.selectedTrack ?? 'core',
+      sectorId: currentSector.id,
+      nodeId: resolvedNodeId,
+      mode: isBossFight ? 'boss' : 'lesson'
+    });
+  }, [activeNodeId, currentNode.id, currentSector.id, isBossFight, user.selectedTrack]);
 
 
   // Stage in lesson: 0 = Theory, 1 = Hands-on CLI, 2 = Mandatory CTF Lab, 3 = Quiz, 4 = Boss Report / Victory
@@ -309,6 +324,13 @@ const SectorNodeLesson: React.FC = () => {
 
   const handleFinishLesson = () => {
     completeNode(currentNode.id);
+    trackEvent('lesson_complete', {
+      track: user.selectedTrack ?? 'core',
+      sectorId: currentSector.id,
+      nodeId: currentNode.id,
+      mode: 'lesson',
+      status: 'passed'
+    });
     confetti({
       particleCount: 80,
       spread: 70,
@@ -350,6 +372,14 @@ const SectorNodeLesson: React.FC = () => {
         scoreXp: 300
       });
       completeNode(activeNodeId || bossKey, 300);
+      trackEvent('lesson_complete', {
+        track: user.selectedTrack ?? 'core',
+        sectorId: currentSector.id,
+        nodeId: activeNodeId || bossKey,
+        mode: 'boss',
+        status: 'approved',
+        scorePct: result.percentage
+      });
       setReportSubmitted(true);
       setZeroEmotion('grinning');
       setZeroComment(result.zeroComment);

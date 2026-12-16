@@ -351,6 +351,15 @@ export function extractCandidateTokens(text: string): string[] {
     });
   }
 
+  // 7. Kerberos SPNs (e.g. MSSQLSvc/sql01.corp.local:1433)
+  const spnMatches = text.match(/\b[a-zA-Z][a-zA-Z0-9_-]*\/[a-zA-Z0-9._-]+(?::\d{1,5})?\b/g);
+  if (spnMatches) {
+    spnMatches.forEach((spn) => {
+      const cleaned = stripTrailingPunct(spn.trim());
+      if (cleaned) candidates.add(cleaned);
+    });
+  }
+
   return Array.from(candidates);
 }
 
@@ -717,6 +726,118 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       ],
       minRootMatches: 2,
       genericHint: 'Укажите конкретные меры: изоляцию хоста, блокировку C2-домена и IP отправителя, настройку карантина при dmarc=fail и запрет макросов через GPO.'
+    }
+  },
+
+  // Sector 2 Case 5: SSH Brute-Force & Cron Persistence
+  case_ssh_cron_persistence: {
+    caseId: 'case_ssh_cron_persistence',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'компромет', 'сервер', 'хост', 'бастион', 'доступ', 'узел', 'взлом', 'ssh', 'compromis', 'host'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне должны быть зафиксированы минимум 2 IoC: IP атакующего, скомпрометированная УЗ, файл authorized_keys или cron-задание.',
+      iocChecks: [
+        {
+          description: 'Внешний IP-адрес атакующего',
+          acceptedHashes: [hashWithSalt('198.51.100.64')] // 198.51.100.64
+        },
+        {
+          description: 'Скомпрометированная учетная запись SSH',
+          acceptedHashes: [hashWithSalt('deploy_bot')] // deploy_bot
+        },
+        {
+          description: 'Файл cron для закрепления',
+          acceptedHashes: [
+            hashWithSalt('/etc/cron.d/sys-telemetry'), // /etc/cron.d/sys-telemetry
+            hashWithSalt('sys-telemetry')
+          ]
+        },
+        {
+          description: 'Файл авторизованных SSH-ключей с бэкдором',
+          acceptedHashes: [
+            hashWithSalt('/home/deploy_bot/.ssh/authorized_keys'), // /home/deploy_bot/.ssh/authorized_keys
+            hashWithSalt('authorized_keys')
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'ssh', 'брутфорс', 'перебор', 'парол', 'authorized_keys', 'ключ', 'cron', 'закреплен', 'brute', 'persist'
+      ],
+      genericHint: 'Первопричина должна описывать перебор пароля SSH, добавление постороннего ключа в authorized_keys и закрепление через cron.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'удал', 'очист', 'ротац', 'парол', 'ключ', 'cron', 'fail2ban', 'блокиров', 'отключ', 'passwordauthentication', 'remov', 'rotat'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 шага реагирования: удаление вредоносного cron-задания, очистку authorized_keys, ротацию пароля, блокировку IP или настройку fail2ban / запрета парольного входа.'
+    }
+  },
+
+  // Sector 2 Case 6: Active Directory Kerberoasting
+  case_ad_kerberoasting: {
+    caseId: 'case_ad_kerberoasting',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'компромет', 'домен', 'kerberoast', 'билет', 'учетн', 'доступ', 'сервис', 'хост', 'атак', 'compromis'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне должны быть указаны ключевые IoC: IP рабочей станции, SPN/учетная запись сервиса, код шифрования 0x17 (RC4) или Event ID 4769.',
+      iocChecks: [
+        {
+          description: 'IP-адрес рабочей станции-источника',
+          acceptedHashes: [hashWithSalt('10.20.15.42')] // 10.20.15.42
+        },
+        {
+          description: 'Целевой SPN или сервисная учетная запись',
+          acceptedHashes: [
+            hashWithSalt('MSSQLSvc/sql01.corp.local:1433'), // MSSQLSvc/sql01.corp.local:1433
+            hashWithSalt('svc_mssql')
+          ]
+        },
+        {
+          description: 'Тип шифрования RC4 (0x17)',
+          acceptedHashes: [
+            hashWithSalt('0x17'), // 0x17
+            hashWithSalt('rc4'),
+            hashWithSalt('rc4-hmac')
+          ]
+        },
+        {
+          description: 'Событие запроса TGS (Event ID 4769) или инициатор',
+          acceptedHashes: [
+            hashWithSalt('4769'),
+            hashWithSalt('j.miller')
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'kerberoast', 'tgs', 'rc4', 'spn', '4769', 'офлайн', 'перебор', 'шифрован', 'билет', 'kerberos'
+      ],
+      genericHint: 'Первопричина должна раскрывать технику Kerberoasting: запрос TGS-билета (4769) для SPN с шифрованием RC4 (0x17) для последующего офлайн-взлома пароля сервисной УЗ.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'gmsa', 'aes', 'ротац', 'смен', 'парол', 'отключ', 'rc4', 'мониторинг', 'алерт', '4769', 'изол', 'rotat'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 меры: перевод сервисной УЗ на gMSA или ротацию длинного пароля, включение только AES-шифрования Kerberos (отказ от RC4) и настройку детекта Event ID 4769 (0x17).'
     }
   }
 };

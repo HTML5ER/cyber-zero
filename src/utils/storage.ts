@@ -1,5 +1,13 @@
-import type { IncidentReport, SkillStat, UserProfile } from '../types';
+import type { IncidentReport, SkillStat, SpecializationTrack, UserProfile } from '../types';
 import { computeUserRank } from '../data/rankRegistry';
+
+export const VALID_TRACKS: readonly SpecializationTrack[] = ['core', 'blue', 'red', 'purple'];
+
+export function normalizeTrack(raw: unknown): SpecializationTrack {
+  return typeof raw === 'string' && (VALID_TRACKS as readonly string[]).includes(raw)
+    ? (raw as SpecializationTrack)
+    : 'core';
+}
 
 const CLOUD_MAX_BYTES = 3900;
 
@@ -275,8 +283,13 @@ export function mergeUserProfiles(localUser: UserProfile, cloudUser: UserProfile
     blueAttempts: Math.max(localAffinity.blueAttempts || 0, cloudAffinity.blueAttempts || 0)
   };
 
+  const localTrack = normalizeTrack(localUser.selectedTrack);
+  const cloudTrack = normalizeTrack(cloudUser.selectedTrack);
+  const mergedTrack: SpecializationTrack = localTrack !== 'core' ? localTrack : cloudTrack;
+
   const mergedUser: UserProfile = {
     ...localUser,
+    selectedTrack: mergedTrack,
     completedNodes: mergedNodes,
     xp: mergedXp,
     completedCases: mergedCases,
@@ -350,7 +363,8 @@ export async function syncUserProgressWithCloud(
       (mergedUser.affinityStats?.redScore || 0) > (localUser.affinityStats?.redScore || 0) ||
       (mergedUser.affinityStats?.blueScore || 0) > (localUser.affinityStats?.blueScore || 0) ||
       (mergedUser.affinityStats?.redAttempts || 0) > (localUser.affinityStats?.redAttempts || 0) ||
-      (mergedUser.affinityStats?.blueAttempts || 0) > (localUser.affinityStats?.blueAttempts || 0);
+      (mergedUser.affinityStats?.blueAttempts || 0) > (localUser.affinityStats?.blueAttempts || 0) ||
+      normalizeTrack(mergedUser.selectedTrack) !== normalizeTrack(localUser.selectedTrack);
 
     if (!hasNewProgress) {
       return null;

@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_06_DATA: CurriculumModule = {
   moduleId: 'mod_06_network_foundations_and_encapsulation',
   moduleNumber: 6,
+  track: 'core',
   sectorId: 1,
   title: 'Архитектура сетей и инкапсуляция трафика',
   subtitle: 'Модели OSI и TCP/IP, дуплекс, сокеты, 3-way handshake, структуры заголовков Ethernet/IP/TCP и демаркация сетевых периметров',

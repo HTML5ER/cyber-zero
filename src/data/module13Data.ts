@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_13_DATA: CurriculumModule = {
   moduleId: 'mod_13_shells_payloads_metasploit_and_transfers',
   moduleNumber: 13,
+  track: 'red',
   sectorId: 2,
   title: 'Сетевые оболочки, пейлоады, LOLBins и Metasploit Framework',
   subtitle: 'Reverse vs Bind Shell, TTY upgrade, LOLBins certutil/bitsadmin/IEX, Staged vs Stageless msfvenom, multi/handler, EDR evasion и Unhooking',

@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_11_DATA: CurriculumModule = {
   moduleId: 'mod_11_linux_internals_bash_and_hardening',
   moduleNumber: 11,
+  track: 'shared',
   sectorId: 2,
   title: 'Внутренности Linux, Bash-скриптинг и эскалация привилегий',
   subtitle: 'Потоки ввода-вывода, конвейеры grep/awk/sed, SUID, Capabilities, уязвимые cron/PATH, аудит auditd и харденинг по CIS Benchmark',

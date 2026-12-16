@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_03_DATA: CurriculumModule = {
   moduleId: "mod_03_protecting_data_and_privacy",
   moduleNumber: 3,
+  track: 'core',
   sectorId: 0,
   title: "Защита данных и приватности",
   subtitle: "Харденинг ОС, безопасность Wi-Fi (WPA3), правило 3-2-1, криптография, хеширование и криминалистическая зачистка дисков",

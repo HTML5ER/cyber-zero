@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '../context/useGame';
 import { DAILY_INCIDENT_DOSSIERS, READY_MADE_PRACTICE_CASES } from '../data/incidentsData';
-import type { IncidentDossier, PracticeCase, PracticeTask } from '../types';
+import type { CaseTrack, IncidentDossier, PracticeCase, PracticeTask } from '../types';
 import { sound } from '../utils/soundEffects';
 import { verifyHash, hashWithSalt } from '../utils/cryptoValidator';
+import { trackEvent } from '../utils/telemetry';
 import { generateCaseLogs, filterSiemLogs, type SiemLogEntry } from '../utils/logGenerator';
 import { createVfsSession, type VfsSession } from '../utils/vfsEngine';
 import {
@@ -34,7 +35,8 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  Star
 } from 'lucide-react';
 
 export const IncidentHub: React.FC = () => {
@@ -54,8 +56,18 @@ export const IncidentHub: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'dossier' | 'practice' | 'reports' | 'builder'>('dossier');
   const [selectedDossier, setSelectedDossier] = useState<IncidentDossier>(DAILY_INCIDENT_DOSSIERS[0]);
 
-  // Combined ready-made and community practice cases
-  const allPracticeCases = useMemo(() => [...communityCases, ...READY_MADE_PRACTICE_CASES], [communityCases]);
+  // Combined ready-made and community practice cases (sorted by selected track if specialized)
+  const selectedTrack = user.selectedTrack ?? 'core';
+  const allPracticeCases = useMemo(() => {
+    const combined = [...communityCases, ...READY_MADE_PRACTICE_CASES];
+    if (selectedTrack === 'core') return combined;
+    return [...combined].sort((a, b) => {
+      const aMatch = Boolean(a.tracks?.includes(selectedTrack));
+      const bMatch = Boolean(b.tracks?.includes(selectedTrack));
+      if (aMatch === bMatch) return 0;
+      return aMatch ? -1 : 1;
+    });
+  }, [communityCases, selectedTrack]);
 
   const [selectedCase, setSelectedCase] = useState<PracticeCase | null>(null);
 
@@ -335,6 +347,14 @@ export const IncidentHub: React.FC = () => {
 
     const evalResult = evaluateIncidentReport(submission, rubric);
     setReportEvaluation(evalResult);
+
+    trackEvent('incident_submit', {
+      track: user.selectedTrack ?? 'core',
+      caseId: selectedCase.isCommunity ? 'community_case' : selectedCase.id,
+      isCommunity: Boolean(selectedCase.isCommunity),
+      status: evalResult.status === 'APPROVED' ? 'approved' : 'rejected',
+      scorePct: evalResult.percentage
+    });
 
     if (evalResult.status === 'APPROVED') {
       isSubmittingReportRef.current = true;
@@ -680,6 +700,12 @@ export const IncidentHub: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {allPracticeCases.map((cs) => {
                   const isSolved = user.completedCases.includes(cs.id);
+                  const isTrackRecommended = selectedTrack !== 'core' && Boolean(cs.tracks?.includes(selectedTrack));
+                  const trackBadgeStyle: Record<CaseTrack, string> = {
+                    blue: 'text-[var(--status-info)] border-[var(--status-info)]/40 bg-[var(--status-info)]/10',
+                    red: 'text-[var(--status-danger)] border-[var(--status-danger)]/40 bg-[var(--status-danger)]/10',
+                    purple: 'text-[var(--status-warn)] border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10'
+                  };
                   return (
                     <div
                       key={cs.id}
@@ -695,22 +721,43 @@ export const IncidentHub: React.FC = () => {
                       className={`p-4 rounded border cursor-pointer transition-all ${
                         isSolved
                           ? 'bg-[var(--bg-elevated)] border-[var(--accent)]'
-                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                          : isTrackRecommended
+                            ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--accent)]'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs mb-2 font-mono">
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-2 font-mono">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[var(--accent)] font-bold">
                             {cs.isCommunity ? 'СООБЩЕСТВО' : `СЕКТОР ${cs.sectorId}`}
                           </span>
                           {cs.author && (
                             <span className="text-[var(--text-muted)] text-xs">@{cs.author}</span>
                           )}
+                          {isTrackRecommended && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-base)] text-[var(--accent)] text-xs font-bold">
+                              <Star className="w-3 h-3 shrink-0" />
+                              <span>РЕКОМЕНДОВАНО</span>
+                            </span>
+                          )}
                         </div>
                         <span className="text-xs px-2 py-0.5 rounded bg-[var(--bg-base)] text-[var(--status-warn)] border border-[var(--border-subtle)]">
                           {cs.difficulty}
                         </span>
                       </div>
+
+                      {cs.tracks && cs.tracks.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 mb-2 font-mono">
+                          {cs.tracks.map((tr) => (
+                            <span
+                              key={tr}
+                              className={`text-xs px-1.5 py-0.5 rounded border font-semibold uppercase ${trackBadgeStyle[tr]}`}
+                            >
+                              {tr}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
                       <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1 font-sans">
                         {cs.title}

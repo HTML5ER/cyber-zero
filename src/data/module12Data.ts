@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_12_DATA: CurriculumModule = {
   moduleId: 'mod_12_windows_internals_powershell_and_ad',
   moduleNumber: 12,
+  track: 'shared',
   sectorId: 2,
   title: 'Внутренности Windows, боевой PowerShell и атаки на Active Directory',
   subtitle: 'NTFS vs Share permissions, системные процессы, SeImpersonatePrivilege + Potato, Unquoted Paths, Kerberoasting, AS-REP Roasting и BloodHound',

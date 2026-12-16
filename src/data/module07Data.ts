@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_07_DATA: CurriculumModule = {
   moduleId: 'mod_07_ip_addressing_subnetting_and_routing',
   moduleNumber: 7,
+  track: 'core',
   sectorId: 1,
   title: 'IP-адресация, маски CIDR, NAT и протокол ARP',
   subtitle: 'RFC 1918, Scope of Work, расчет подсетей, ARP Spoofing/Poisoning, DHCP DORA/Starvation, IPv6 Dual-Stack и таблицы маршрутизации',

@@ -1,21 +1,45 @@
 import React from 'react';
 import { useGame } from '../context/useGame';
-import { getNextIncompleteCurriculumAction } from '../data/curriculumRegistry';
+import {
+  getNextRecommendedNode,
+  isSec1Completed,
+  SPECIALIZATION_TRACKS
+} from '../data/curriculumRegistry';
 import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';
 import { ConstructZero } from './ConstructZero';
+import { TrackSelectorCard } from './TrackSelectorCard';
 import { sound } from '../utils/soundEffects';
 import { Play, FileText, Zap, BookOpen, Flame, ArrowRight, Award } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
-  const { user, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
+  const { user, setActiveSectorId, setActiveNodeId, setCurrentView, setSelectedTrack } = useGame();
 
   const currentRank = computeUserRank(user);
   const nextRankProgress = getNextRankProgress(user);
 
+  const selectedTrack = user.selectedTrack ?? 'core';
+  const isSec1Done = isSec1Completed(user.completedNodes);
+
   // Determine current active item dynamically via Curriculum Registry
-  const nextAction = getNextIncompleteCurriculumAction(user.completedNodes);
+  const nextAction = getNextRecommendedNode(user.completedNodes, selectedTrack);
   const activeModule = nextAction.module;
+
+  const affinityStats = user.affinityStats;
+  const affinityHint: 'blue' | 'red' | null = affinityStats
+    ? affinityStats.blueScore - affinityStats.redScore >= 2
+      ? 'blue'
+      : affinityStats.redScore - affinityStats.blueScore >= 2
+      ? 'red'
+      : null
+    : null;
+
+  const trackPillClasses =
+    selectedTrack === 'blue'
+      ? 'border-[var(--status-info)]/40 bg-[var(--status-info)]/10 text-[var(--status-info)]'
+      : selectedTrack === 'red'
+      ? 'border-[var(--status-danger)]/40 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
+      : 'border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 text-[var(--status-warn)]';
   const isModuleExamDone = user.completedNodes.includes(activeModule.moduleId);
   const completedLessonsCount = activeModule.lessons.filter((l) =>
     user.completedNodes.includes(l.lessonId)
@@ -93,9 +117,16 @@ export const Dashboard: React.FC = () => {
                 <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>АКТИВНЫЙ МОДУЛЬ {activeModule.moduleNumber} // {activeModule.title}</span>
               </span>
-              <span className="text-xs font-mono bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-nowrap">
-                ПРОГРЕСС ({moduleProgress}%)
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {selectedTrack !== 'core' && (
+                  <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border whitespace-nowrap ${trackPillClasses}`}>
+                    {SPECIALIZATION_TRACKS[selectedTrack].shortLabel}
+                  </span>
+                )}
+                <span className="text-xs font-mono bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-nowrap">
+                  ПРОГРЕСС ({moduleProgress}%)
+                </span>
+              </div>
             </div>
 
             <h3 className="font-sans text-base sm:text-lg font-bold text-[var(--text-primary)] mb-1.5">
@@ -181,6 +212,17 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Post-SEC-1 Specialization Fork Prompt */}
+      {isSec1Done && selectedTrack === 'core' && (
+        <TrackSelectorCard
+          mode="fork_prompt"
+          selectedTrack={selectedTrack}
+          isSec1Done={isSec1Done}
+          affinityHint={affinityHint}
+          onSelectTrack={setSelectedTrack}
+        />
+      )}
 
       {/* Operator Qualification Telemetry Strip */}
       <div

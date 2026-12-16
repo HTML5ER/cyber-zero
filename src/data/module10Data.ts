@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_10_DATA: CurriculumModule = {
   moduleId: 'mod_10_traffic_analysis_pivoting_and_purple_ops',
   moduleNumber: 10,
+  track: 'core',
   sectorId: 1,
   title: 'Перехват трафика, пивотинг и операции Purple Team',
   subtitle: 'Wireshark, tshark BPF, Follow TCP Stream, Lateral Movement & Pillaging, SSH Port Forwarding -L/-D, детект EDR/DLP и Post-Engagement Cleanup',

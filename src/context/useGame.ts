@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { IncidentReport, PracticeCase, ThemeType, UserProfile } from '../types';
+import type { IncidentReport, PracticeCase, SpecializationTrack, ThemeType, UserProfile } from '../types';
 
 export interface GameContextType {
   user: UserProfile;
@@ -15,6 +15,7 @@ export interface GameContextType {
   resetProgress: () => void;
   toggleSound: () => void;
   setTheme: (theme: ThemeType) => void;
+  setSelectedTrack: (track: SpecializationTrack) => void;
   recordQuizAttempt: (tags: string[], isSuccess: boolean) => void;
   recordAffinityAttempt: (side: 'red' | 'blue', isSuccess: boolean) => void;
   activeSectorId: number;

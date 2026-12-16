@@ -1,7 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useGame } from '../context/useGame';
 import { SECTORS_DATA } from '../data/roadmapData';
-import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
+import {
+  CURRICULUM_MODULES_LIST,
+  getModuleTrack,
+  getModulesForTrack,
+  isModuleCompleted,
+  isModuleInTrack,
+  isSec1Completed
+} from '../data/curriculumRegistry';
+import type { SpecializationTrack } from '../types';
+import { TrackSelectorCard } from './TrackSelectorCard';
 import { sound } from '../utils/soundEffects';
 import {
   CheckCircle2,
@@ -40,28 +49,19 @@ const SECTOR_MODULE_SLOTS: Record<number, { num: number; code: string; title: st
 };
 
 export const RoadmapView: React.FC = () => {
-  const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView } = useGame();
+  const { user, activeSectorId, setActiveSectorId, setActiveNodeId, setCurrentView, setSelectedTrack } = useGame();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
 
-  const isModuleComplete = (mod: { moduleId: string; moduleNumber: number }) => {
-    const pad = String(mod.moduleNumber).padStart(2, '0');
-    const raw = String(mod.moduleNumber);
-    return (
-      user.completedNodes.includes(mod.moduleId) ||
-      user.completedNodes.includes(`module_${pad}_quiz`) ||
-      user.completedNodes.includes(`module_${raw}_quiz`) ||
-      user.completedNodes.includes(`module_quiz_${pad}`) ||
-      user.completedNodes.includes(`module_quiz_${raw}`) ||
-      user.completedNodes.includes(`module_0${mod.moduleNumber}_quiz`)
-    );
-  };
+  const selectedTrack = user.selectedTrack ?? 'core';
+  const isModuleComplete = (mod: { moduleId: string; moduleNumber: number }) =>
+    isModuleCompleted(mod, user.completedNodes);
 
   const sector0Modules = CURRICULUM_MODULES_LIST.filter((m) => (m.sectorId ?? 0) === 0);
   const sector1Modules = CURRICULUM_MODULES_LIST.filter((m) => m.sectorId === 1);
   const sector2Modules = CURRICULUM_MODULES_LIST.filter((m) => m.sectorId === 2);
 
   const isSector0Complete = sector0Modules.every((m) => isModuleComplete(m));
-  const isSector1Complete = sector1Modules.length > 0 && sector1Modules.every((m) => isModuleComplete(m));
+  const isSector1Complete = isSec1Completed(user.completedNodes);
   const isSector2Complete = sector2Modules.length > 0 && sector2Modules.every((m) => isModuleComplete(m));
 
   const completedSector0Count = sector0Modules.filter((m) => isModuleComplete(m)).length;
@@ -79,9 +79,27 @@ export const RoadmapView: React.FC = () => {
   });
 
   const [selectedSector2ModuleNum, setSelectedSector2ModuleNum] = useState<number>(() => {
-    const activeMod = sector2Modules.find((m) => !isModuleComplete(m));
-    return activeMod ? activeMod.moduleNumber : (sector2Modules[0]?.moduleNumber || 11);
+    const orderedSec2 = getModulesForTrack(selectedTrack, { sectorId: 2, includeOtherTracks: true });
+    const activeMod = orderedSec2.find((m) => !isModuleComplete(m));
+    return activeMod ? activeMod.moduleNumber : (orderedSec2[0]?.moduleNumber || 11);
   });
+
+  const handleTrackSwitch = (track: SpecializationTrack) => {
+    setSelectedTrack(track);
+    const orderedSec2 = getModulesForTrack(track, { sectorId: 2, includeOtherTracks: true });
+    const nextMod = orderedSec2.find((m) => !isModuleComplete(m)) || orderedSec2[0];
+    if (nextMod) {
+      setSelectedSector2ModuleNum(nextMod.moduleNumber);
+    }
+  };
+
+  const affinityHint: 'blue' | 'red' | null = user.affinityStats
+    ? user.affinityStats.blueScore - user.affinityStats.redScore >= 2
+      ? 'blue'
+      : user.affinityStats.redScore - user.affinityStats.blueScore >= 2
+      ? 'red'
+      : null
+    : null;
 
   const activeModuleData = activeSectorId === 2
     ? (sector2Modules.find((m) => m.moduleNumber === selectedSector2ModuleNum) || sector2Modules[0])
@@ -342,6 +360,19 @@ export const RoadmapView: React.FC = () => {
             )
           )}
 
+          {/* Specialization Selector in Sector 2 */}
+          {activeSectorId === 2 && (
+            <div className="space-y-2">
+              <TrackSelectorCard
+                mode={isSector1Complete && selectedTrack === 'core' ? 'fork_prompt' : 'switcher'}
+                selectedTrack={selectedTrack}
+                isSec1Done={isSector1Complete}
+                affinityHint={affinityHint}
+                onSelectTrack={handleTrackSwitch}
+              />
+            </div>
+          )}
+
           {/* Compact Mobile Touch Selector (M01..M05 / M06..M10 / M11..M15) */}
           <div className="grid grid-cols-5 gap-1.5 pb-2.5 border-b border-[var(--border-subtle)]">
             {(SECTOR_MODULE_SLOTS[activeSectorId] || []).map((slot) => {
@@ -349,6 +380,15 @@ export const RoadmapView: React.FC = () => {
               if (!mod) return null;
               const isSelected = currentSelectedNum === slot.num;
               const isExamDone = isModuleComplete(mod);
+              const modTrack = getModuleTrack(mod);
+              const isInSelectedTrack = activeSectorId !== 2 || isModuleInTrack(mod, selectedTrack);
+              const trackTagLabel = !isInSelectedTrack
+                ? 'ДОП.'
+                : modTrack === 'blue'
+                ? 'BLUE'
+                : modTrack === 'red'
+                ? 'RED'
+                : 'SHARED';
 
               return (
                 <button
@@ -360,6 +400,8 @@ export const RoadmapView: React.FC = () => {
                       ? `${sectorAccentBg} text-[var(--accent-ink)] ${sectorAccentBorder} font-bold`
                       : isExamDone
                       ? `bg-[var(--bg-elevated)] ${sectorAccentBorder50} ${sectorAccentText}`
+                      : !isInSelectedTrack
+                      ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]'
                       : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -369,6 +411,23 @@ export const RoadmapView: React.FC = () => {
                       <CheckCircle2 className={`w-3.5 h-3.5 ${isSelected ? 'text-[var(--accent-ink)]' : sectorAccentText}`} />
                     )}
                   </div>
+                  {activeSectorId === 2 && (
+                    <span
+                      className={`text-xs font-mono leading-tight ${
+                        isSelected
+                          ? 'text-[var(--accent-ink)]'
+                          : !isInSelectedTrack
+                          ? 'text-[var(--text-muted)]'
+                          : modTrack === 'blue'
+                          ? 'text-[var(--status-info)]'
+                          : modTrack === 'red'
+                          ? 'text-[var(--status-danger)]'
+                          : 'text-[var(--status-warn)]'
+                      }`}
+                    >
+                      {trackTagLabel}
+                    </span>
+                  )}
                   <span className="text-xs font-mono leading-tight">
                     {isExamDone ? 'СДАН' : 'АКТИВ'}
                   </span>

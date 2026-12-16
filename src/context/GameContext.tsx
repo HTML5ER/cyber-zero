@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
+import type { IncidentReport, PracticeCase, SpecializationTrack, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
-import { fetchCloudUser, mergeUserProfiles, removeStorageItem, setStorageItem } from '../utils/storage';
+import { fetchCloudUser, mergeUserProfiles, normalizeTrack, removeStorageItem, setStorageItem } from '../utils/storage';
 import { computeUserRank } from '../data/rankRegistry';
 import { GameContext, type GameContextType } from './useGame';
 import { getLocalDateString } from '../utils/gameHelpers';
@@ -25,6 +25,7 @@ const createInitialUser = (): UserProfile => ({
   unlockedBadges: ['badge_first_boot'],
   soundEnabled: true,
   theme: 'matrix',
+  selectedTrack: 'core',
   skillTelemetry: {},
   affinityStats: {
     redScore: 0,
@@ -135,6 +136,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             streak: safeStreak,
             solvedBlitzCount: safeBlitz,
             theme: safeTheme,
+            selectedTrack: normalizeTrack(loadedUser.selectedTrack),
             claimedRewards: Array.isArray(loadedUser.claimedRewards) ? loadedUser.claimedRewards : [],
             completedNodes: Array.isArray(loadedUser.completedNodes) ? loadedUser.completedNodes : [],
             completedCases: Array.isArray(loadedUser.completedCases) ? loadedUser.completedCases : [],
@@ -545,6 +547,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser((prev) => ({ ...prev, theme }));
   }, []);
 
+  const setSelectedTrack = useCallback((track: SpecializationTrack) => {
+    const safeTrack = normalizeTrack(track);
+    sound.playBeep(1050, 0.04);
+    setUser((prev) => ({ ...prev, selectedTrack: safeTrack }));
+  }, []);
+
   const contextValue = useMemo<GameContextType>(() => ({
     user,
     deductLife,
@@ -559,6 +567,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetProgress,
     toggleSound,
     setTheme,
+    setSelectedTrack,
     recordQuizAttempt,
     recordAffinityAttempt,
     activeSectorId,
@@ -585,6 +594,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetProgress,
     toggleSound,
     setTheme,
+    setSelectedTrack,
     recordQuizAttempt,
     recordAffinityAttempt,
     activeSectorId,

@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_08_DATA: CurriculumModule = {
   moduleId: 'mod_08_core_network_protocols_and_dns',
   moduleNumber: 8,
+  track: 'core',
   sectorId: 1,
   title: 'Ключевые сетевые протоколы, DNS и типовые сервисы',
   subtitle: 'Иерархия DNS, трансфер зон AXFR, уязвимости FTP, SSH id_rsa, SMB Null Sessions, SNMP strings, почтовые SPF/DKIM/DMARC и NTLM Relay',

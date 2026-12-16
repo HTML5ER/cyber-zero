@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_09_DATA: CurriculumModule = {
   moduleId: 'mod_09_reconnaissance_nmap_and_footprinting',
   moduleNumber: 9,
+  track: 'core',
   sectorId: 1,
   title: 'Активная разведка, Nmap и снятие отпечатков',
   subtitle: 'OSINT против Active Enumeration, 6 состояний портов Nmap, скрипты NSE, обход нестандартных портов и матрица приоритизации векторов атаки',

@@ -1,5 +1,9 @@
 export type ThemeType = 'matrix' | 'amber' | 'cyan';
 
+export type SpecializationTrack = 'core' | 'blue' | 'red' | 'purple';
+export type ModuleTrack = 'core' | 'shared' | 'blue' | 'red' | 'purple';
+export type CaseTrack = 'blue' | 'red' | 'purple';
+
 export type UserRank = 
   | 'trainee' | 'Lurker'
   | 'junior_analyst' | 'Script Kiddie'
@@ -73,6 +77,7 @@ export interface UserProfile {
   unlockedBadges: string[];
   soundEnabled: boolean;
   theme: ThemeType;
+  selectedTrack?: SpecializationTrack;
   skillTelemetry?: Record<string, SkillStat>;
   affinityStats?: {
     redScore: number;
@@ -139,6 +144,7 @@ export interface Sector {
   title: string;
   description: string;
   color: string;
+  track?: ModuleTrack;
   nodes: LearningNode[];
   bossChallenge: {
     title: string;
@@ -177,6 +183,7 @@ export interface PracticeCase {
   title: string;
   sectorId: number;
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'ZeroDay';
+  tracks?: CaseTrack[];
   scenario: string;
   targetSystem: string;
   artifactsLogs: {
@@ -371,6 +378,7 @@ export interface CurriculumModule {
   moduleId: string;
   moduleNumber: number;
   sectorId?: number;
+  track?: ModuleTrack;
   title: string;
   subtitle: string;
   estimatedMinutes: number;

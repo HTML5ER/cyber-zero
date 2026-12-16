@@ -12,6 +12,7 @@ import { LogInspectorLab } from './LogInspectorLab';
 import { VectorTriageLab } from './VectorTriageLab';
 import { MediaSimCard } from './MediaSimCard';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
+import { trackEvent } from '../../utils/telemetry';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -251,6 +252,27 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   const isLessonCompleteScreen = clampedScreenIdx === maxStep;
 
   // Scroll to top when changing screens or questions
+  const lastTrackedStartRef = useRef<string | null>(null);
+  useEffect(() => {
+    const startKey = `${moduleData.moduleId}:${isQuizMode ? 'exam' : activeLessonId}`;
+    if (lastTrackedStartRef.current === startKey) return;
+    lastTrackedStartRef.current = startKey;
+    trackEvent('lesson_start', {
+      track: user.selectedTrack ?? 'core',
+      sectorId: moduleData.sectorId,
+      moduleNumber: moduleData.moduleNumber,
+      nodeId: activeLessonId,
+      mode: isQuizMode ? 'exam' : 'lesson'
+    });
+  }, [
+    moduleData.moduleId,
+    moduleData.sectorId,
+    moduleData.moduleNumber,
+    activeLessonId,
+    isQuizMode,
+    user.selectedTrack
+  ]);
+
   useEffect(() => {
     if (containerRef.current && typeof containerRef.current.scrollIntoView === 'function') {
       containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -314,6 +336,14 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
   const handleFinishLesson = () => {
     sound.playSuccess();
     completeNode(currentLesson.lessonId, 75);
+    trackEvent('lesson_complete', {
+      track: user.selectedTrack ?? 'core',
+      sectorId: moduleData.sectorId,
+      moduleNumber: moduleData.moduleNumber,
+      nodeId: currentLesson.lessonId,
+      mode: 'lesson',
+      status: 'passed'
+    });
 
     // Find next lesson index
     const currentIdx = moduleData.lessons.findIndex((l) => l.lessonId === currentLesson.lessonId);
@@ -370,6 +400,15 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
       if (pct >= 75) {
         completeNode(moduleData.moduleId, moduleData.examXp ?? 250);
+        trackEvent('lesson_complete', {
+          track: user.selectedTrack ?? 'core',
+          sectorId: moduleData.sectorId,
+          moduleNumber: moduleData.moduleNumber,
+          nodeId: moduleData.moduleId,
+          mode: 'exam',
+          status: 'passed',
+          scorePct: pct
+        });
         confetti({
           particleCount: 100,
           spread: 70,
@@ -741,7 +780,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
                   <span className="text-xs text-[var(--accent)] font-mono font-bold flex-shrink-0 mt-1">
                     {'[>]'}
                   </span>
-                  <div>{renderFormattedText(bullet)}</div>
+                  <div className="whitespace-pre-line">{renderFormattedText(bullet)}</div>
                 </div>
               ))}
             </div>

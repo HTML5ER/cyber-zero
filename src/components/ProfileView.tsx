@@ -1,6 +1,8 @@
 import React from 'react';
 import { useGame } from '../context/useGame';
+import { isSec1Completed, SPECIALIZATION_TRACKS } from '../data/curriculumRegistry';
 import { computeUserRank, getNextRankProgress, RANKS_REGISTRY } from '../data/rankRegistry';
+import { TrackSelectorCard } from './TrackSelectorCard';
 import { SKULL_ART } from '../utils/asciiArt';
 import {
   Shield,
@@ -33,7 +35,9 @@ const SIMULATED_LEADERBOARD = [
 ];
 
 export const ProfileView: React.FC = () => {
-  const { user } = useGame();
+  const { user, setSelectedTrack } = useGame();
+  const selectedTrack = user.selectedTrack ?? 'core';
+  const isSec1Done = isSec1Completed(user.completedNodes);
 
   const currentRank = computeUserRank(user);
   const nextProgress = getNextRankProgress(user);
@@ -273,6 +277,34 @@ export const ProfileView: React.FC = () => {
               <p className="text-xs text-[var(--text-secondary)] font-sans leading-relaxed pt-0.5">
                 Телеметрия формируется на базе интерактивных сетевых лаб Сектора 1: точности подбора флагов сканирования, анализа артефактов и взвешенности тактических решений.
               </p>
+            </div>
+
+            {/* Active Specialization Track Switcher */}
+            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-mono font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                  ВЫБРАННЫЙ ТРЕК СПЕЦИАЛИЗАЦИИ //
+                </span>
+                <span
+                  className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${
+                    selectedTrack === 'blue'
+                      ? 'border-[var(--status-info)]/40 bg-[var(--status-info)]/10 text-[var(--status-info)]'
+                      : selectedTrack === 'red'
+                      ? 'border-[var(--status-danger)]/40 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
+                      : selectedTrack === 'purple'
+                      ? 'border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 text-[var(--status-warn)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]'
+                  }`}
+                >
+                  {SPECIALIZATION_TRACKS[selectedTrack].shortLabel}
+                </span>
+              </div>
+              <TrackSelectorCard
+                mode="switcher"
+                selectedTrack={selectedTrack}
+                isSec1Done={isSec1Done}
+                onSelectTrack={setSelectedTrack}
+              />
             </div>
           </div>
         );

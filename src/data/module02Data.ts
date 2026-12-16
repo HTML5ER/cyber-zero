@@ -3,6 +3,7 @@ import type { CurriculumModule } from '../types';
 export const MODULE_02_DATA: CurriculumModule = {
   moduleId: "mod_02_attacks_concepts_techniques",
   moduleNumber: 2,
+  track: 'core',
   sectorId: 0,
   title: "Атаки, концепции и техники",
   subtitle: "Анатомия уязвимостей, механика малвари, социальная инженерия, сетевые векторы и APT",
