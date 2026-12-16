@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import type { CliBuilderInteractive } from '../../types';
-import { useGame } from '../../context/GameContext';
+import { useGame } from '../../context/useGame';
 import { sound } from '../../utils/soundEffects';
 import {
   Terminal,
@@ -137,33 +137,33 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
     const passed = percentage >= 50;
 
     return (
-      <div className="border border-[#00e5ff]/40 bg-[#020a0d] p-5 rounded-lg space-y-4 text-center font-mono">
+      <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center font-mono">
         <div
-          className={`w-12 h-12 mx-auto rounded-full ${
+          className={`w-12 h-12 mx-auto rounded ${
             passed
-              ? 'bg-[#00e5ff]/10 border-[#00e5ff] text-[#00e5ff]'
-              : 'bg-red-950/60 border-red-600 text-red-500'
+              ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--accent)]'
+              : 'bg-[var(--status-danger)]/15 border-[var(--status-danger)] text-[var(--status-danger)]'
           } border flex items-center justify-center`}
         >
           {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
         </div>
         <div>
-          <span className="text-[10px] text-[#00e5ff] tracking-widest uppercase block">
+          <span className="text-xs text-[var(--accent)] tracking-widest uppercase block">
             // CLI BUILDER LAB SUMMARY
           </span>
-          <h3 className="text-base font-bold text-[#caffd8] uppercase tracking-wider mt-1">
+          <h3 className="text-base font-bold text-[var(--text-primary)] uppercase tracking-wider mt-1">
             {passed ? 'ПРАКТИКУМ УСПЕШНО ЗАВЕРШЕН' : 'АТТЕСТАЦИЯ НЕ СДАНА (МЕНЕЕ 50%)'}
           </h3>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-[var(--text-secondary)] font-sans mt-1">
             Собрано команд без ошибок:{' '}
-            <span className={`font-bold ${passed ? 'text-[#00e5ff]' : 'text-red-400'}`}>
+            <span className={`font-mono font-bold ${passed ? 'text-[var(--accent)]' : 'text-[var(--status-danger)]'}`}>
               {score}
             </span>{' '}
-            из {interactive.rounds.length} ({percentage}%)
+            из <span className="font-mono">{interactive.rounds.length} ({percentage}%)</span>
           </p>
         </div>
 
-        <div className="p-3 bg-black/60 border border-[#00e5ff]/20 rounded text-xs text-[#c2f7ff] leading-relaxed">
+        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs font-sans text-[var(--text-primary)] leading-relaxed">
           {passed ? (
             percentage >= 80 ? (
               <p>
@@ -175,7 +175,7 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
               </p>
             )
           ) : (
-            <p className="text-red-300">
+            <p className="text-[var(--status-danger)]">
               Порог не пройден (требуется {'>='} 50%). Для перехода дальше повтори практикум и безошибочно собери команды.
             </p>
           )}
@@ -185,7 +185,7 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
           <button
             type="button"
             onClick={handleRestart}
-            className="flex-1 py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             ПОВТОРИТЬ ЛАБУ
@@ -194,7 +194,7 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
             <button
               type="button"
               onClick={onComplete}
-              className="flex-1 py-2.5 px-3 rounded bg-[#00e5ff] text-black text-xs font-bold hover:bg-[#85f3ff] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(0,229,255,0.3)]"
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold hover:bg-[var(--accent-bright)] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
             >
               ПРОДОЛЖИТЬ
               <ArrowRight className="w-3.5 h-3.5" />
@@ -208,26 +208,26 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
   const isRed = currentRound.affinityTag === 'red';
 
   return (
-    <div className="border border-[#00e5ff]/40 bg-[#020a0d] p-4 sm:p-5 rounded-lg space-y-4 font-mono">
+    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4 font-mono">
       {/* Top Status Bar */}
-      <div className="flex items-center justify-between border-b border-[#00e5ff]/20 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
         <div className="flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-[#00e5ff]" />
-          <span className="text-xs font-bold text-[#caffd8] tracking-wider uppercase">
+          <Terminal className="w-4 h-4 text-[var(--accent)]" />
+          <span className="text-xs font-bold text-[var(--text-primary)] tracking-wider uppercase">
             {interactive.title}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+            className={`text-xs font-bold px-2 py-0.5 rounded border ${
               isRed
-                ? 'bg-[#ff3366]/10 border-[#ff3366]/40 text-[#ff3366]'
-                : 'bg-[#00e5ff]/10 border-[#00e5ff]/40 text-[#00e5ff]'
+                ? 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--status-danger)]'
+                : 'bg-[var(--accent)]/10 border-[var(--border-strong)] text-[var(--accent)]'
             }`}
           >
             {isRed ? 'RED OPS // ATTACK' : 'BLUE DEFENSE // SEC'}
           </span>
-          <span className="text-[11px] text-[#00e5ff] bg-black/60 px-2 py-0.5 rounded border border-[#00e5ff]/30 font-bold">
+          <span className="text-xs text-[var(--accent)] bg-[var(--bg-terminal)] px-2 py-0.5 rounded border border-[var(--border-subtle)] font-bold">
             РАУНД {currentRoundIdx + 1} / {interactive.rounds.length}
           </span>
         </div>
@@ -235,25 +235,25 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
 
       {/* Round Briefing & Scenario */}
       <div className="space-y-1.5">
-        <h4 className="text-sm font-bold text-white font-sans">{currentRound.title}</h4>
-        <p className="text-xs text-gray-300 font-sans leading-relaxed">
+        <h4 className="text-sm font-bold text-[var(--text-primary)] font-sans">{currentRound.title}</h4>
+        <p className="text-xs text-[var(--text-secondary)] font-sans leading-relaxed">
           {currentRound.scenario}
         </p>
       </div>
 
       {/* Terminal Context Box */}
       {currentRound.terminalContext && (
-        <div className="rounded bg-black/90 border border-white/10 p-3 space-y-1">
-          <div className="flex items-center justify-between text-[10px] text-gray-500 border-b border-white/10 pb-1">
+        <div className="rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-3 space-y-1">
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
-              <span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" />
-              <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-              <span className="ml-1 text-gray-400">bash — 80x24</span>
+              <span className="w-2 h-2 rounded-full bg-[var(--status-danger)] inline-block" />
+              <span className="w-2 h-2 rounded-full bg-[var(--status-warn)] inline-block" />
+              <span className="w-2 h-2 rounded-full bg-[var(--status-success)] inline-block" />
+              <span className="ml-1 text-[var(--text-secondary)]">bash — 80x24</span>
             </span>
-            <span className="text-gray-500">// ТАКТИЧЕСКИЙ ВЫВОД ХОСТА</span>
+            <span className="text-[var(--text-muted)]">// ТАКТИЧЕСКИЙ ВЫВОД ХОСТА</span>
           </div>
-          <pre className="text-[11px] text-[#c2f7ff] overflow-x-auto whitespace-pre-wrap leading-relaxed pt-1 select-all">
+          <pre className="text-xs text-[var(--text-primary)] overflow-x-auto whitespace-pre-wrap leading-relaxed pt-1 select-all">
             {currentRound.terminalContext}
           </pre>
         </div>
@@ -261,8 +261,8 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
 
       {/* Interactive Command Assembly Line */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[var(--text-secondary)] font-bold uppercase tracking-wider">
             СОБИРАЕМАЯ СТРОКА КОМАНДЫ:
           </span>
           <div className="flex items-center gap-2">
@@ -270,27 +270,27 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
               type="button"
               disabled={isAnswered || selectedTokenIndices.length === 0}
               onClick={handlePopLastToken}
-              className="text-[10px] text-gray-400 hover:text-white flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-subtle)] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Delete className="w-3 h-3" />
+              <Delete className="w-3.5 h-3.5" />
               <span>УДАЛИТЬ ПОСЛЕДНИЙ</span>
             </button>
             <button
               type="button"
               disabled={isAnswered || selectedTokenIndices.length === 0}
               onClick={handleResetTokens}
-              className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-1 px-1.5 py-0.5 rounded border border-red-500/30 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="text-xs text-[var(--status-danger)] hover:opacity-80 flex items-center gap-1 px-2 py-1 rounded border border-[var(--status-danger)]/30 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>СБРОС</span>
             </button>
           </div>
         </div>
 
-        <div className="min-h-[46px] p-2.5 rounded bg-black/80 border border-[#00e5ff]/30 flex flex-wrap items-center gap-1.5">
-          <span className="text-[#00e5ff] font-bold text-xs select-none">root@cyberzero:~#</span>
+        <div className="min-h-[46px] p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] flex flex-wrap items-center gap-1.5">
+          <span className="text-[var(--accent)] font-bold text-xs select-none">root@cyberzero:~#</span>
           {selectedTokenIndices.length === 0 ? (
-            <span className="text-gray-600 text-xs italic select-none">
+            <span className="text-[var(--text-muted)] text-xs font-sans italic select-none">
               [Кликай по плашкам токенов в банке ниже для сборки команды...]
             </span>
           ) : (
@@ -305,9 +305,9 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
                   className={`px-2 py-1 rounded text-xs font-bold border transition-all cursor-pointer ${
                     isAnswered
                       ? isCurrentCorrect
-                        ? 'bg-[#00ff66]/15 border-[#00ff66] text-[#00ff66]'
-                        : 'bg-[#ff3366]/15 border-[#ff3366] text-[#ff3366]'
-                      : 'bg-[#00e5ff]/15 border-[#00e5ff] text-[#00e5ff] hover:bg-[#00e5ff]/30'
+                        ? 'bg-[var(--status-success)]/15 border-[var(--status-success)] text-[var(--status-success)]'
+                        : 'bg-[var(--status-danger)]/15 border-[var(--status-danger)] text-[var(--status-danger)]'
+                      : 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)]/30'
                   }`}
                   title="Кликните, чтобы удалить токен"
                 >
@@ -321,10 +321,10 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
 
       {/* Available Tokens Bank */}
       <div className="space-y-1.5">
-        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
+        <span className="text-xs text-[var(--text-secondary)] font-bold uppercase tracking-wider block">
           БАНК ДОСТУПНЫХ ТОКЕНОВ И ФЛАГОВ:
         </span>
-        <div className="flex flex-wrap gap-1.5 p-2.5 rounded bg-black/50 border border-white/10">
+        <div className="flex flex-wrap gap-1.5 p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)]">
           {shuffledIndices.map((origIdx) => {
             const token = currentRound.tokensPool[origIdx];
             const isUsed = selectedTokenIndices.includes(origIdx);
@@ -336,8 +336,8 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
                 onClick={() => handleAddToken(origIdx)}
                 className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all border cursor-pointer ${
                   isUsed
-                    ? 'bg-black/30 border-gray-800 text-gray-700 cursor-not-allowed opacity-40'
-                    : 'bg-[#001720] border-[#00e5ff]/30 text-[#c2f7ff] hover:bg-[#00e5ff]/20 hover:border-[#00e5ff]'
+                    ? 'bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-40'
+                    : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--accent)]/20 hover:border-[var(--accent)]'
                 }`}
               >
                 {token}
@@ -354,9 +354,9 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
             type="button"
             disabled={selectedTokenIndices.length === 0}
             onClick={handleExecuteCommand}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#00e5ff] text-black font-bold px-5 py-2.5 rounded text-xs hover:bg-[#85f3ff] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_12px_rgba(0,229,255,0.3)]"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-5 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
           >
-            <Play className="w-3.5 h-3.5 fill-black" />
+            <Play className="w-3.5 h-3.5 fill-current" />
             ВЫПОЛНИТЬ КОМАНДУ
           </button>
         </div>
@@ -366,20 +366,20 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
           <div
             className={`p-3.5 rounded border text-xs leading-relaxed space-y-2 transition-all ${
               isCurrentCorrect
-                ? 'bg-[#00ff66]/10 border-[#00ff66]/40 text-[#caffd8]'
-                : 'bg-[#ff3366]/10 border-[#ff3366]/40 text-[#ffd0d8]'
+                ? 'bg-[var(--status-success)]/10 border-[var(--status-success)]/40 text-[var(--text-primary)]'
+                : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--text-primary)]'
             }`}
           >
-            <div className="flex items-center justify-between font-bold uppercase tracking-wider text-[11px]">
+            <div className="flex items-center justify-between font-bold uppercase tracking-wider text-xs">
               <div className="flex items-center gap-1.5">
                 {isCurrentCorrect ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-[#00ff66]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" />
                     <span>КОМАНДА ВЫПОЛНЕНА УСПЕШНО // 200 OK</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="w-4 h-4 text-[#ff3366]" />
+                    <XCircle className="w-4 h-4 text-[var(--status-danger)]" />
                     <span>ОШИБКА ВЫПОЛНЕНИЯ // INVALID SYNTAX OR FLAGS</span>
                   </>
                 )}
@@ -387,22 +387,22 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
             </div>
 
             {isCurrentCorrect ? (
-              <pre className="text-[11px] text-[#00ff66] bg-black/70 p-2.5 rounded border border-[#00ff66]/20 overflow-x-auto whitespace-pre-wrap">
+              <pre className="text-xs text-[var(--status-success)] bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--status-success)]/20 overflow-x-auto whitespace-pre-wrap">
                 {currentRound.successOutput}
               </pre>
             ) : (
-              <div className="text-[11px] bg-black/70 p-2.5 rounded border border-[#ff3366]/20 font-mono">
-                <span className="text-[#ff3366] block">
+              <div className="text-xs bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--status-danger)]/20 font-mono">
+                <span className="text-[var(--status-danger)] block">
                   bash: command not recognized or flags mismatch.
                 </span>
-                <span className="text-gray-400 block mt-1">
-                  Ожидалось: <strong className="text-white">{currentRound.targetCommand}</strong>
+                <span className="text-[var(--text-secondary)] block mt-1">
+                  Ожидалось: <strong className="text-[var(--text-primary)]">{currentRound.targetCommand}</strong>
                 </span>
               </div>
             )}
 
-            <div className="text-xs font-sans text-gray-200 border-t border-white/10 pt-2">
-              <span className="text-[10px] font-mono text-gray-400 block uppercase mb-0.5">
+            <div className="text-xs font-sans text-[var(--text-primary)] border-t border-[var(--border-subtle)] pt-2">
+              <span className="text-xs font-mono text-[var(--text-muted)] block uppercase mb-0.5">
                 РАЗБОР И МЕТОДИЧЕСКИЙ АНАЛИЗ:
               </span>
               <p>{currentRound.explanation}</p>
@@ -414,7 +414,7 @@ export const CliBuilderLab: React.FC<CliBuilderLabProps> = ({
             <button
               type="button"
               onClick={handleNextRound}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#00e5ff] text-black font-bold px-5 py-2.5 rounded text-xs hover:bg-[#85f3ff] transition-all cursor-pointer shadow-[0_0_12px_rgba(0,229,255,0.3)]"
+              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-5 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
             >
               {currentRoundIdx + 1 < interactive.rounds.length ? (
                 <>

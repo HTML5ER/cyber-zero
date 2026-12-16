@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { GameProvider, useGame } from '../context/GameContext';
+import { GameProvider } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { compactCloudPayload } from '../utils/storage';
 import { evaluateIncidentReport, REPORT_RUBRICS } from '../utils/reportEvaluator';
 import { hashWithSalt } from '../utils/cryptoValidator';

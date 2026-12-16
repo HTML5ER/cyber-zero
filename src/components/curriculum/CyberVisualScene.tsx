@@ -58,6 +58,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
     { x: 720, y: 300, speed: 0.8, radius: 1.4 }
   ]);
   const scanLineYRef = useRef<number>(0);
+  const accentRgbRef = useRef<string>('0, 230, 118');
 
   // Pause / Unpause SVG SMIL animations on child SVG element
   useEffect(() => {
@@ -100,12 +101,21 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
     let animId: number;
     const particles = particlesRef.current;
 
+    const readAccentRgb = () => {
+      const target = containerRef.current ?? document.documentElement;
+      const val = getComputedStyle(target).getPropertyValue('--accent-rgb').trim();
+      accentRgbRef.current = val || '0, 230, 118';
+    };
+
+    readAccentRgb();
+
     const render = () => {
       if (!ctx) return;
       ctx.clearRect(0, 0, 800, 360);
+      const rgb = accentRgbRef.current;
 
       // Subtle oscilloscope matrix grid
-      ctx.strokeStyle = 'rgba(0, 255, 102, 0.05)';
+      ctx.strokeStyle = `rgba(${rgb}, 0.05)`;
       ctx.lineWidth = 1;
       for (let x = 0; x < 800; x += 40) {
         ctx.beginPath();
@@ -121,14 +131,14 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
       }
 
       // Sweeping radar beam line
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.08)';
+      ctx.strokeStyle = `rgba(${rgb}, 0.1)`;
       ctx.beginPath();
       ctx.moveTo(0, scanLineYRef.current);
       ctx.lineTo(800, scanLineYRef.current);
       ctx.stroke();
 
       // Atmospheric cyber particles
-      ctx.fillStyle = 'rgba(0, 255, 102, 0.25)';
+      ctx.fillStyle = `rgba(${rgb}, 0.25)`;
       for (const p of particles) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
@@ -151,7 +161,19 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
 
     render();
 
+    const observer = new MutationObserver(() => {
+      readAccentRgb();
+      if (!isPlaying) {
+        render();
+      }
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
     return () => {
+      observer.disconnect();
       if (animId) {
         cancelAnimationFrame(animId);
       }
@@ -190,7 +212,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-[800/360] max-h-[440px] rounded-lg overflow-hidden border border-[#00ff66]/30 bg-[#020704] shadow-[0_0_25px_rgba(0,255,102,0.1)]"
+      className="relative w-full aspect-[800/360] max-h-[440px] rounded overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-terminal)] shadow-[0_0_25px_var(--accent-glow)]"
     >
       {/* Background HTML5 Canvas Layer */}
       <canvas

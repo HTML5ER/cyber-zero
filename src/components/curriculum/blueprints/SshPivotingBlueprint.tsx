@@ -90,7 +90,7 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
           <path
             d="M 160 215 L 360 215"
             fill="none"
-            stroke="#00ff66"
+            stroke="var(--accent)"
             strokeWidth="5"
             strokeOpacity="0.8"
             filter="url(#piv-glow-green)"
@@ -108,7 +108,7 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
 
       {/* Animated Packets */}
       {stage >= 1 && (
-        <circle cx="160" cy="215" r="5" fill="#00ff66" filter="url(#piv-glow-green)">
+        <circle cx="160" cy="215" r="5" fill="var(--accent)" filter="url(#piv-glow-green)">
           <animate
             attributeName="cx"
             values="160;420;670;160"
@@ -123,13 +123,13 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
       <g transform="translate(25, 155)">
         <rect x="0" y="0" width="165" height="120" rx="8" fill="#051820" stroke="#00e5ff" strokeWidth="2" />
         <text x="82" y="24" textAnchor="middle" fill="#00e5ff" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          🐉 KALI LINUX
+          [KALI] KALI LINUX
         </text>
         <text x="82" y="44" textAnchor="middle" fill="#ffffff" fontSize="12" fontFamily="monospace">
           192.168.1.15
         </text>
         <rect x="8" y="54" width="149" height="56" rx="4" fill="#020c10" stroke="#00e5ff" strokeWidth="1" />
-        <text x="82" y="74" textAnchor="middle" fill="#00ff66" fontSize="12" fontFamily="monospace">
+        <text x="82" y="74" textAnchor="middle" fill="var(--accent)" fontSize="12" fontFamily="monospace">
           ssh -D 1080 user@jump
         </text>
         <text x="82" y="96" textAnchor="middle" fill="#a0d8ff" fontSize="12" fontFamily="monospace">
@@ -139,20 +139,20 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
 
       {/* ================= 2. BASTION / JUMP HOST (CENTER) ================= */}
       <g transform="translate(340, 140)">
-        <rect x="0" y="0" width="175" height="145" rx="8" fill="#001815" stroke="#00ff66" strokeWidth="2" />
-        <text x="87" y="24" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          🛡 JUMP HOST
+        <rect x="0" y="0" width="175" height="145" rx="8" fill="var(--bg-surface)" stroke="var(--accent)" strokeWidth="2" />
+        <text x="87" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
+          [JUMP] JUMP HOST
         </text>
-        <text x="87" y="42" textAnchor="middle" fill="#a0ffc8" fontSize="12" fontFamily="monospace">
+        <text x="87" y="42" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
           Dual-Homed Bastion
         </text>
         {/* Eth0 */}
-        <rect x="10" y="52" width="155" height="36" rx="4" fill="#002620" />
-        <text x="20" y="75" fill="#00ff66" fontSize="12" fontFamily="monospace">
+        <rect x="10" y="52" width="155" height="36" rx="4" fill="var(--bg-elevated)" />
+        <text x="20" y="75" fill="var(--accent)" fontSize="12" fontFamily="monospace">
           eth0: 192.168.1.50
         </text>
         {/* Eth1 */}
-        <rect x="10" y="96" width="155" height="36" rx="4" fill="#002620" />
+        <rect x="10" y="96" width="155" height="36" rx="4" fill="var(--bg-elevated)" />
         <text x="20" y="119" fill="#00e5ff" fontSize="12" fontFamily="monospace">
           eth1: 10.10.10.2
         </text>
@@ -162,7 +162,7 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
       <g transform="translate(595, 155)">
         <rect x="0" y="0" width="175" height="120" rx="8" fill="#141a05" stroke="#ffb000" strokeWidth="2" />
         <text x="87" y="24" textAnchor="middle" fill="#ffb000" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          🗄 INTERNAL DB
+          [DB] INTERNAL DB
         </text>
         <text x="87" y="46" textAnchor="middle" fill="#ffffff" fontSize="12" fontFamily="monospace">
           IP: 10.10.10.50
@@ -175,7 +175,7 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
           x="87"
           y="100"
           textAnchor="middle"
-          fill={stage >= 2 ? '#00ff66' : '#ffb000'}
+          fill={stage >= 2 ? 'var(--accent)' : '#ffb000'}
           fontSize="12"
           fontWeight="bold"
           fontFamily="monospace"
@@ -187,10 +187,10 @@ export const SshPivotingBlueprint: React.FC<BlueprintProps> = ({
       {/* Command Readout Bar */}
       <g transform="translate(30, 310)">
         <rect x="0" y="0" width="740" height="34" rx="4" fill="#04121a" stroke="#103848" strokeWidth="1" />
-        <text x="370" y="22" textAnchor="middle" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <text x="370" y="22" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           {stage === 0
-            ? '❌ ПРЯМОЙ ДОСТУП ЗАБЛОКИРОВАН ФАЙРВОЛОМ (DROP ПАКЕТА)'
-            : '✓ ЗАШИФРОВАННЫЙ ТУННЕЛЬ: PROXYCHAINS ТРАНСЛИРУЕТ ЗАПРОС ЧЕРЕЗ SOCKS5:1080 НА ВНУТРЕННИЙ DB'}
+            ? '[DROP] ПРЯМОЙ ДОСТУП ЗАБЛОКИРОВАН ФАЙРВОЛОМ (DROP ПАКЕТА)'
+            : '[OK] ЗАШИФРОВАННЫЙ ТУННЕЛЬ: PROXYCHAINS ТРАНСЛИРУЕТ ЗАПРОС ЧЕРЕЗ SOCKS5:1080 НА ВНУТРЕННИЙ DB'}
         </text>
       </g>
     </svg>

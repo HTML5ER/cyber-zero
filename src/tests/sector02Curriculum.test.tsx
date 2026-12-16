@@ -22,7 +22,8 @@ import { MediaSimCard } from '../components/curriculum/MediaSimCard';
 import { RoadmapView } from '../components/RoadmapView';
 import { BlitzArcade } from '../components/BlitzArcade';
 import { Dashboard } from '../components/Dashboard';
-import { GameProvider, useGame } from '../context/GameContext';
+import { GameProvider } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
@@ -577,7 +578,7 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
 
       // Verbatim test markers
       expect(screen.getByText('// ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ // БРИФИНГ')).toBeDefined();
-      expect(screen.getByText('⏱ 45 SEC SIM')).toBeDefined();
+      expect(screen.getByText('45 SEC SIM')).toBeDefined();
       expect(screen.getByText('ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА:')).toBeDefined();
       expect(screen.getByText('РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO:')).toBeDefined();
 

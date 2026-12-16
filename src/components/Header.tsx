@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { getRankDefinition } from '../data/rankRegistry';
 import { MINI_ZERO_ICON } from '../utils/asciiArt';
 import { sound } from '../utils/soundEffects';

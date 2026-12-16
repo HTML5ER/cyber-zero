@@ -82,5 +82,15 @@ bot.command('start', async (ctx) => {
   );
 });
 
+process.once('SIGINT', () => {
+  console.log('\n[!] Получен SIGINT, остановка бота...');
+  bot.stop();
+});
+
+process.once('SIGTERM', () => {
+  console.log('\n[!] Получен SIGTERM, остановка бота...');
+  bot.stop();
+});
+
 bot.start();
 console.log('[+] Бот запущен. Ожидание подключений...');

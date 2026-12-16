@@ -105,4 +105,79 @@ describe('Phase 4 Design & Engine Contracts', () => {
       expect(agentsContent).toContain('DESIGN.md');
     });
   });
+
+  describe('Phase 4 Polish & Token Migration Regressions', () => {
+    const repoRoot = path.resolve(__dirname, '../..');
+
+    function collectTsFiles(dir: string, excludeDirs: string[] = []): string[] {
+      const results: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (!excludeDirs.includes(entry.name)) {
+            results.push(...collectTsFiles(fullPath, excludeDirs));
+          }
+        } else if (/\.(ts|tsx)$/.test(entry.name)) {
+          results.push(fullPath);
+        }
+      }
+      return results;
+    }
+
+    it('contains zero legacy hex tokens anywhere in src/ (excluding src/tests/ and src/index.css)', () => {
+      const legacyHexRe = /#(00ff66|caffd8|020804|00170a|001408|020a04|020704|030805|1a040a|120204)\b/i;
+      const files = collectTsFiles(path.join(repoRoot, 'src'), ['tests']);
+      const offenders = files
+        .filter((f) => legacyHexRe.test(fs.readFileSync(f, 'utf8')))
+        .map((f) => path.relative(repoRoot, f));
+      expect(offenders).toEqual([]);
+    });
+
+    it('contains zero sub-12px font classes in src/components/ outside decorative ASCII <pre> blocks', () => {
+      const sub12Re = /\btext-\[(?:8|9|10|11)(?:\.\d+)?px\]/;
+      const asciiFiles = new Set(['Header.tsx', 'ProfileView.tsx', 'ConstructZero.tsx']);
+      const files = collectTsFiles(path.join(repoRoot, 'src/components'));
+      const offenders: string[] = [];
+      for (const file of files) {
+        let content = fs.readFileSync(file, 'utf8');
+        if (asciiFiles.has(path.basename(file))) {
+          content = content.replace(/<pre[\s\S]*?<\/pre>/g, '');
+        }
+        if (sub12Re.test(content)) {
+          offenders.push(path.relative(repoRoot, file));
+        }
+      }
+      expect(offenders).toEqual([]);
+    });
+
+    it('contains zero rounded-lg/xl/2xl/md classes in src/components/', () => {
+      const nonStdRadiusRe = /\brounded-(?:lg|xl|2xl|md)\b/;
+      const files = collectTsFiles(path.join(repoRoot, 'src/components'));
+      const offenders = files
+        .filter((f) => nonStdRadiusRe.test(fs.readFileSync(f, 'utf8')))
+        .map((f) => path.relative(repoRoot, f));
+      expect(offenders).toEqual([]);
+    });
+
+    it('contains zero HTB brand strings in src/components/ and zero Cisco in src/data/roadmapData.ts', () => {
+      const htbRe = /\bHTB\b/i;
+      const componentFiles = collectTsFiles(path.join(repoRoot, 'src/components'));
+      const htbOffenders = componentFiles
+        .filter((f) => htbRe.test(fs.readFileSync(f, 'utf8')))
+        .map((f) => path.relative(repoRoot, f));
+      expect(htbOffenders).toEqual([]);
+
+      const roadmapContent = fs.readFileSync(path.join(repoRoot, 'src/data/roadmapData.ts'), 'utf8');
+      expect(roadmapContent).not.toMatch(/\bCisco\b/i);
+    });
+
+    it('src/index.css removes legacy theme-amber #00ff66 override block while keeping semantic tokens', () => {
+      const css = fs.readFileSync(path.join(repoRoot, 'src/index.css'), 'utf8');
+      expect(css).not.toMatch(/\.theme-amber\s+\.text-\\\[\\#00ff66\\\]/);
+      expect(css).toContain('.theme-amber');
+      expect(css).toContain('.theme-cyan');
+      expect(css).toContain('*:focus-visible');
+      expect(css).toContain('prefers-reduced-motion');
+    });
+  });
 });

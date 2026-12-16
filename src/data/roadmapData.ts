@@ -6,7 +6,7 @@ export const SECTORS_DATA: Sector[] = [
     code: 'SEC-0',
     title: 'FUNDAMENTAL IT SKILLS (Основы IT и ИБ)',
     description: 'Поверхность атаки, классификация угроз, триада CIA, анатомия кибероружия, аппаратные платформы, сетевой стек и операционные системы.',
-    color: '#00ff66',
+    color: 'var(--accent)',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 0: Экспертиза взломанного хоста (Host Compromise)',
       scenario: 'В 03:42 ночи система мониторинга зафиксировала подозрительный всплеск исходящего трафика с производственного хоста Linux. Пользовательская учетная запись "developer" была скомпрометирована через слабый SSH-ключ. Злоумышленник повысил привилегии до root и закрепился в системе.',
@@ -146,7 +146,7 @@ L3 cache:                        12 MiB
         code: '[0.2]',
         title: 'Сетевые физические среды (Ethernet, WiFi, Bluetooth, NFC, радиочастоты)',
         description: 'Физический и канальный уровень: медная витая пара, CSMA/CD и CSMA/CA, частоты 2.4/5GHz, 4-Way Handshake в WPA2/WPA3, BLE GATT и современный сетевой стек Linux (nl80211, iw, ip link).',
-        authoritativeSource: 'Cisco Certified Network Associate (CCNA) / IEEE 802.3 & 802.11 Standards / CompTIA Network+',
+        authoritativeSource: 'IEEE 802.3 & 802.11 Standards / CompTIA Network+ / RFC',
         theoryContent: `
 ### 1. Проводные среды (Ethernet 802.3)
 * **Категории витой пары (UTP/STP):** Cat5e (до 1 Гбит/с, 100 МГц), Cat6/6a (до 10 Гбит/с, 250-500 МГц).
@@ -575,7 +575,7 @@ PSPath               : Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\
     code: 'SEC-1',
     title: 'СЕТЕВЫЕ ТЕХНОЛОГИИ И АНАЛИЗ (Networking & Protocols)',
     description: 'Модель OSI/TCP-IP, адресация и маски подсетей CIDR, порты и протоколы, анализ трафика в Wireshark, DNS, DHCP, SSL/TLS рукопожатия и сетевые атаки (MITM, ARP spoofing).',
-    color: '#00e5ff',
+    color: 'var(--status-info)',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 1: Анализ перехваченного PCAP дампа сетевой атаки',
       scenario: 'Служба сетевого мониторинга выгрузила дамп трафика pcap. Злоумышленник провел ARP Spoofing и осуществил перехват учетных записей.',

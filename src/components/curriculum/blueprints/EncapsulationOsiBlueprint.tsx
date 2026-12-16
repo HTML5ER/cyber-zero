@@ -44,8 +44,8 @@ const OSI_LAYERS: OsiLayerInfo[] = [
     name: 'DATA LINK',
     pdu: 'Frame',
     header: 'ETH: SrcMAC=AA:BB:CC, DstMAC=11:22:33 + FCS CRC32',
-    color: '#00ff66',
-    bg: '#00240e',
+    color: 'var(--accent)',
+    bg: 'var(--bg-elevated)',
     details: 'Физическая адресация MAC в L2-домене, контрольная сумма CRC32'
   },
   {
@@ -181,7 +181,7 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
       {/* Animated Flow Packet passing down layers */}
       <g transform="translate(345, 45)">
         <line x1="10" y1="20" x2="10" y2="210" stroke="#00e5ff" strokeWidth="2" strokeDasharray="4 4" />
-        <circle cx="10" cy="20" r="6" fill="#00ff66">
+        <circle cx="10" cy="20" r="6" fill="var(--accent)">
           <animate
             attributeName="cy"
             values="20;70;115;160;205;20"
@@ -219,8 +219,8 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
             <text x="0" y="16" fill="#a0ccff" fontSize="12" fontFamily="monospace">
               ВЛОЖЕННЫЕ ЗАГОЛОВКИ (PACKET IN FRAME):
             </text>
-            <rect x="0" y="26" width="360" height="52" rx="4" fill="#00180a" stroke="#00ff66" strokeWidth="1" />
-            <text x="10" y="44" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+            <rect x="0" y="26" width="360" height="52" rx="4" fill="var(--bg-terminal)" stroke="var(--accent)" strokeWidth="1" />
+            <text x="10" y="44" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
               [ETH Header]
             </text>
             <rect x="110" y="32" width="242" height="40" rx="3" fill="#001420" stroke="#00e5ff" strokeWidth="1" />

@@ -41,9 +41,9 @@ const TRACKS: Record<CareerTrack, TrackDetails> = {
     roles: 'DevSecOps Engineer • AppSec Auditor • Cloud Sec Architect',
     stack: 'GitLab CI, Snyk, Semgrep, Trivy, Terraform, AWS IAM, K8s Falco',
     certs: 'AWS Security • CKS • CISSP',
-    color: '#00ff66',
-    bgColor: '#00240d',
-    borderColor: '#00ff66'
+    color: 'var(--accent)',
+    bgColor: 'var(--bg-elevated)',
+    borderColor: 'var(--accent)'
   }
 };
 
@@ -111,7 +111,7 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
       <g transform="translate(180, 44)">
         <rect x="0" y="0" width="440" height="42" rx="6" fill="#1c1602" stroke="#ffb000" strokeWidth="1.5" />
         <text x="220" y="22" textAnchor="middle" fill="#ffb000" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ★ LEVEL 3: APEX // PURPLE TEAM &amp; SECURITY ARCHITECT
+          [APEX] LEVEL 3: PURPLE TEAM &amp; SECURITY ARCHITECT
         </text>
         <text x="220" y="36" textAnchor="middle" fill="#ffe082" fontSize="12" fontFamily="monospace">
           CISO • Lead Security Architect • Principal Consultant
@@ -134,7 +134,7 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
       <path
         d="M 660 100 L 660 80 L 480 80 L 480 86"
         fill="none"
-        stroke={currentTrackKey === 'seceng' ? '#00ff66' : '#22442a'}
+        stroke={currentTrackKey === 'seceng' ? 'var(--accent)' : '#22442a'}
         strokeWidth={currentTrackKey === 'seceng' ? '2.5' : '1.5'}
       />
 
@@ -165,7 +165,7 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           strokeWidth={currentTrackKey === 'blue' ? '2.5' : '1'}
         />
         <text x="117" y="24" textAnchor="middle" fill="#00e5ff" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          🛡 BLUE TEAM (SOC)
+          [SOC] BLUE TEAM
         </text>
         <text x="117" y="42" textAnchor="middle" fill="#80e5ff" fontSize="12" fontFamily="monospace">
           Мониторинг, DFIR, Защита
@@ -198,7 +198,7 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           strokeWidth={currentTrackKey === 'red' ? '2.5' : '1'}
         />
         <text x="117" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ⚔ RED TEAM (PENTEST)
+          [RED] RED TEAM (PENTEST)
         </text>
         <text x="117" y="42" textAnchor="middle" fill="#ff99aa" fontSize="12" fontFamily="monospace">
           Взлом, Эксплойты, Оценка
@@ -226,14 +226,14 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           width="235"
           height="52"
           rx="6"
-          fill={currentTrackKey === 'seceng' ? '#003314' : '#001a0a'}
-          stroke="#00ff66"
+          fill={currentTrackKey === 'seceng' ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke="var(--accent)"
           strokeWidth={currentTrackKey === 'seceng' ? '2.5' : '1'}
         />
-        <text x="117" y="24" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ⚙ DEVSECOPS (APPSEC)
+        <text x="117" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
+          [APPSEC] DEVSECOPS
         </text>
-        <text x="117" y="42" textAnchor="middle" fill="#88ffaa" fontSize="12" fontFamily="monospace">
+        <text x="117" y="42" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
           Безопасность кода &amp; Cloud
         </text>
       </g>
@@ -273,11 +273,11 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
 
       {/* ================= LEVEL 1: FOUNDATION (BOTTOM) ================= */}
       <g transform="translate(25, 280)">
-        <rect x="0" y="0" width="750" height="56" rx="6" fill="#05140d" stroke="#00ff66" strokeWidth="1.5" />
-        <text x="375" y="24" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
+        <rect x="0" y="0" width="750" height="56" rx="6" fill="var(--bg-surface)" stroke="var(--accent)" strokeWidth="1.5" />
+        <text x="375" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
           ▲ LEVEL 1: IT &amp; CYBERSECURITY FOUNDATION (БАЗОВЫЙ УРОВЕНЬ)
         </text>
-        <text x="375" y="44" textAnchor="middle" fill="#b0ffcb" fontSize="12" fontFamily="monospace">
+        <text x="375" y="44" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
           Стек: Linux CLI • Модель OSI / TCP/IP • Python/Bash • Git • Базовые уязвимости OWASP
         </text>
       </g>

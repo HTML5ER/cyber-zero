@@ -107,7 +107,7 @@ export const PrivescTokenBlueprint: React.FC<BlueprintProps> = ({
         </text>
 
         <text x="20" y="56" fill="#ffffff" fontSize="13" fontFamily="monospace">
-          Учётная запись: <tspan fill={isElevated ? '#00ff66' : '#ff8899'} fontWeight="bold">
+          Учётная запись: <tspan fill={isElevated ? 'var(--accent)' : '#ff8899'} fontWeight="bold">
             {isElevated ? 'NT AUTHORITY\\SYSTEM // root' : 'LOCKED / RESTRICTED'}
           </tspan>
         </text>
@@ -115,7 +115,7 @@ export const PrivescTokenBlueprint: React.FC<BlueprintProps> = ({
           Токен: Primary Token с доступом к SAM/LSASS
         </text>
         <text x="20" y="98" fill="#ffb0aa" fontSize="12" fontFamily="monospace">
-          Промпт: <tspan fill="#00ff66" fontWeight="bold">#</tspan> (Полный контроль над ОС)
+          Промпт: <tspan fill="var(--accent)" fontWeight="bold">#</tspan> (Полный контроль над ОС)
         </text>
         <text x="20" y="118" fill="#ffb0aa" fontSize="12" fontFamily="monospace">
           Защита: LAPS рандомизирует локальные пароли
@@ -149,7 +149,7 @@ export const PrivescTokenBlueprint: React.FC<BlueprintProps> = ({
           <text x="10" y="38" fill="#ffffff" fontSize="12" fontFamily="monospace">
             /usr/bin/python3 cap_setuid
           </text>
-          <text x="10" y="56" fill="#00ff66" fontSize="12" fontFamily="monospace">
+          <text x="10" y="56" fill="var(--accent)" fontSize="12" fontFamily="monospace">
             setuid(0) → # root
           </text>
         </g>
@@ -186,10 +186,10 @@ export const PrivescTokenBlueprint: React.FC<BlueprintProps> = ({
             height="66"
             rx="5"
             fill={stage === 2 ? '#16331e' : '#122416'}
-            stroke={stage === 2 ? '#00ff66' : '#1e4828'}
+            stroke={stage === 2 ? 'var(--accent)' : '#1e4828'}
             strokeWidth={stage === 2 ? '2' : '1'}
           />
-          <text x="10" y="20" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+          <text x="10" y="20" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
             3. METERPRETER &amp; LAPS
           </text>
           <text x="10" y="38" fill="#ffffff" fontSize="12" fontFamily="monospace">
@@ -204,10 +204,10 @@ export const PrivescTokenBlueprint: React.FC<BlueprintProps> = ({
       {/* Bottom Summary Bar */}
       <g transform="translate(30, 312)">
         <rect x="0" y="0" width="740" height="32" rx="4" fill="#05010a" stroke="#2c1438" strokeWidth="1" />
-        <text x="370" y="21" textAnchor="middle" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <text x="370" y="21" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           {isElevated
-            ? '⚡ ПРИВИЛЕГИИ ПОВЫШЕНЫ: ТОКЕН SYSTEM АКТИВИРОВАН, ПОЛНЫЙ ДОСТУП К ЯДРУ'
-            : '🔒 БАЗОВЫЙ УРОВЕНЬ: АНАЛИЗ ПРАВ ДОСТУПА И ВЕКТОРОВ ЭСКАЛАЦИИ'}
+            ? '[!] ПРИВИЛЕГИИ ПОВЫШЕНЫ: ТОКЕН SYSTEM АКТИВИРОВАН, ПОЛНЫЙ ДОСТУП К ЯДРУ'
+            : '[LOCK] БАЗОВЫЙ УРОВЕНЬ: АНАЛИЗ ПРАВ ДОСТУПА И ВЕКТОРОВ ЭСКАЛАЦИИ'}
         </text>
       </g>
     </svg>

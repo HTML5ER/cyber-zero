@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { DAILY_INCIDENT_DOSSIERS, READY_MADE_PRACTICE_CASES } from '../data/incidentsData';
 import type { IncidentDossier, PracticeCase, PracticeTask } from '../types';
 import { sound } from '../utils/soundEffects';

@@ -19,9 +19,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Hardware Architecture',
       'Digital Footprint Awareness'
     ],
-    color: 'text-gray-300',
-    borderColor: 'border-gray-600',
-    bgColor: 'bg-gray-900/40',
+    color: 'text-[var(--text-secondary)]',
+    borderColor: 'border-[var(--border-subtle)]',
+    bgColor: 'bg-[var(--bg-elevated)]',
     requirements: {
       minXp: 0
     }
@@ -40,9 +40,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Threat Actor Profiling',
       'Port & Socket Inspection (ss/netstat)'
     ],
-    color: 'text-[#00ff66]',
-    borderColor: 'border-[#00ff66]/50',
-    bgColor: 'bg-[#00ff66]/10',
+    color: 'text-[var(--accent)]',
+    borderColor: 'border-[var(--border-strong)]',
+    bgColor: 'bg-[var(--accent)]/10',
     requirements: {
       minXp: 250,
       requiredModules: ['mod_01_need_for_cybersecurity']
@@ -64,9 +64,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'ARP/DNS Spoofing',
       'Supply Chain Security'
     ],
-    color: 'text-[#00e5ff]',
-    borderColor: 'border-[#00e5ff]/50',
-    bgColor: 'bg-[#00e5ff]/10',
+    color: 'text-[var(--status-info)]',
+    borderColor: 'border-[var(--status-info)]/50',
+    bgColor: 'bg-[var(--status-info)]/10',
     requirements: {
       minXp: 700,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
@@ -88,9 +88,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Firewall Rules (iptables)',
       'Encrypted Tunneling'
     ],
-    color: 'text-[#ffb000]',
-    borderColor: 'border-[#ffb000]/50',
-    bgColor: 'bg-[#ffb000]/10',
+    color: 'text-[var(--status-warn)]',
+    borderColor: 'border-[var(--status-warn)]/50',
+    bgColor: 'bg-[var(--status-warn)]/10',
     requirements: {
       minXp: 1600,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
@@ -113,9 +113,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Privilege Escalation Detection (SUID)',
       'Forensic Reporting'
     ],
-    color: 'text-[#b366ff]',
-    borderColor: 'border-[#b366ff]/50',
-    bgColor: 'bg-[#b366ff]/10',
+    color: 'text-purple-400',
+    borderColor: 'border-purple-400/50',
+    bgColor: 'bg-purple-400/10',
     requirements: {
       minXp: 3200,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
@@ -138,9 +138,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Threat Modeling',
       'Air-Gap Isolation'
     ],
-    color: 'text-[#ff3366]',
-    borderColor: 'border-[#ff3366]/50',
-    bgColor: 'bg-[#ff3366]/10',
+    color: 'text-[var(--status-danger)]',
+    borderColor: 'border-[var(--status-danger)]/50',
+    bgColor: 'bg-[var(--status-danger)]/10',
     requirements: {
       minXp: 6000,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
@@ -161,9 +161,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Incident Command Leadership',
       'Full-Spectrum Defense'
     ],
-    color: 'text-[#00ffea]',
-    borderColor: 'border-[#00ffea]/60 shadow-[0_0_15px_rgba(0,255,234,0.3)]',
-    bgColor: 'bg-[#00ffea]/15',
+    color: 'text-[var(--accent-bright)]',
+    borderColor: 'border-[var(--accent-bright)]/60 shadow-[0_0_15px_var(--accent-glow)]',
+    bgColor: 'bg-[var(--accent-bright)]/15',
     requirements: {
       minXp: 10000,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],

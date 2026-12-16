@@ -1,61 +1,12 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import type { IncidentReport, PracticeCase, ThemeType, UserProfile, UserRank } from '../types';
 import { sound } from '../utils/soundEffects';
 import { fetchCloudUser, mergeUserProfiles, removeStorageItem, setStorageItem } from '../utils/storage';
 import { computeUserRank } from '../data/rankRegistry';
-
-export function getLocalDateString(d: Date = new Date()): string {
-  const targetDate = isNaN(d.getTime()) ? new Date() : d;
-  const year = targetDate.getFullYear();
-  const month = String(targetDate.getMonth() + 1).padStart(2, '0');
-  const day = String(targetDate.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export interface GameContextType {
-  user: UserProfile;
-  deductLife: () => boolean; // returns true if still alive
-  restoreLives: (amount?: number) => void;
-  addXp: (amount: number) => void;
-  claimReward: (id: string, xp: number) => boolean;
-  checkAndUpdateStreak: () => void;
-  completeNode: (nodeId: string, customXp?: number) => void;
-  completeCase: (caseId: string, customXp?: number) => void;
-  incrementSolvedBlitz: (customXp?: number) => void;
-  saveReport: (report: Omit<IncidentReport, 'id' | 'createdAt'>) => void;
-  resetProgress: () => void;
-  toggleSound: () => void;
-  setTheme: (theme: ThemeType) => void;
-  recordQuizAttempt: (tags: string[], isSuccess: boolean) => void;
-  recordAffinityAttempt: (side: 'red' | 'blue', isSuccess: boolean) => void;
-  activeSectorId: number;
-  setActiveSectorId: (id: number) => void;
-  activeNodeId: string | null;
-  setActiveNodeId: (id: string | null) => void;
-  currentView: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile';
-  setCurrentView: (view: 'dashboard' | 'roadmap' | 'lesson' | 'incidents' | 'blitz' | 'profile') => void;
-  communityCases: PracticeCase[];
-  addCommunityCase: (newCase: PracticeCase) => string;
-  activeCaseId: string | null;
-  setActiveCaseId: (id: string | null) => void;
-}
+import { GameContext, type GameContextType } from './useGame';
+import { getLocalDateString } from '../utils/gameHelpers';
 
 const STORAGE_KEY = 'cyberzero_player_state_v1';
-
-/**
- * Legacy helper for pure XP threshold mapping.
- * Preserved for backwards compatibility with legacy tests.
- * For true competence-based rank determination, use computeUserRank(user).
- */
-export const getRankByXp = (xp: number): UserRank => {
-  if (xp < 250) return 'Lurker';
-  if (xp < 700) return 'Script Kiddie';
-  if (xp < 1600) return 'Packet Sniffer';
-  if (xp < 3200) return 'Byte Operator';
-  if (xp < 6000) return 'Penetration Tester';
-  if (xp < 10000) return 'Security Architect';
-  return 'Ghost in the Shell';
-};
 
 const createInitialUser = (): UserProfile => ({
   id: 'usr_' + Math.random().toString(36).substring(2, 9),
@@ -128,8 +79,6 @@ const getTelegramDisplayName = (): string | null => {
   }
   return null;
 };
-
-const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile>(() => {
@@ -651,12 +600,4 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </GameContext.Provider>
   );
-};
-
-export const useGame = () => {
-  const context = useContext(GameContext);
-  if (!context) {
-    throw new Error('useGame must be used within a GameProvider');
-  }
-  return context;
 };

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { GameProvider, useGame, getRankByXp, getLocalDateString } from '../context/GameContext';
+import { GameProvider } from '../context/GameContext';
+import { useGame } from '../context/useGame';
+import { getRankByXp, getLocalDateString } from '../utils/gameHelpers';
 
 describe('CyberZero Gamification Engine (gameLogic)', () => {
   beforeEach(() => {

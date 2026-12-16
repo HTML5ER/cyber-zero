@@ -44,7 +44,7 @@ Fonts are loaded in `index.html` (with Cyrillic support) and mapped in `src/inde
 - **Page / Section Heading**: `text-base` (`16px`) to `text-lg` (`18px`), `font-bold`, `leading-snug`.
 - **Body / Prose**: `text-sm` (`14px`) to `text-xs` (`12px`), `font-sans`, `leading-relaxed`.
 - **Labels, Badges & Nav**: `text-xs` (`12px`) minimum for all interactive labels, status pills, and navigation items (`font-medium` or `font-bold`).
-- **ASCII Art Only**: `text-[7px]`–`text-[8px]` `leading-tight` `font-mono` (decorative, hidden on mobile).
+- **ASCII Art Only**: `text-[7px]`–`text-[10px]` `leading-tight` `font-mono` (decorative, hidden on mobile).
 
 ## Tokens — Spacing & Shapes
 
@@ -85,5 +85,4 @@ Read `DESIGN.md` before changing any UI. Use the semantic CSS variables from `sr
 
 ## Open questions
 
-- **Legacy hardcoded `#00ff66` utilities**: Remaining unmigrated files (`src/data/rankRegistry.ts` and unedited `src/components/curriculum/*` interactive labs) still contain legacy `#00ff66`, `#caffd8`, `#020804`, and `#00170a` Tailwind classes. `src/index.css` currently remaps them (including `border-l-[#00ff66]` and green `shadow-[...]` glows) for `.theme-amber` and `.theme-cyan`; migrate those remaining files to semantic `var(--...)` tokens incrementally.
-- **Sub-12px micro-labels**: Older components still use `text-[10px]` / `text-[11px]` in a few secondary badges and captions; standardize them to `text-xs` (`12px`) as those views are updated.
+None — both the legacy `#00ff66` token migration and sub-12px typography standardization are complete. All components, interactive labs, and SVG blueprints now use semantic CSS custom properties (`var(--...)`) with zero legacy CSS override blocks in `src/index.css`.

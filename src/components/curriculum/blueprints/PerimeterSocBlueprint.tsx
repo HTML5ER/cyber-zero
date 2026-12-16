@@ -3,7 +3,7 @@ import type { BlueprintProps } from '../cyberSceneDetector';
 
 const NIST_PHASES = [
   { name: 'IDENTIFY', label: '1. Оценка активов', color: '#00e5ff' },
-  { name: 'PROTECT', label: '2. NGFW & WAF', color: '#00ff66' },
+  { name: 'PROTECT', label: '2. NGFW & WAF', color: 'var(--accent)' },
   { name: 'DETECT', label: '3. SIEM / EDR Алерт', color: '#ffb000' },
   { name: 'RESPOND', label: '4. Изоляция в VLAN', color: '#ff3366' },
   { name: 'RECOVER', label: '5. Дамп ОЗУ & Бэкап', color: '#a855f7' }
@@ -81,7 +81,7 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
                 width="142"
                 height="32"
                 rx="4"
-                fill={isActive ? '#00261a' : '#081210'}
+                fill={isActive ? 'var(--bg-elevated)' : '#081210'}
                 stroke={isActive ? p.color : '#1a3328'}
                 strokeWidth={isActive ? '2' : '1'}
               />
@@ -170,16 +170,16 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
           width="140"
           height="215"
           rx="6"
-          fill="#001815"
-          stroke={currentPhaseIdx === 1 ? '#00ff66' : '#1a4433'}
+          fill="var(--bg-surface)"
+          stroke={currentPhaseIdx === 1 ? 'var(--accent)' : '#1a4433'}
           strokeWidth={currentPhaseIdx === 1 ? '2.5' : '1.5'}
         />
-        <rect x="10" y="10" width="120" height="26" rx="4" fill="#002b20" />
-        <text x="70" y="27" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
+        <rect x="10" y="10" width="120" height="26" rx="4" fill="var(--bg-elevated)" />
+        <text x="70" y="27" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
           NGFW &amp; WAF
         </text>
 
-        <text x="70" y="62" textAnchor="middle" fill="#a0ffc8" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <text x="70" y="62" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           DPI &amp; IDS/IPS
         </text>
         <rect x="10" y="76" width="120" height="48" rx="4" fill="#24000c" stroke="#ff3366" strokeWidth="1" />
@@ -190,11 +190,11 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
           Вредоносный шелл
         </text>
 
-        <rect x="10" y="136" width="120" height="48" rx="4" fill="#002414" stroke="#00ff66" strokeWidth="1" />
-        <text x="70" y="156" textAnchor="middle" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <rect x="10" y="136" width="120" height="48" rx="4" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1" />
+        <text x="70" y="156" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           TLS DECRYPT
         </text>
-        <text x="70" y="174" textAnchor="middle" fill="#88ffbb" fontSize="12" fontFamily="monospace">
+        <text x="70" y="174" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
           Чистый трафик
         </text>
       </g>
@@ -239,7 +239,7 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
             strokeWidth={currentPhaseIdx === 3 ? '2' : '1.5'}
           />
           <text x="15" y="24" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
-            🛡 СЕТЕВАЯ ИЗОЛЯЦИЯ ХОСТА (EDR QUARANTINE VLAN)
+            [SOC] ИЗОЛЯЦИЯ ХОСТА (QUARANTINE VLAN)
           </text>
           <text x="15" y="46" fill="#ffffff" fontSize="12" fontFamily="monospace">
             • Порт коммутатора переведен в изолированный VLAN
@@ -247,7 +247,7 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
           <text x="15" y="64" fill="#ffffff" fontSize="12" fontFamily="monospace">
             • Питание НЕ выключается (сохранение ключей)
           </text>
-          <text x="15" y="82" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+          <text x="15" y="82" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
             • Снятие дампа ОЗУ: LiME / FTK Imager
           </text>
         </g>
@@ -256,7 +256,7 @@ export const PerimeterSocBlueprint: React.FC<BlueprintProps> = ({
       {/* Bottom Telemetry Bar */}
       <g transform="translate(30, 312)">
         <rect x="0" y="0" width="740" height="32" rx="4" fill="#020e0b" stroke="#103328" strokeWidth="1" />
-        <text x="370" y="21" textAnchor="middle" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <text x="370" y="21" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           SOAR PLAYBOOK АКТИВЕН // АВТОМАТИЧЕСКАЯ БЛОКИРОВКА И СОХРАНЕНИЕ ДАМПА ОЗУ
         </text>
       </g>

@@ -148,7 +148,7 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
       >
         <Terminal className="w-4 h-4" />
         <span className="font-mono text-xs font-bold leading-none">Z0</span>
-        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-sm bg-[var(--accent)] animate-pulse" />
+        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
       </button>
 
       {/* Readable Typed Quote */}
@@ -225,7 +225,7 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
         {/* Top Header Tag */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 mb-2.5 text-xs font-mono tracking-wider">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 bg-[var(--accent)] animate-pulse rounded-sm" />
+            <span className="inline-block w-2 h-2 bg-[var(--accent)] animate-pulse rounded-full" />
             <span className="font-bold text-[var(--accent)] uppercase">КОНСТРУКТ // ZERO [ROGUE_AI]</span>
           </div>
           <div className="flex items-center gap-2">

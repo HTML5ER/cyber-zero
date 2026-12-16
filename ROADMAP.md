@@ -106,7 +106,7 @@
 ### Этап 0 — Фундамент и стабилизация *(завершено)*
 - [x] Базовый клиентский движок: 15 модулей (`M01`–`M15`), VFS-терминал, SIEM-генератор, `IncidentHub`, `BlitzArcade`, `ConstructZero`.
 - [x] Полный аудит и исправление критических/высоких багов (гонка CloudStorage + лимит 4 КБ, 0-HP блокировка, единый контракт XP/бейджей, ReDoS-защита, мобильный адаптив `390x844`, шаблон бота).
-- [x] Регрессионные автотесты (393 теста) + живое QA в Playwright (Desktop + Mobile).
+- [x] Регрессионные автотесты (411 автотестов) + живое QA в Playwright (Desktop + Mobile).
 
 ### Этап 1 — Выкат MVP и первые 20–50 тестеров *(текущий фокус)*
 - [x] **Code-splitting бандла:** добавлен `manualChunks` в `vite.config.ts` (`vendor-react`, `vendor-ui`, `curriculum-sec0`–`sec2`, `roadmap-data`) и ленивая загрузка вторичных экранов (`RoadmapView`, `ActiveLesson`, `IncidentHub`, `BlitzArcade`, `ProfileView`) через `React.lazy` + `Suspense` в `src/App.tsx`.

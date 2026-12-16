@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { getNextIncompleteCurriculumAction } from '../data/curriculumRegistry';
 import { computeUserRank, getNextRankProgress } from '../data/rankRegistry';
 import { DAILY_INCIDENT_DOSSIERS } from '../data/incidentsData';

@@ -3,7 +3,7 @@ import type { PracticalLabInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
 import { copyToClipboard } from '../../utils/clipboard';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
-import { Terminal, Copy, Check, CheckSquare, Square, ArrowRight } from 'lucide-react';
+import { Terminal, Copy, Check, CheckCircle2, CheckSquare, Square, ArrowRight } from 'lucide-react';
 
 interface PracticalLabProps {
   interactive: PracticalLabInteractive;
@@ -90,24 +90,24 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
   );
 
   return (
-    <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 rounded-lg space-y-4">
+    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#00ff66]/20 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <div className="flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-[#00ff66]" />
-          <span className="text-xs font-mono font-bold text-[#00ff66]">
+          <Terminal className="w-4 h-4 text-[var(--accent)]" />
+          <span className="text-xs font-mono font-bold text-[var(--accent)]">
             {interactive.title}
           </span>
         </div>
-        <div className="text-[11px] font-mono text-gray-400">
-          ЧЕК-ЛИСТ: <span className="text-[#00ff66] font-bold">{completedSteps.length}</span> / {interactive.steps.length} ШАГОВ
+        <div className="text-xs font-mono text-[var(--text-secondary)]">
+          ЧЕК-ЛИСТ: <span className="text-[var(--accent)] font-bold">{completedSteps.length}</span> / {interactive.steps.length} ШАГОВ
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full bg-black/60 border border-white/10 h-1.5 rounded overflow-hidden">
+      <div className="w-full bg-[var(--bg-terminal)] border border-[var(--border-subtle)] h-1.5 rounded overflow-hidden">
         <div
-          className="bg-[#00ff66] h-full transition-all duration-300 shadow-[0_0_8px_#00ff66]"
+          className="bg-[var(--accent)] h-full transition-all duration-300 shadow-[0_0_8px_rgba(var(--accent-rgb),0.6)]"
           style={{ width: `${progressPercentage}%` }}
         ></div>
       </div>
@@ -123,8 +123,8 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
               key={step.stepNumber}
               className={`p-3 rounded border transition-all ${
                 isDone
-                  ? 'bg-[#00170a] border-[#00ff66]/40'
-                  : 'bg-black/70 border-white/[0.08]'
+                  ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
+                  : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)]'
               }`}
             >
               {/* Step Header */}
@@ -132,50 +132,50 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
                 <button
                   type="button"
                   onClick={() => toggleStep(step.stepNumber)}
-                  className="flex items-center gap-2 text-left cursor-pointer flex-1 group"
+                  className="flex items-center gap-2 min-h-[44px] text-left cursor-pointer flex-1 group"
                 >
-                  <div className="text-[#00ff66] mt-0.5">
+                  <div className="text-[var(--accent)] mt-0.5">
                     {isDone ? (
-                      <CheckSquare className="w-4 h-4 text-[#00ff66]" />
+                      <CheckSquare className="w-4 h-4 text-[var(--accent)]" />
                     ) : (
-                      <Square className="w-4 h-4 text-gray-500 group-hover:text-gray-300" />
+                      <Square className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]" />
                     )}
                   </div>
-                  <span className={`text-xs font-bold font-mono ${isDone ? 'text-[#00ff66]' : 'text-gray-200'}`}>
+                  <span className={`text-xs font-bold font-mono ${isDone ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}`}>
                     ШАГ {step.stepNumber}: {step.title}
                   </span>
                 </button>
 
                 {step.os && (
-                  <span className="text-[10px] font-mono bg-white/[0.06] text-gray-300 px-1.5 py-0.5 rounded border border-white/10 whitespace-nowrap">
+                  <span className="text-xs font-mono bg-[var(--bg-surface)] text-[var(--text-secondary)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] whitespace-nowrap">
                     {step.os}
                   </span>
                 )}
               </div>
 
               {/* Step Instruction */}
-              <p className="text-xs text-gray-300 leading-relaxed font-sans pl-6 mb-2">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-sans pl-6 mb-2">
                 {step.instruction}
               </p>
 
               {/* Command Code Block & Copy Button */}
               {step.command && (
-                <div className="ml-6 mt-2 border border-white/10 rounded bg-[#010603] p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-gray-500">
+                <div className="ml-6 mt-2 border border-[var(--border-subtle)] rounded bg-[var(--bg-terminal)] p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
                     <span>КОМАНДА ДЛЯ ТЕРМИНАЛА:</span>
                     <button
                       type="button"
                       onClick={() => copyCommand(step.command!, step.stepNumber)}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono font-bold transition-all cursor-pointer ${
+                      className={`flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
                         isCopied
-                          ? 'bg-[#00ff66] text-black shadow-[0_0_10px_rgba(0,255,102,0.5)]'
-                          : 'bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/30 hover:bg-[#00ff66]/20'
+                          ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_0_10px_rgba(var(--accent-rgb),0.5)]'
+                          : 'bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--border-strong)] hover:bg-[var(--accent)]/20'
                       }`}
                     >
                       {isCopied ? (
                         <>
                           <Check className="w-3 h-3" />
-                          <span>СКОПИРОВАНО! ✓</span>
+                          <span>СКОПИРОВАНО!</span>
                         </>
                       ) : (
                         <>
@@ -186,7 +186,7 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
                     </button>
                   </div>
 
-                  <pre className="text-[11px] font-mono text-[#00ff66] whitespace-pre-wrap break-all leading-relaxed bg-black/60 p-2 rounded border border-white/[0.04]">
+                  <pre className="text-xs font-mono text-[var(--accent)] whitespace-pre-wrap break-all leading-relaxed bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)]">
                     {step.command}
                   </pre>
                 </div>
@@ -197,17 +197,22 @@ export const PracticalLab: React.FC<PracticalLabProps> = ({
       </div>
 
       {/* Complete Button */}
-      <div className="pt-2 flex justify-between items-center">
-        <span className="text-[11px] text-gray-500 font-mono">
-          {completedSteps.length === interactive.steps.length
-            ? '✓ Все практические шаги выполнены'
-            : 'Отметьте выполненные шаги в чек-листе'}
+      <div className="pt-2 flex flex-wrap gap-2 justify-between items-center">
+        <span className="text-xs text-[var(--text-secondary)] font-sans flex items-center gap-1.5">
+          {completedSteps.length === interactive.steps.length ? (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)] flex-shrink-0" />
+              <span>Все практические шаги выполнены</span>
+            </>
+          ) : (
+            'Отметьте выполненные шаги в чек-листе'
+          )}
         </span>
 
         <button
           type="button"
           onClick={onComplete}
-          className="flex items-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+          className="min-h-[44px] flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-4 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_rgba(var(--accent-rgb),0.3)]"
         >
           <span>ЗАВЕРШИТЬ ЛАБУ</span>
           <ArrowRight className="w-3.5 h-3.5" />

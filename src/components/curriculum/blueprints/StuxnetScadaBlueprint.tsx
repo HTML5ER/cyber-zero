@@ -139,27 +139,27 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
       {/* Main Dual-Display: Left Operator HMI (Spoofed), Right Physical Reality (Destroyed) */}
       {/* Left Box: Operator HMI Screen (Spoofed Fake Green) */}
       <g transform="translate(30, 95)">
-        <rect x="0" y="0" width="355" height="235" rx="6" fill="#00180a" stroke="#00ff66" strokeWidth="2" />
-        <rect x="10" y="10" width="335" height="30" rx="4" fill="#002b12" />
-        <text x="177" y="30" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
+        <rect x="0" y="0" width="355" height="235" rx="6" fill="var(--bg-surface)" stroke="var(--accent)" strokeWidth="2" />
+        <rect x="10" y="10" width="335" height="30" rx="4" fill="var(--bg-elevated)" />
+        <text x="177" y="30" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
           HMI OPERATOR CONSOLE // SCADA VIEW
         </text>
 
         {/* Spoofed Display Readout */}
         <g transform="translate(20, 55)">
-          <text x="0" y="20" fill="#a0ffa0" fontSize="12" fontFamily="monospace">
-            STATUS: <tspan fill="#00ff66" fontWeight="bold">CASCADE STABLE [NOMINAL]</tspan>
+          <text x="0" y="20" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
+            STATUS: <tspan fill="var(--accent)" fontWeight="bold">CASCADE STABLE [NOMINAL]</tspan>
           </text>
           <text x="0" y="50" fill="#ffffff" fontSize="14" fontWeight="bold" fontFamily="monospace">
-            HMI SPOOFED DISPLAY: 1064 Hz // SYSTEM NORMAL
+            HMI SPOOFED: 1064 Hz // NOMINAL
           </text>
-          <text x="0" y="75" fill="#a0ffbb" fontSize="12" fontFamily="monospace">
+          <text x="0" y="75" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
             Давление UF6: 1.25 bar (Имитация)
           </text>
-          <text x="0" y="95" fill="#a0ffbb" fontSize="12" fontFamily="monospace">
+          <text x="0" y="95" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
             Телеметрия перехвачена Stuxnet DLL
           </text>
-          <text x="0" y="115" fill="#a0ffbb" fontSize="12" fontFamily="monospace">
+          <text x="0" y="115" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
             Оператор не видит физической детонации
           </text>
         </g>
@@ -168,11 +168,11 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
         <path
           d="M 25 200 Q 60 175, 100 200 T 180 200 T 260 200 T 330 200"
           fill="none"
-          stroke="#00ff66"
+          stroke="var(--accent)"
           strokeWidth="2.5"
           filter="url(#stux-glow-green)"
         />
-        <text x="177" y="222" textAnchor="middle" fill="#00ff66" fontSize="12" fontWeight="bold" fontFamily="monospace">
+        <text x="177" y="222" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
           [FAKED TELEMETRY STREAM LOOP - 1064 Hz]
         </text>
       </g>

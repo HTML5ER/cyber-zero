@@ -6,7 +6,8 @@ import { ActiveLesson } from '../components/ActiveLesson';
 import { RoleMatcherLab } from '../components/curriculum/RoleMatcherLab';
 import { IncidentTriageLab } from '../components/curriculum/IncidentTriageLab';
 import { MODULE_01_DATA } from '../data/module01Data';
-import { GameProvider, useGame } from '../context/GameContext';
+import { GameProvider } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type { RoleMatcherInteractive, IncidentTriageInteractive } from '../types';
 

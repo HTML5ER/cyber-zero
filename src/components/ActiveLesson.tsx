@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { resolveModuleByNodeId } from '../data/curriculumRegistry';
 import { ModularLessonPlayer } from './curriculum/ModularLessonPlayer';
@@ -753,7 +753,7 @@ const SectorNodeLesson: React.FC = () => {
       {stage === 3 && (
         <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
           {isOutOfLives && (
-            <div className="border-2 border-[var(--status-danger)] bg-[#1a040a] p-4 rounded space-y-3 font-mono">
+            <div className="border-2 border-[var(--status-danger)] bg-[var(--status-danger)]/10 p-4 rounded space-y-3 font-mono">
               <div className="flex items-start gap-2.5 text-[var(--status-danger)]">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div className="space-y-1">
@@ -769,7 +769,7 @@ const SectorNodeLesson: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentView('blitz')}
-                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--status-danger)] text-black text-xs font-bold hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--status-danger)] text-[var(--accent-ink)] text-xs font-bold hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <span>ВОССТАНОВИТЬ HP В БЛИЦ-АРКАДЕ</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -791,7 +791,7 @@ const SectorNodeLesson: React.FC = () => {
               const totalQ = isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length;
               const failPercentage = totalQ > 0 ? Math.round((quizScore / totalQ) * 100) : 0;
               return (
-                <div className="border-2 border-[var(--status-danger)] bg-[#120204] p-5 rounded text-center space-y-4 font-mono">
+                <div className="border-2 border-[var(--status-danger)] bg-[var(--status-danger)]/10 p-5 rounded text-center space-y-4 font-mono">
                   <div className="w-12 h-12 rounded bg-[var(--status-danger)]/20 border border-[var(--status-danger)] flex items-center justify-center mx-auto text-[var(--status-danger)]">
                     <AlertTriangle className="w-6 h-6" />
                   </div>

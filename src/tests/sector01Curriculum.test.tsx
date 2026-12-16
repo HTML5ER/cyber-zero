@@ -21,14 +21,15 @@ import { RoadmapView } from '../components/RoadmapView';
 import { ProfileView } from '../components/ProfileView';
 import { BlitzArcade } from '../components/BlitzArcade';
 import { Dashboard } from '../components/Dashboard';
-import { GameProvider, useGame } from '../context/GameContext';
+import { GameProvider } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { syncUserProgressWithCloud } from '../utils/storage';
 import type { UserProfile } from '../types';
 import React from 'react';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
-describe('Sector 1 Curriculum & HTB CJCA/CPTS Integration (sector01Curriculum)', () => {
+describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum)', () => {
   const STORAGE_KEY = 'cyberzero_player_state_v1';
 
   beforeEach(() => {

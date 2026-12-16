@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { CurriculumModule, CurriculumLesson, CurriculumScreen, QuizQuestion } from '../../types';
-import { useGame } from '../../context/GameContext';
+import { useGame } from '../../context/useGame';
 import { ConstructZero } from '../ConstructZero';
 import { sound } from '../../utils/soundEffects';
 import { CiaTriadCards } from './CiaTriadCards';
@@ -34,7 +34,7 @@ interface ModularLessonPlayerProps {
 /**
  * Fisher-Yates deterministic shuffle of 4 question options [0, 1, 2, 3]
  */
-export function generateQuestionShuffles(quizLength: number): number[][] {
+function generateQuestionShuffles(quizLength: number): number[][] {
   const shuffles: number[][] = [];
   for (let q = 0; q < quizLength; q++) {
     const indices = [0, 1, 2, 3];

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { computeUserRank, getNextRankProgress, RANKS_REGISTRY } from '../data/rankRegistry';
 import { SKULL_ART } from '../utils/asciiArt';
 import {
@@ -267,7 +267,7 @@ export const ProfileView: React.FC = () => {
                 ТАКТИЧЕСКИЙ ВЕРДИКТ СИСТЕМЫ //
               </span>
               <div className="text-sm font-bold text-[var(--text-primary)] font-sans flex items-center gap-2">
-                <span className="w-2 h-2 rounded-sm bg-[var(--status-info)]" />
+                <span className="w-2 h-2 rounded-full bg-[var(--status-info)]" />
                 {verdictTitle}
               </div>
               <p className="text-xs text-[var(--text-secondary)] font-sans leading-relaxed pt-0.5">

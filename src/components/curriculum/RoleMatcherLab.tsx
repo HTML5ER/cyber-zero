@@ -83,20 +83,20 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
     const passed = percentage >= 50;
 
     return (
-      <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 rounded-lg space-y-4 text-center">
-        <div className={`w-12 h-12 mx-auto rounded-full ${passed ? 'bg-[#00ff66]/10 border-[#00ff66] text-[#00ff66]' : 'bg-red-950/60 border-red-600 text-red-500'} border flex items-center justify-center`}>
+      <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-4 text-center">
+        <div className={`w-12 h-12 mx-auto rounded ${passed ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--accent)]' : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)] text-[var(--status-danger)]'} border flex items-center justify-center`}>
           {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
         </div>
         <div>
-          <h3 className="text-base font-bold text-[#caffd8] uppercase tracking-wider">
+          <h3 className="text-base font-bold font-sans text-[var(--text-primary)] uppercase tracking-wider">
             {passed ? 'ТРЕНАЖЁР ЗАВЕРШЁН' : 'ТЕСТ НЕ СДАН (МЕНЕЕ 50%)'}
           </h3>
-          <p className="text-xs text-gray-400 mt-1">
-            Правильно классифицировано: <span className={`font-bold ${passed ? 'text-[#00ff66]' : 'text-red-400'}`}>{score}</span> из {interactive.cases.length} ({percentage}%)
+          <p className="text-xs font-sans text-[var(--text-secondary)] mt-1">
+            Правильно классифицировано: <span className={`font-mono font-bold ${passed ? 'text-[var(--accent)]' : 'text-[var(--status-danger)]'}`}>{score}</span> из <span className="font-mono">{interactive.cases.length}</span> (<span className="font-mono">{percentage}%</span>)
           </p>
         </div>
 
-        <div className="p-3 bg-black/60 border border-[#00ff66]/20 rounded text-xs text-[#caffd8]">
+        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs font-sans text-[var(--text-primary)]">
           {passed ? (
             percentage >= 80 ? (
               <p>Отличная работа, оператор! Ты безошибочно различаешь намерения, скоуп и квалификацию киберугроз.</p>
@@ -104,7 +104,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
               <p>Зачёт получен! Ты верно классифицировал большинство кейсов, но повтори ключевые различия между категориями.</p>
             )
           ) : (
-            <p className="text-red-300">
+            <p className="text-[var(--status-danger)]">
               Порог не пройден (требуется минимум 50%). Для перехода дальше необходимо повторить тренажёр и классифицировать кейсы более точно. Доступ заблокирован.
             </p>
           )}
@@ -114,7 +114,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
           <button
             type="button"
             onClick={handleRestart}
-            className={`${passed ? 'flex-1' : 'w-full'} min-h-[44px] py-2.5 px-3 rounded border border-gray-700 text-gray-300 text-xs font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer`}
+            className={`${passed ? 'flex-1' : 'w-full'} min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             ПОВТОРИТЬ
@@ -123,7 +123,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
             <button
               type="button"
               onClick={onComplete}
-              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[#00ff66] text-black text-xs font-bold hover:bg-[#caffd8] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.3)]"
+              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold hover:bg-[var(--accent-bright)] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(var(--accent-rgb),0.3)]"
             >
               ПРОДОЛЖИТЬ
               <ArrowRight className="w-3.5 h-3.5" />
@@ -135,32 +135,32 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
   }
 
   return (
-    <div className="border border-[#00ff66]/40 bg-[#020a04] p-4 rounded-lg space-y-4">
+    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-4">
       {/* Header with Case Counter and Progress */}
-      <div className="flex items-center justify-between border-b border-[#00ff66]/20 pb-2.5">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#00ff66]" />
-          <span className="text-xs font-mono font-bold text-[#00ff66]">
+          <ShieldAlert className="w-4 h-4 text-[var(--accent)]" />
+          <span className="text-xs font-mono font-bold text-[var(--accent)]">
             {interactive.title}
           </span>
         </div>
-        <span className="text-[11px] font-mono bg-[#00ff66]/10 text-[#00ff66] px-2 py-0.5 rounded border border-[#00ff66]/30">
+        <span className="text-xs font-mono bg-[var(--accent)]/10 text-[var(--accent)] px-2 py-0.5 rounded border border-[var(--border-strong)]">
           КЕЙС {currentCaseIdx + 1} ИЗ {interactive.cases.length}
         </span>
       </div>
 
       {/* Case Scenario Box */}
-      <div className="bg-black/70 border border-white/[0.08] p-3.5 rounded">
-        <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest block mb-1">
+      <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-3.5 rounded">
+        <span className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-widest block mb-1">
           // ОПИСАНИЕ ИНЦИДЕНТА
         </span>
-        <p className="text-xs sm:text-sm text-[#caffd8] leading-relaxed font-sans">
+        <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
           {currentCase.scenario}
         </p>
       </div>
 
       {/* Target prompt */}
-      <div className="text-[11px] font-mono text-gray-400">
+      <div className="text-xs font-sans text-[var(--text-secondary)]">
         Выберите подходящую категорию для данного кейса:
       </div>
 
@@ -170,15 +170,15 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
           const isThisSelected = selectedAnswer === option;
           const isThisCorrect = option === currentCase.correctAnswer;
 
-          let btnClass = 'bg-[#031508] border-white/10 text-gray-200 hover:border-[#00ff66]/50 hover:bg-[#00ff66]/5';
+          let btnClass = 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--accent)]/10';
 
           if (isAnswered) {
             if (isThisCorrect) {
-              btnClass = 'bg-[#00ff66]/20 border-[#00ff66] text-[#00ff66] font-bold shadow-[0_0_10px_rgba(0,255,102,0.2)]';
+              btnClass = 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--accent)] font-bold shadow-[0_0_10px_rgba(var(--accent-rgb),0.2)]';
             } else if (isThisSelected) {
-              btnClass = 'bg-[#ff3366]/20 border-[#ff3366] text-[#ff3366] font-bold';
+              btnClass = 'bg-[var(--status-danger)]/20 border-[var(--status-danger)] text-[var(--status-danger)] font-bold';
             } else {
-              btnClass = 'opacity-40 border-gray-800 text-gray-500 cursor-not-allowed';
+              btnClass = 'opacity-40 border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed';
             }
           }
 
@@ -192,10 +192,10 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
             >
               <span>{option}</span>
               {isAnswered && isThisCorrect && (
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#00ff66] flex-shrink-0 ml-1" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0 ml-1" />
               )}
               {isAnswered && isThisSelected && !isThisCorrect && (
-                <XCircle className="w-3.5 h-3.5 text-[#ff3366] flex-shrink-0 ml-1" />
+                <XCircle className="w-3.5 h-3.5 text-[var(--status-danger)] flex-shrink-0 ml-1" />
               )}
             </button>
           );
@@ -207,20 +207,20 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
         <div
           className={`p-3 rounded border text-xs leading-relaxed space-y-1 transition-all ${
             isCorrect
-              ? 'bg-[#00ff66]/10 border-[#00ff66]/40 text-[#caffd8]'
-              : 'bg-[#ff3366]/10 border-[#ff3366]/40 text-[#ffd0d8]'
+              ? 'bg-[var(--accent)]/10 border-[var(--border-strong)] text-[var(--text-primary)]'
+              : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--text-primary)]'
           }`}
         >
-          <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px]">
+          <div className="flex items-center gap-1.5 font-sans font-bold uppercase tracking-wider text-xs">
             {isCorrect ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#00ff66]" />
-                <span className="text-[#00ff66]">ВЕРНО: {currentCase.correctAnswer}</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span className="text-[var(--accent)]">ВЕРНО: {currentCase.correctAnswer}</span>
               </>
             ) : (
               <>
-                <XCircle className="w-3.5 h-3.5 text-[#ff3366]" />
-                <span className="text-[#ff3366]">ОШИБКА: Правильный ответ — {currentCase.correctAnswer}</span>
+                <XCircle className="w-3.5 h-3.5 text-[var(--status-danger)]" />
+                <span className="text-[var(--status-danger)]">ОШИБКА: Правильный ответ — {currentCase.correctAnswer}</span>
               </>
             )}
           </div>
@@ -234,7 +234,7 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
           <button
             type="button"
             onClick={handleNextCase}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#00ff66] text-black font-bold px-4 py-2.5 rounded text-xs hover:bg-[#caffd8] transition-all cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-4 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_rgba(var(--accent-rgb),0.3)]"
           >
             {currentCaseIdx + 1 < interactive.cases.length ? 'СЛЕДУЮЩИЙ КЕЙС →' : 'ИТОГИ ТРЕНАЖЁРА →'}
           </button>

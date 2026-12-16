@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useGame } from '../context/GameContext';
+import { useGame } from '../context/useGame';
 import { SECTORS_DATA } from '../data/roadmapData';
 import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
 import { sound } from '../utils/soundEffects';
@@ -466,7 +466,7 @@ export const RoadmapView: React.FC = () => {
                     {isLessonDone ? (
                       <CheckCircle2 className={`w-4 h-4 ${sectorAccentText} flex-shrink-0`} />
                     ) : (
-                      <span className={`w-2 h-2 rounded-sm ${sectorAccentBg50} flex-shrink-0`} />
+                      <span className={`w-2 h-2 rounded-full ${sectorAccentBg50} flex-shrink-0`} />
                     )}
                     <span className="truncate">{lesson.title}</span>
                   </div>

@@ -65,7 +65,7 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
       <defs>
         <linearGradient id="wvv-grad-virus" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#0a1a0f" />
-          <stop offset="100%" stopColor="#020804" />
+          <stop offset="100%" stopColor="var(--bg-terminal)" />
         </linearGradient>
         <linearGradient id="wvv-grad-worm" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#1a0a0f" />
@@ -83,7 +83,7 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
 
       {/* Split-screen backgrounds */}
       {/* Left pane: File Virus */}
-      <rect x="10" y="10" width="380" height="340" rx="8" fill="url(#wvv-grad-virus)" stroke={isVirusInfected ? '#ff3366' : '#00ff66'} strokeWidth="1.5" />
+      <rect x="10" y="10" width="380" height="340" rx="8" fill="url(#wvv-grad-virus)" stroke={isVirusInfected ? '#ff3366' : 'var(--accent)'} strokeWidth="1.5" />
       {/* Right pane: Network Worm */}
       <rect x="410" y="10" width="380" height="340" rx="8" fill="url(#wvv-grad-worm)" stroke="#ff3366" strokeWidth="1.5" />
 
@@ -93,8 +93,8 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
       {/* ================= LEFT SIDE: FILE VIRUS ================= */}
       <g>
         {/* Header */}
-        <rect x="25" y="22" width="350" height="32" rx="4" fill="#002211" stroke="#00ff66" strokeWidth="1" />
-        <text x="40" y="43" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace" letterSpacing="1">
+        <rect x="25" y="22" width="350" height="32" rx="4" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1" />
+        <text x="40" y="43" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace" letterSpacing="1">
           ФАЙЛОВЫЙ ВИРУС // ТРЕБУЕТ КЛИК ЖЕРТВЫ
         </text>
 
@@ -106,14 +106,14 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
             width="310"
             height="130"
             rx="6"
-            fill={isVirusInfected ? '#26000c' : '#001408'}
+            fill={isVirusInfected ? '#26000c' : 'var(--bg-terminal)'}
             stroke={isVirusInfected ? '#ff3366' : '#00e5ff'}
             strokeWidth="1.5"
           />
 
           {/* Desktop File Graphic */}
-          <rect x="20" y="20" width="46" height="58" rx="4" fill="#052814" stroke={isVirusInfected ? '#ff3366' : '#00ff66'} strokeWidth="1.5" />
-          <polygon points="50,20 66,36 50,36" fill={isVirusInfected ? '#ff3366' : '#00ff66'} />
+          <rect x="20" y="20" width="46" height="58" rx="4" fill="var(--bg-elevated)" stroke={isVirusInfected ? '#ff3366' : 'var(--accent)'} strokeWidth="1.5" />
+          <polygon points="50,20 66,36 50,36" fill={isVirusInfected ? '#ff3366' : 'var(--accent)'} />
           <text x="23" y="60" fill="#ffffff" fontSize="12" fontWeight="bold" fontFamily="monospace">.EXE</text>
 
           {/* File Metadata */}
@@ -137,7 +137,7 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
           {/* Alert banner if infected */}
           {isVirusInfected && (
             <text x="80" y="105" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
-              ⚠ ВНЕДРЕНИЕ В EXPLORER.EXE [PID: 4092]
+              [!] INJECT: EXPLORER.EXE [4092]
             </text>
           )}
         </g>
@@ -162,8 +162,8 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
             width="310"
             height="50"
             rx="8"
-            fill={isVirusInfected ? '#330011' : '#003314'}
-            stroke={isVirusInfected ? '#ff3366' : '#00ff66'}
+            fill={isVirusInfected ? '#330011' : 'var(--bg-elevated)'}
+            stroke={isVirusInfected ? '#ff3366' : 'var(--accent)'}
             strokeWidth="2"
             filter={isVirusInfected ? 'url(#wvv-glow-red)' : 'url(#wvv-glow-green)'}
           />
@@ -171,17 +171,17 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
             x="200"
             y="256"
             textAnchor="middle"
-            fill={isVirusInfected ? '#ff3366' : '#00ff66'}
+            fill={isVirusInfected ? '#ff3366' : 'var(--accent)'}
             fontSize="14"
             fontWeight="bold"
             fontFamily="monospace"
             letterSpacing="1"
           >
-            {isVirusInfected ? '⚠ ВИРУС АКТИВИРОВАН' : '⚡ [ЗАПУСТИТЬ .EXE ЖЕРТВОЙ]'}
+            {isVirusInfected ? '[!] ВИРУС АКТИВИРОВАН' : '[EXEC] ЗАПУСТИТЬ .EXE ЖЕРТВОЙ'}
           </text>
         </g>
 
-        <text x="200" y="305" textAnchor="middle" fill="#b0d8b8" fontSize="12" fontFamily="monospace">
+        <text x="200" y="305" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
           {isVirusInfected
             ? 'Вирус внедрён: шифрует диск локально'
             : 'Без клика мыши вирус безопасен и спит'}
@@ -328,10 +328,10 @@ export const WormVsVirusBlueprint: React.FC<BlueprintProps> = ({
         {/* Bottom Worm Telemetry Badge */}
         <rect x="440" y="280" width="320" height="48" rx="6" fill="#150308" stroke="#ff3366" strokeWidth="1.5" />
         <text x="600" y="300" textAnchor="middle" fill="#ff3366" fontSize="12" fontWeight="bold" fontFamily="monospace">
-          ⚡ ЭКСПЛОЙТ: ETERNALBLUE // SMBv1 RCE
+          [!] ЭКСПЛОЙТ: ETERNALBLUE // SMBv1 RCE
         </text>
         <text x="600" y="318" textAnchor="middle" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
-          ⏱ 20s SUBNET LOCKDOWN: АВТОНОМНОЕ ЗАРАЖЕНИЕ
+          [20s] SUBNET LOCKDOWN: АВТОНОМНОЕ ЗАРАЖЕНИЕ
         </text>
       </g>
     </svg>

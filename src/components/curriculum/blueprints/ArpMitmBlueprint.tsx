@@ -70,7 +70,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
       {/* Normal vs Intercepted Network Paths */}
       {phase === 0 ? (
         // Legitimate direct path
-        <line x1="160" y1="120" x2="640" y2="120" stroke="#00ff66" strokeWidth="2.5" strokeDasharray="6 3" />
+        <line x1="160" y1="120" x2="640" y2="120" stroke="var(--accent)" strokeWidth="2.5" strokeDasharray="6 3" />
       ) : (
         // MITM loop through attacker (160,120) -> (400, 240) -> (640, 120)
         <path
@@ -84,7 +84,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
 
       {/* Animated Packets */}
       {phase === 0 ? (
-        <circle cx="160" cy="120" r="5" fill="#00ff66">
+        <circle cx="160" cy="120" r="5" fill="var(--accent)">
           <animate
             attributeName="cx"
             values="160;640;160"
@@ -116,7 +116,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
       <g transform="translate(50, 75)">
         <rect x="0" y="0" width="200" height="98" rx="8" fill="#001824" stroke="#00e5ff" strokeWidth="2" />
         <text x="100" y="24" textAnchor="middle" fill="#00e5ff" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          💻 ЖЕРТВА (HOST)
+          [HOST] ЖЕРТВА
         </text>
         <text x="100" y="46" textAnchor="middle" fill="#ffffff" fontSize="12" fontFamily="monospace">
           IP: 192.168.1.10
@@ -128,7 +128,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
           x="100"
           y="86"
           textAnchor="middle"
-          fill={phase >= 1 ? '#ff3366' : '#00ff66'}
+          fill={phase >= 1 ? '#ff3366' : 'var(--accent)'}
           fontSize="12"
           fontWeight="bold"
           fontFamily="monospace"
@@ -139,9 +139,9 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
 
       {/* ================= 2. GATEWAY NODE (RIGHT) ================= */}
       <g transform="translate(550, 75)">
-        <rect x="0" y="0" width="200" height="98" rx="8" fill="#001810" stroke="#00ff66" strokeWidth="2" />
-        <text x="100" y="24" textAnchor="middle" fill="#00ff66" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          🌐 ШЛЮЗ (ROUTER)
+        <rect x="0" y="0" width="200" height="98" rx="8" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="2" />
+        <text x="100" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
+          [GW] ШЛЮЗ (ROUTER)
         </text>
         <text x="100" y="46" textAnchor="middle" fill="#ffffff" fontSize="12" fontFamily="monospace">
           IP: 192.168.1.1
@@ -153,7 +153,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
           x="100"
           y="86"
           textAnchor="middle"
-          fill={phase >= 1 ? '#ff3366' : '#00ff66'}
+          fill={phase >= 1 ? '#ff3366' : 'var(--accent)'}
           fontSize="12"
           fontWeight="bold"
           fontFamily="monospace"
@@ -176,7 +176,7 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
           filter="url(#arp-glow-red)"
         />
         <text x="120" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ☠ АТАКУЮЩИЙ (MITM PROXY)
+          [MITM] АТАКУЮЩИЙ PROXY
         </text>
         <text x="120" y="46" textAnchor="middle" fill="#ffffff" fontSize="12" fontFamily="monospace">
           IP: 192.168.1.66
@@ -194,8 +194,8 @@ export const ArpMitmBlueprint: React.FC<BlueprintProps> = ({
         <rect x="0" y="0" width="740" height="34" rx="4" fill="#0f0514" stroke="#441a55" strokeWidth="1" />
         <text x="370" y="22" textAnchor="middle" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
           {phase >= 1
-            ? '⚡ GRATUITOUS ARP REPLY: ТРАФИК ШЛЮЗА И ЖЕРТВЫ ЗАМКНУТ НА MAC АТАКУЮЩЕГО'
-            : '✓ НОРМАЛЬНЫЙ РЕЖИМ: ОБМЕН ПАКЕТАМИ НАПРЯМУЮ СО ШЛЮЗОМ'}
+            ? '[!] GRATUITOUS ARP REPLY: ТРАФИК ШЛЮЗА И ЖЕРТВЫ ЗАМКНУТ НА MAC АТАКУЮЩЕГО'
+            : '[OK] НОРМАЛЬНЫЙ РЕЖИМ: ОБМЕН ПАКЕТАМИ НАПРЯМУЮ СО ШЛЮЗОМ'}
         </text>
       </g>
     </svg>
