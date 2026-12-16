@@ -1,0 +1,23 @@
+[Unit]
+Description=CYBER//ZERO Telegram Mini App Bot (Huginn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/cyber-zero-bot
+EnvironmentFile=/opt/cyber-zero-bot/.env
+ExecStart=/usr/bin/node /opt/cyber-zero-bot/bot.js
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cyber-zero-bot
+
+[Install]
+WantedBy=multi-user.target

@@ -58,11 +58,33 @@ if (!BOT_TOKEN) {
   process.exit(1);
 }
 
-// Вставьте URL развернутого приложения (должен начинаться с https://)
-const WEB_APP_URL = (process.env.WEB_APP_URL || 'https://cyber-zero.vercel.app').trim();
+// URL развернутого приложения (должен начинаться с https://)
+const WEB_APP_URL = (process.env.WEB_APP_URL || 'https://html5er.github.io/cyber-zero/').trim();
 if (!WEB_APP_URL.startsWith('https://')) {
   console.error(`[!] КРИТИЧЕСКАЯ ОШИБКА: WEB_APP_URL должен начинаться с https:// (получено: "${WEB_APP_URL}")`);
   process.exit(1);
+}
+
+const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID?.trim() || '';
+const DEEP_LINK_RE = /^[a-zA-Z0-9_-]{3,128}$/;
+
+function buildWebAppUrl(casePayload) {
+  const url = new URL(WEB_APP_URL);
+  if (casePayload && DEEP_LINK_RE.test(casePayload)) {
+    url.searchParams.set('case', casePayload);
+  }
+  return url.toString();
+}
+
+function sanitizeFeedback(raw) {
+  let out = '';
+  for (const ch of raw) {
+    const code = ch.charCodeAt(0);
+    if (code === 10 || (code >= 32 && code !== 127)) {
+      out += ch;
+    }
+  }
+  return out.trim().slice(0, 1500);
 }
 
 const bot = new Bot(BOT_TOKEN);
@@ -72,13 +94,84 @@ bot.catch((err) => {
 });
 
 bot.command('start', async (ctx) => {
-  const keyboard = new InlineKeyboard().webApp('⚡ ЗАПУСТИТЬ КИБЕРДЕКУ // CYBER_ZERO ⚡', WEB_APP_URL);
+  const payload = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+  const hasValidCase = DEEP_LINK_RE.test(payload);
+  const targetUrl = buildWebAppUrl(hasValidCase ? payload : undefined);
+
+  const buttonLabel = hasValidCase
+    ? `⚡ ОТКРЫТЬ КЕЙС [${payload}] // HUGINN ⚡`
+    : '⚡ ЗАПУСТИТЬ ТЕРМИНАЛ // CYBER_ZERO ⚡';
+  const keyboard = new InlineKeyboard().webApp(buttonLabel, targetUrl);
+
+  const caseLine = hasValidCase
+    ? `\n🎯 Перехвачен deep-link кейса: \`${payload}\`. Кнопка ниже откроет его напрямую.\n`
+    : '';
 
   await ctx.reply(
-    `[CYBER//ZERO NETSEC TERMINAL]\n\n` +
-    `Проснись, самурай. Твоя кибердека подключена к закрытой сети.\n\n` +
-    `Нажми кнопку ниже, чтобы войти в терминал обучения, расследовать инциденты и тренироваться с Конструктом ZERO.`,
+    `[HUGINN // RECON_AI :: CYBER//ZERO]\n\n` +
+      `Кар. Снова ты. Ладно, перья отряхнул — погнали в сеть.\n` +
+      `Я Хугин, твой бортовой разведчик в терминале CYBER//ZERO: модули, инциденты, VFS-песочница и блиц-проверки уже прогреты.\n` +
+      `${caseLine}\n` +
+      `Жми кнопку ниже, пока я не передумал тебе подсказывать.\n` +
+      `Нужна справка или хочешь сдать баг-репорт — жми /help.`,
     { reply_markup: keyboard }
+  );
+});
+
+bot.command('help', async (ctx) => {
+  await ctx.reply(
+    `[HUGINN // СПРАВКА ПО КОМАНДАМ]\n\n` +
+      `• /start — запустить терминал CYBER//ZERO (поддерживает /start <case_id> для прямого открытия инцидента).\n` +
+      `• /feedback <текст> — отправить баг-репорт, отзыв или диагностический JSON из профиля.\n` +
+      `• /help — эта памятка.\n\n` +
+      `Внутри Mini App тебя ждут учебные треки, расследование инцидентов, встроенная VFS CLI-песочница и я — Хугин, который следит, чтобы ты не натворил глупостей.`
+  );
+});
+
+bot.command('feedback', async (ctx) => {
+  const rawInput = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+  if (!rawInput) {
+    await ctx.reply(
+      `[HUGINN // FEEDBACK]\n\n` +
+        `Пустой сигнал в эфир не отправляют. Напиши текст сразу после команды.\n` +
+        `Пример: /feedback На iOS при открытии CLI клавиатура перекрывает строку ввода`
+    );
+    return;
+  }
+
+  const cleaned = sanitizeFeedback(rawInput);
+  if (!cleaned) {
+    await ctx.reply(
+      `[HUGINN // FEEDBACK]\n\n` +
+        `После очистки от управляющих символов ничего не осталось. Попробуй нормальным текстом.`
+    );
+    return;
+  }
+
+  if (ADMIN_CHAT_ID) {
+    const userId = ctx.from?.id ?? 'unknown';
+    const username = ctx.from?.username ? `@${ctx.from.username}` : 'no_username';
+    const forwardText =
+      `[CYBER//ZERO FEEDBACK]\n` +
+      `От: ${username} (id: ${userId})\n` +
+      `---\n` +
+      `${cleaned}`;
+
+    try {
+      await bot.api.sendMessage(ADMIN_CHAT_ID, forwardText);
+    } catch (err) {
+      console.error(
+        '[!] Не удалось переслать /feedback администратору:',
+        err instanceof Error ? err.message : err
+      );
+    }
+  } else {
+    console.info('[i] Получен /feedback (ADMIN_CHAT_ID не задан, пересылка пропущена).');
+  }
+
+  await ctx.reply(
+    `[HUGINN // FEEDBACK ПРИНЯТ]\n\n` +
+      `Записал в чёрный ящик (${cleaned.length} симв.). Если это был реальный баг, а не твои кривые пальцы — разберёмся.`
   );
 });
 

@@ -15,6 +15,8 @@ import {
 } from '../data/huginnDialogues';
 import { sound } from '../utils/soundEffects';
 import { SKULL_ART } from '../utils/asciiArt';
+import { copyToClipboard } from '../utils/clipboard';
+import { collectTmaDiagnostics, formatAnonymousFieldReport } from '../utils/tmaDiagnostics';
 import {
   Shield,
   Award,
@@ -27,7 +29,12 @@ import {
   ShieldAlert,
   Swords,
   AlertTriangle,
-  Cpu
+  Cpu,
+  Activity,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check
 } from 'lucide-react';
 
 const BADGES = [
@@ -76,6 +83,19 @@ export const ProfileView: React.FC = () => {
   const [feedCount, setFeedCount] = useState(0);
   const [huginnReaction, setHuginnReaction] = useState<{ emotion: HuginnEmotion; quote: string } | null>(null);
   const lastPokeAtRef = useRef<number>(0);
+
+  const [diagOpen, setDiagOpen] = useState(false);
+  const [reportCopied, setReportCopied] = useState(false);
+  const diagSnapshot = collectTmaDiagnostics(user);
+
+  const handleCopyDiagReport = async () => {
+    const payload = formatAnonymousFieldReport(diagSnapshot);
+    const ok = await copyToClipboard(payload);
+    if (ok) {
+      setReportCopied(true);
+      setTimeout(() => setReportCopied(false), 2500);
+    }
+  };
 
   const huginnEmotion: HuginnEmotion = huginnReaction?.emotion ?? profileHuginnContext.emotion;
   const huginnQuote = huginnReaction?.quote ?? profileHuginnContext.quotes[0];
@@ -556,6 +576,127 @@ export const ProfileView: React.FC = () => {
             );
           })}
         </div>
+      </div>
+
+      {/* Collapsible TMA Diagnostics & Funnel Telemetry */}
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-3">
+        <button
+          type="button"
+          onClick={() => setDiagOpen((prev) => !prev)}
+          aria-expanded={diagOpen}
+          className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left rounded px-1 py-1 hover:bg-[var(--bg-elevated)] transition-colors"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Activity className="w-4 h-4 text-[var(--accent)] flex-shrink-0" />
+            <span className="font-sans text-sm font-bold text-[var(--text-primary)] truncate">
+              ДИАГНОСТИКА TMA И ВОРОНКА
+            </span>
+          </span>
+          <span className="flex items-center gap-2 flex-shrink-0">
+            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+              {diagSnapshot.isTelegramWebApp ? 'TMA' : 'WEB'}
+            </span>
+            {diagOpen ? (
+              <ChevronUp className="w-4 h-4 text-[var(--text-secondary)]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[var(--text-secondary)]" />
+            )}
+          </span>
+        </button>
+
+        {diagOpen && (
+          <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
+            {/* 2x2 Compact Metric Grid */}
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] space-y-1">
+                <div className="font-sans text-xs text-[var(--text-secondary)]">Платформа</div>
+                <div className="font-mono font-bold text-[var(--text-primary)] break-words">
+                  {diagSnapshot.platform} / {diagSnapshot.tmaVersion}
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] space-y-1">
+                <div className="font-sans text-xs text-[var(--text-secondary)]">Экран</div>
+                <div className="font-mono font-bold text-[var(--text-primary)]">
+                  {diagSnapshot.viewportWidth}x{diagSnapshot.viewportHeight}
+                </div>
+                <div className="font-mono text-xs text-[var(--text-secondary)]">
+                  safe-area {diagSnapshot.safeAreaTop}/{diagSnapshot.safeAreaBottom}
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] space-y-1">
+                <div className="font-sans text-xs text-[var(--text-secondary)]">Telegram API</div>
+                <div className="font-mono text-xs text-[var(--text-primary)]">
+                  BackButton: {diagSnapshot.hasBackButton ? 'OK' : 'OFF'}
+                </div>
+                <div className="font-mono text-xs text-[var(--text-primary)]">
+                  CloudStorage: {diagSnapshot.hasCloudStorage ? 'OK' : 'OFF'}
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-sans text-xs text-[var(--text-secondary)]">CloudStorage</span>
+                  <span className="font-mono text-xs font-bold text-[var(--accent)]">
+                    {diagSnapshot.cloudUsagePct}%
+                  </span>
+                </div>
+                <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                  {diagSnapshot.cloudPayloadBytes} / {diagSnapshot.cloudLimitBytes} B
+                </div>
+                <div className="w-full h-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--accent)] transition-all duration-300"
+                    style={{ width: `${diagSnapshot.cloudUsagePct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 5 Funnel Event Counters Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono">
+              {(
+                [
+                  'app_open',
+                  'lesson_start',
+                  'lesson_complete',
+                  'incident_submit',
+                  'blitz_finish'
+                ] as const
+              ).map((eventName) => (
+                <div
+                  key={eventName}
+                  className="p-2 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] flex flex-col justify-between gap-1"
+                >
+                  <span className="text-xs text-[var(--text-secondary)] truncate">{eventName}</span>
+                  <span className="text-sm font-bold text-[var(--accent)]">
+                    {diagSnapshot.funnel.counts[eventName]}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Action Row */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleCopyDiagReport}
+                className="min-h-[44px] px-3 py-2 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] text-[var(--accent)] text-xs font-mono font-bold flex items-center justify-center gap-2 transition-colors"
+              >
+                {reportCopied ? (
+                  <Check className="w-4 h-4 text-[var(--status-success)] flex-shrink-0" />
+                ) : (
+                  <Copy className="w-4 h-4 flex-shrink-0" />
+                )}
+                <span>{reportCopied ? 'Отчёт скопирован' : 'Скопировать анонимный отчёт тестера'}</span>
+              </button>
+              <p className="text-xs font-sans text-[var(--text-secondary)]">
+                Без личных данных — отправь в <code className="font-mono text-[var(--accent)]">/feedback</code> боту
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
