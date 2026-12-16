@@ -193,6 +193,64 @@
   animation: text-glitch 4s infinite linear alternate-reverse;
 }
 
+/* HUGINN Mascot Animations */
+@keyframes huginn-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+.huginn-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: huginn-blink 4.6s infinite ease-in-out;
+}
+
+@keyframes huginn-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+
+.huginn-breathe {
+  animation: huginn-breathe 3.6s infinite ease-in-out;
+}
+
+@keyframes huginn-beak {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(2.2px) rotate(-3deg); }
+  50% { transform: translateY(0.5px) rotate(0deg); }
+  75% { transform: translateY(2.5px) rotate(-3.5deg); }
+}
+
+.huginn-beak {
+  transform-box: fill-box;
+  transform-origin: right top;
+  animation: huginn-beak 0.42s infinite ease-in-out;
+}
+
+@keyframes huginn-scan-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.huginn-scan-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: huginn-scan-spin 9s infinite linear;
+}
+
+@keyframes huginn-glitch {
+  0%, 100% { transform: translate(0, 0); filter: none; }
+  15% { transform: translate(-1.5px, 0.5px); }
+  30% { transform: translate(1.5px, -0.5px); }
+  45% { transform: translate(-1px, 0px); opacity: 0.92; }
+  60% { transform: translate(0, 0); opacity: 1; }
+  80% { transform: translate(1px, 0.5px); }
+}
+
+.huginn-glitch {
+  animation: huginn-glitch 0.55s infinite steps(2, end);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

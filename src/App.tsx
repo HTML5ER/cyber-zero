@@ -3,6 +3,7 @@ import { GameProvider } from './context/GameContext';
 import { useGame } from './context/useGame';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
+import { HuginnFab } from './components/HuginnFab';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
 import { trackAppOpenOnce } from './utils/telemetry';
@@ -208,13 +209,16 @@ const MainLayout: React.FC = () => {
       {/* Retro Cyberspace Footer */}
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-terminal)] py-4 mb-14 md:mb-0 text-center text-xs text-[var(--text-muted)] relative z-10 font-mono">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
-          <span>CYBER//ZERO NETSEC ENGINE v2.077</span>
+          <span>CYBER//ZERO NETSEC ENGINE v2.4</span>
           <span>•</span>
           <span>AUTH: TELEGRAM MINI APP READY</span>
           <span>•</span>
           <span>WIRED CONNECTION ESTABLISHED</span>
         </div>
       </footer>
+
+      {/* Global Floating HUGINN Assistant */}
+      <HuginnFab />
     </div>
   );
 };

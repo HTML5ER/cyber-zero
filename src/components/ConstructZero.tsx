@@ -1,58 +1,109 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { CONSTRUCT_ZERO_FRAMES } from '../utils/asciiArt';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { RefreshCw, X, Play, ChevronDown, ChevronUp, Cpu } from 'lucide-react';
+import { GameContext } from '../context/useGame';
 import { sound } from '../utils/soundEffects';
-import { Terminal, RefreshCw, X, Play, ChevronDown, ChevronUp } from 'lucide-react';
+import { HuginnAvatar } from './HuginnAvatar';
+import {
+  HUGINN_FEED_QUOTES,
+  HUGINN_POKE_QUOTES,
+  getHuginnTierInfo,
+  mapLegacyEmotion,
+  resolveHuginnContext,
+  type HuginnEmotion,
+  type HuginnEvent,
+  type HuginnScreenContext
+} from '../data/huginnDialogues';
+import type { SpecializationTrack, UserRank } from '../types';
 
-interface ConstructZeroProps {
-  emotion?: 'idle' | 'talking' | 'grinning' | 'angry' | 'glitch';
+export interface ConstructZeroProps {
+  emotion?: HuginnEmotion | 'grinning';
   customMessage?: string;
   onDismiss?: () => void;
   inline?: boolean;
   compact?: boolean;
+  screen?: HuginnScreenContext;
+  event?: HuginnEvent;
+  showFeedButton?: boolean;
 }
 
-const SILVERHAND_QUOTES = [
-  "Проснись, самурай. Твой терминал только что просканировали, а ты даже права на /etc/shadow не проверил.",
-  "Запомни: безопасность — это иллюзия корпоратов. Мы здесь, чтобы ломать их заборы и строить нормальные стены.",
-  "Думаешь, `chmod 777` решит твои траблы? Ты бы ещё ключ под коврик положил и вывеску 'WELCOME' включил.",
-  "В сети нет невиновных. Есть те, кого уже взломали, и те, кто об этом ещё не догадывается.",
-  "Шевели извилинами, чумба. Ни один фаервол не спасёт от админа, забывшего сменить дефолтный пароль 'admin123'.",
-  "Стрик держишь? Молодец. Один пропущенный день — и твоя кибердека превратится в кирпич.",
-  "Не доверяй логам, пока не проверишь их контрольную сумму. Корпораты подделывают аудит на раз-два."
-];
+const FALLBACK_USER = {
+  lives: 5,
+  maxLives: 5,
+  streak: 1,
+  rank: 'trainee' as UserRank,
+  selectedTrack: 'core' as SpecializationTrack,
+  completedNodes: [] as string[]
+};
 
 export const ConstructZero: React.FC<ConstructZeroProps> = ({
-  emotion = 'idle',
+  emotion,
   customMessage,
   onDismiss,
   inline = false,
-  compact = false
+  compact = false,
+  screen = 'global',
+  event,
+  showFeedButton = false
 }) => {
-  const [frame, setFrame] = useState<'idle' | 'talking1' | 'talking2' | 'grinning' | 'angry' | 'glitch'>('idle');
-  const [displayedText, setDisplayedText] = useState('');
+  const gameCtx = useContext(GameContext);
+  const user = gameCtx?.user ?? FALLBACK_USER;
+
+  const context = resolveHuginnContext({
+    lives: user.lives,
+    maxLives: user.maxLives,
+    streak: user.streak,
+    rank: user.rank,
+    selectedTrack: user.selectedTrack,
+    screen,
+    event,
+    completedCount: user.completedNodes.length
+  });
+
+  const tierInfo = getHuginnTierInfo(user.rank);
+
   const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [overrideState, setOverrideState] = useState<{
+    emotion: HuginnEmotion;
+    message: string;
+  } | null>(null);
+  const [displayedText, setDisplayedText] = useState('');
 
-  const fullText = customMessage || SILVERHAND_QUOTES[currentQuoteIndex];
+  const pokeTimestampsRef = useRef<number[]>([]);
+  const pokeIndexRef = useRef(0);
+  const feedIndexRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastSoundAtRef = useRef(0);
+
+  const baseEmotion: HuginnEmotion = emotion
+    ? mapLegacyEmotion(emotion)
+    : context.emotion;
+
+  const activeEmotion: HuginnEmotion = overrideState?.emotion ?? baseEmotion;
+  const quotePool = context.quotes.length > 0 ? context.quotes : ['HUGINN // ONLINE'];
+  const fullText =
+    overrideState?.message ??
+    customMessage ??
+    quotePool[currentQuoteIndex % quotePool.length];
+
   const [prevFullText, setPrevFullText] = useState(fullText);
   if (fullText !== prevFullText) {
     setPrevFullText(fullText);
     setDisplayedText('');
   }
 
-  const mouthToggleRef = useRef(false);
-  const emotionRef = useRef(emotion);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastSoundAtRef = useRef(0);
+  // Clear override if customMessage or event changes
+  const contextKey = `${customMessage ?? ''}::${event ?? ''}::${screen}`;
+  const [prevContextKey, setPrevContextKey] = useState(contextKey);
+  if (contextKey !== prevContextKey) {
+    setPrevContextKey(contextKey);
+    if (overrideState) setOverrideState(null);
+    setCurrentQuoteIndex(0);
+  }
 
-  useEffect(() => {
-    emotionRef.current = emotion;
-  }, [emotion]);
-
-  // Typewriter effect & smooth talking animation
+  // Typewriter effect driving 'talking' beak animation
   useEffect(() => {
     let idx = 0;
-    let mouthTick = 0;
 
     timerRef.current = setInterval(() => {
       if (idx < fullText.length) {
@@ -63,26 +114,11 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
           lastSoundAtRef.current = now;
         }
         idx++;
-        mouthTick++;
-
-        // Toggle mouth frame only every 4th character (~120ms) for smooth natural talking
-        if (mouthTick % 4 === 0) {
-          const currentEmotion = emotionRef.current;
-          if (currentEmotion === 'idle' || currentEmotion === 'talking') {
-            mouthToggleRef.current = !mouthToggleRef.current;
-            setFrame(mouthToggleRef.current ? 'talking1' : 'talking2');
-          }
-        }
       } else {
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
-        const currentEmotion = emotionRef.current;
-        if (currentEmotion === 'grinning') setFrame('grinning');
-        else if (currentEmotion === 'angry') setFrame('angry');
-        else if (currentEmotion === 'glitch') setFrame('glitch');
-        else setFrame('idle');
       }
     }, 28);
 
@@ -100,21 +136,46 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
       timerRef.current = null;
     }
     setDisplayedText(fullText);
-    const currentEmotion = emotionRef.current;
-    if (currentEmotion === 'grinning') setFrame('grinning');
-    else if (currentEmotion === 'angry') setFrame('angry');
-    else if (currentEmotion === 'glitch') setFrame('glitch');
-    else setFrame('idle');
   };
 
-  // Next quote (or skip typing if still animating)
   const handleNextQuote = () => {
     if (displayedText.length < fullText.length) {
       finishTypingNow();
       return;
     }
+    setOverrideState(null);
     sound.playBeep(920, 0.05);
-    setCurrentQuoteIndex((prev) => (prev + 1) % SILVERHAND_QUOTES.length);
+    setCurrentQuoteIndex((prev) => (prev + 1) % quotePool.length);
+  };
+
+  const handleAvatarPoke = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const now = e.timeStamp;
+    const recent = pokeTimestampsRef.current.filter((ts) => now - ts <= 4000);
+    recent.push(now);
+    pokeTimestampsRef.current = recent;
+
+    if (recent.length >= 5) {
+      const pokeEmotion: HuginnEmotion = recent.length >= 7 ? 'glitch' : 'angry';
+      const msg = HUGINN_POKE_QUOTES[pokeIndexRef.current % HUGINN_POKE_QUOTES.length];
+      pokeIndexRef.current += 1;
+      if (pokeEmotion === 'glitch') {
+        sound.playError();
+      } else {
+        sound.playBeep(440, 0.06);
+      }
+      setOverrideState({ emotion: pokeEmotion, message: msg });
+      return;
+    }
+
+    handleNextQuote();
+  };
+
+  const handleFeedPacket = () => {
+    const msg = HUGINN_FEED_QUOTES[feedIndexRef.current % HUGINN_FEED_QUOTES.length];
+    feedIndexRef.current += 1;
+    pokeTimestampsRef.current = [];
+    sound.playBeep(1180, 0.06);
+    setOverrideState({ emotion: 'proud', message: msg });
   };
 
   const handleContainerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -124,34 +185,34 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
     }
   };
 
-  const getFrameArt = () => {
-    if (emotion === 'angry') return CONSTRUCT_ZERO_FRAMES.angry;
-    if (emotion === 'glitch') return CONSTRUCT_ZERO_FRAMES.glitch;
-    if (emotion === 'grinning') return CONSTRUCT_ZERO_FRAMES.grinning;
-    if (frame === 'talking1') return CONSTRUCT_ZERO_FRAMES.talking1;
-    if (frame === 'talking2') return CONSTRUCT_ZERO_FRAMES.talking2;
-    return CONSTRUCT_ZERO_FRAMES.idle;
-  };
+  const isTyping = displayedText.length < fullText.length;
+  const avatarEmotion: HuginnEmotion =
+    isTyping && activeEmotion === 'idle' ? 'talking' : activeEmotion;
 
   const renderCompactStrip = (visibilityClass: string) => (
     <div
       onKeyDown={handleContainerKeyDown}
       className={`${visibilityClass} border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 rounded min-h-[72px] flex items-center gap-3 ${inline ? 'w-full' : ''}`}
     >
-      {/* Compact Terminal Avatar Badge */}
       <button
         type="button"
-        onClick={handleNextQuote}
-        aria-label="Переключить мысль Конструкта ZERO"
-        title="Кликни, чтобы переключить мысль Конструкта"
-        className="relative flex-shrink-0 w-11 h-11 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] hover:border-[var(--accent)] text-[var(--accent)] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
+        onClick={handleAvatarPoke}
+        aria-label="Переключить мысль HUGINN"
+        title="Кликни на Хугина, чтобы переключить мысль"
+        className="relative flex-shrink-0 min-w-[44px] min-h-[44px] p-1 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] hover:border-[var(--accent)] flex items-center justify-center cursor-pointer transition-colors"
       >
-        <Terminal className="w-4 h-4" />
-        <span className="font-mono text-xs font-bold leading-none">Z0</span>
-        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
+        <HuginnAvatar
+          size="sm"
+          emotion={avatarEmotion}
+          rank={user.rank}
+          track={user.selectedTrack}
+          interactive
+        />
+        {context.needsAttention && (
+          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--status-danger)] animate-pulse" />
+        )}
       </button>
 
-      {/* Readable Typed Quote */}
       <div
         onClick={() => {
           if (displayedText.length < fullText.length) {
@@ -163,8 +224,11 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
         className="flex-1 min-w-0 cursor-pointer"
       >
         <div className="flex items-center gap-2 mb-0.5">
-          <span className="font-mono text-xs font-bold text-[var(--accent)] uppercase tracking-wider">
-            ZERO // ROGUE_AI
+          <span className="font-mono text-xs font-bold text-[var(--accent)] uppercase tracking-wider truncate">
+            HUGINN // RECON_AI
+          </span>
+          <span className="hidden sm:inline font-mono text-xs text-[var(--text-secondary)]">
+            {context.badgeText}
           </span>
         </div>
         <p className="font-sans text-sm leading-snug text-[var(--text-primary)] line-clamp-2">
@@ -173,15 +237,26 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
         </p>
       </div>
 
-      {/* Controls */}
       <div className="flex items-center gap-1.5 flex-shrink-0">
+        {showFeedButton && (
+          <button
+            type="button"
+            onClick={handleFeedPacket}
+            aria-label="Угостить Хугина SYN-пакетом"
+            className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Пакет</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleNextQuote}
-          aria-label="Перезагрузить мысль Конструкта ZERO"
+          aria-label="Перезагрузить мысль HUGINN"
           className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">[TAB]</span>
         </button>
 
@@ -189,10 +264,10 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
           <button
             type="button"
             onClick={() => setMobileExpanded(true)}
-            aria-label="Развернуть терминал Конструкта ZERO"
+            aria-label="Развернуть панель HUGINN"
             className="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer transition-colors"
           >
-            <ChevronDown className="w-4 h-4" />
+            <ChevronDown className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
 
@@ -200,10 +275,10 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Скрыть Конструкта ZERO"
+            aria-label="Скрыть HUGINN"
             className="min-h-[44px] min-w-[44px] p-2 rounded border border-[var(--border-subtle)] text-[var(--status-danger)] hover:bg-[var(--status-danger)]/15 flex items-center justify-center cursor-pointer transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -224,63 +299,66 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
       >
         {/* Top Header Tag */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 mb-2.5 text-xs font-mono tracking-wider">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 bg-[var(--accent)] animate-pulse rounded-full" />
-            <span className="font-bold text-[var(--accent)] uppercase">КОНСТРУКТ // ZERO [ROGUE_AI]</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`inline-block w-2 h-2 animate-pulse rounded-full flex-shrink-0 ${
+                context.needsAttention ? 'bg-[var(--status-danger)]' : 'bg-[var(--accent)]'
+              }`}
+            />
+            <span className="font-bold text-[var(--accent)] uppercase truncate">
+              HUGINN // RECON_AI
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <span className="text-xs text-[var(--text-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded bg-[var(--bg-terminal)]">
-              SILVERHAND_CORE v2.077
+              T{tierInfo.tier} · {tierInfo.titleRu}
             </span>
             {mobileExpanded && (
               <button
                 type="button"
                 onClick={() => setMobileExpanded(false)}
-                aria-label="Свернуть терминал Конструкта ZERO"
-                className="sm:hidden text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded cursor-pointer"
+                aria-label="Свернуть панель HUGINN"
+                className="sm:hidden min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded flex items-center justify-center cursor-pointer"
               >
-                <ChevronUp className="w-4 h-4" />
+                <ChevronUp className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
             {onDismiss && (
               <button
                 type="button"
                 onClick={onDismiss}
-                aria-label="Скрыть Конструкта ZERO"
-                className="text-[var(--status-danger)] hover:bg-[var(--status-danger)]/20 px-1.5 py-0.5 rounded text-xs font-mono font-bold transition-colors cursor-pointer"
+                aria-label="Скрыть HUGINN"
+                className="min-h-[44px] min-w-[44px] text-[var(--status-danger)] hover:bg-[var(--status-danger)]/20 px-2 py-1 rounded text-xs font-mono font-bold transition-colors flex items-center justify-center cursor-pointer"
               >
-                [X]
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3">
-          {/* Animated ASCII Face - Strictly Fixed Dimensions to prevent ANY layout shift */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={handleNextQuote}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleNextQuote();
-              }
-            }}
-            aria-label="Переключить мысль Конструкта ZERO"
-            title="Кликни, чтобы переключить мысль Конструкта"
-            className="cursor-pointer group flex-shrink-0 select-none bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--accent)] p-2 rounded transition-all duration-200 text-center w-[184px] h-[126px] flex flex-col items-center justify-between overflow-hidden"
+          {/* Interactive SVG Cyber-Raven Avatar */}
+          <button
+            type="button"
+            onClick={handleAvatarPoke}
+            aria-label="Переключить мысль HUGINN"
+            title="Кликни на Хугина, чтобы переключить мысль"
+            className="cursor-pointer group flex-shrink-0 select-none bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--accent)] p-2.5 rounded transition-all duration-200 text-center w-full sm:w-[144px] flex flex-col items-center justify-center gap-1.5"
           >
-            <pre className="text-[9.5px] sm:text-[10px] leading-tight text-[var(--accent)] font-mono overflow-hidden m-0 p-0 block w-full h-[96px]">
-              {getFrameArt()}
-            </pre>
-            <div className="text-xs text-[var(--text-secondary)] font-mono uppercase tracking-tight group-hover:text-[var(--accent)] w-full flex items-center justify-center gap-1">
-              <Play className="w-3 h-3 fill-current" />
+            <HuginnAvatar
+              size="md"
+              emotion={avatarEmotion}
+              rank={user.rank}
+              track={user.selectedTrack}
+              interactive
+            />
+            <div className="text-xs text-[var(--text-secondary)] font-mono uppercase tracking-tight group-hover:text-[var(--accent)] flex items-center justify-center gap-1">
+              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
               <span>РЕПЛИКА</span>
             </div>
-          </div>
+          </button>
 
-          {/* Dialogue Box - Stable Minimum Height */}
+          {/* Dialogue Box */}
           <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch">
             <div
               onClick={() => {
@@ -288,7 +366,7 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
                   finishTypingNow();
                 }
               }}
-              className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-2.5 rounded font-sans text-sm leading-relaxed text-[var(--text-primary)] relative min-h-[88px] flex flex-col justify-start cursor-pointer"
+              className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-3 rounded font-sans text-sm leading-relaxed text-[var(--text-primary)] relative min-h-[96px] flex flex-col justify-start cursor-pointer"
             >
               <div>
                 <span className="text-[var(--accent)] font-mono font-bold mr-1.5">&gt;&gt;</span>
@@ -297,16 +375,27 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-between items-center mt-2 text-xs text-[var(--text-secondary)] font-mono">
-              <span>НАСТАВНИК: ДЖОННИ СИЛЬВЕРХЕНД</span>
-              <button
-                type="button"
-                onClick={handleNextQuote}
-                aria-label="Перезагрузить мысль Конструкта ZERO"
-                className="hover:text-[var(--accent)] cursor-pointer bg-transparent border-0 p-0 text-inherit font-mono"
-              >
-                ПЕРЕЗАГРУЗИТЬ МЫСЛЬ [TAB]
-              </button>
+            <div className="flex flex-wrap justify-between items-center gap-2 mt-2 text-xs text-[var(--text-secondary)] font-mono">
+              <span className="text-[var(--text-secondary)]">{context.badgeText}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleFeedPacket}
+                  className="min-h-[44px] px-3 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Пакет</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextQuote}
+                  aria-label="Перезагрузить мысль HUGINN"
+                  className="min-h-[44px] px-3 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>[TAB]</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

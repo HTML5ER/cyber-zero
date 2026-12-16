@@ -10,6 +10,8 @@ import {
 } from '../data/blitzData';
 import { sound } from '../utils/soundEffects';
 import { trackEvent } from '../utils/telemetry';
+import { HuginnAvatar } from './HuginnAvatar';
+import { resolveHuginnContext } from '../data/huginnDialogues';
 import confetti from 'canvas-confetti';
 import {
   Zap,
@@ -598,6 +600,29 @@ export const BlitzArcade: React.FC = () => {
                       </div>
                     )}
 
+                    {(cmdResult === 'success' || cmdResult === 'timeout') && (
+                      <div className="flex items-center gap-3 p-3 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-left">
+                        <HuginnAvatar
+                          size="sm"
+                          emotion={cmdResult === 'success' ? 'proud' : 'glitch'}
+                          rank={user.rank}
+                          track={user.selectedTrack}
+                        />
+                        <p className="text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+                          {
+                            resolveHuginnContext({
+                              lives: user.lives,
+                              streak: user.streak,
+                              rank: user.rank,
+                              selectedTrack: user.selectedTrack,
+                              screen: 'blitz',
+                              event: cmdResult === 'success' ? 'blitz_win' : 'blitz_timeout'
+                            }).quotes[0]
+                          }
+                        </p>
+                      </div>
+                    )}
+
                     {/* Action Buttons */}
                     <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
                       <button
@@ -704,6 +729,26 @@ export const BlitzArcade: React.FC = () => {
                   <p className="font-sans text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
                     Целостность системы успешно восстановлена (+2 HP).
                   </p>
+                  <div className="flex items-center gap-3 p-3 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-left max-w-md mx-auto">
+                    <HuginnAvatar
+                      size="sm"
+                      emotion="proud"
+                      rank={user.rank}
+                      track={user.selectedTrack}
+                    />
+                    <p className="text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+                      {
+                        resolveHuginnContext({
+                          lives: user.lives,
+                          streak: user.streak,
+                          rank: user.rank,
+                          selectedTrack: user.selectedTrack,
+                          screen: 'blitz',
+                          event: 'blitz_win'
+                        }).quotes[0]
+                      }
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={handleExitToMenu}

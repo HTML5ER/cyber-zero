@@ -98,6 +98,7 @@ export const Dashboard: React.FC = () => {
       {/* Compact Construct ZERO Strip */}
       <ConstructZero
         compact
+        screen="dashboard"
         customMessage={
           user.lives === 0
             ? "У тебя 0 единиц целостности! Система заблокирована. Быстро дуй в Блиц-игры и восстанови здоровье ядра!"

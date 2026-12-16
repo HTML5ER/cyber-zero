@@ -1,7 +1,7 @@
 import React from 'react';
 import { useGame } from '../context/useGame';
 import { getRankDefinition } from '../data/rankRegistry';
-import { MINI_ZERO_ICON } from '../utils/asciiArt';
+import { HuginnAvatar } from './HuginnAvatar';
 import { sound } from '../utils/soundEffects';
 import {
   ShieldAlert,
@@ -45,9 +45,13 @@ export const Header: React.FC = () => {
             aria-label="Перейти на главную панель CYBER//ZERO"
             className="text-left cursor-pointer flex items-center gap-2 group select-none bg-transparent border-0 p-0 min-w-0 min-h-[36px] overflow-hidden rounded"
           >
-            <pre className="hidden md:block text-[8px] leading-tight text-[var(--accent)] group-hover:text-glow-green flex-shrink-0 font-mono">
-              {MINI_ZERO_ICON}
-            </pre>
+            <HuginnAvatar
+              size="xs"
+              emotion={user.lives <= 2 ? 'angry' : 'idle'}
+              rank={user.rank}
+              track={user.selectedTrack}
+              className="flex-shrink-0"
+            />
             <div className="min-w-0">
               <div className="font-mono font-bold tracking-wider sm:tracking-widest text-[var(--accent)] text-xs sm:text-sm group-hover:text-glow-green flex items-center gap-1.5 truncate">
                 <span className="truncate">CYBER//ZERO</span>

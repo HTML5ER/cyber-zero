@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useGame } from '../context/useGame';
 import { isSec1Completed, SPECIALIZATION_TRACKS } from '../data/curriculumRegistry';
 import { computeUserRank, getNextRankProgress, RANKS_REGISTRY } from '../data/rankRegistry';
 import { TrackSelectorCard } from './TrackSelectorCard';
+import { HuginnAvatar } from './HuginnAvatar';
+import {
+  getHuginnTier,
+  getHuginnTierInfo,
+  HUGINN_EVOLUTION_TIERS,
+  HUGINN_FEED_QUOTES,
+  HUGINN_POKE_QUOTES,
+  resolveHuginnContext,
+  type HuginnEmotion
+} from '../data/huginnDialogues';
+import { sound } from '../utils/soundEffects';
 import { SKULL_ART } from '../utils/asciiArt';
 import {
   Shield,
@@ -15,7 +26,8 @@ import {
   Crosshair,
   ShieldAlert,
   Swords,
-  AlertTriangle
+  AlertTriangle,
+  Cpu
 } from 'lucide-react';
 
 const BADGES = [
@@ -47,6 +59,60 @@ export const ProfileView: React.FC = () => {
 
   const hasEarnedCompetencies = currentRank.level > 0 || user.completedNodes.length > 0;
   const isLowHp = user.lives <= 2;
+
+  const currentHuginnTier = getHuginnTier(user.rank);
+  const currentHuginnTierInfo = getHuginnTierInfo(user.rank);
+  const profileHuginnContext = resolveHuginnContext({
+    lives: user.lives,
+    maxLives: user.maxLives,
+    streak: user.streak,
+    rank: user.rank,
+    selectedTrack,
+    screen: 'profile',
+    completedCount: user.completedNodes.length
+  });
+
+  const [pokeCount, setPokeCount] = useState(0);
+  const [feedCount, setFeedCount] = useState(0);
+  const [huginnReaction, setHuginnReaction] = useState<{ emotion: HuginnEmotion; quote: string } | null>(null);
+  const lastPokeAtRef = useRef<number>(0);
+
+  const huginnEmotion: HuginnEmotion = huginnReaction?.emotion ?? profileHuginnContext.emotion;
+  const huginnQuote = huginnReaction?.quote ?? profileHuginnContext.quotes[0];
+
+  const handlePokeHuginn = () => {
+    const now = Date.now();
+    const nextCount = now - lastPokeAtRef.current <= 3000 ? pokeCount + 1 : 1;
+    lastPokeAtRef.current = now;
+    setPokeCount(nextCount);
+
+    if (nextCount >= 5) {
+      sound.playBeep(420, 0.06);
+      const quote = HUGINN_POKE_QUOTES[(nextCount - 5) % HUGINN_POKE_QUOTES.length];
+      setHuginnReaction({
+        emotion: nextCount % 2 === 1 ? 'angry' : 'glitch',
+        quote
+      });
+      return;
+    }
+
+    sound.playBeep(880, 0.03);
+    setHuginnReaction({
+      emotion: 'talking',
+      quote: profileHuginnContext.quotes[nextCount % profileHuginnContext.quotes.length]
+    });
+  };
+
+  const handleFeedHuginn = () => {
+    sound.playBeep(1180, 0.06);
+    const quote = HUGINN_FEED_QUOTES[feedCount % HUGINN_FEED_QUOTES.length];
+    setFeedCount((prev) => prev + 1);
+    setPokeCount(0);
+    setHuginnReaction({
+      emotion: 'proud',
+      quote
+    });
+  };
 
   return (
     <div className="space-y-6 pb-20 max-w-3xl mx-auto">
@@ -189,6 +255,99 @@ export const ProfileView: React.FC = () => {
               {user.lives}/{user.maxLives} HP
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* Huginn Evolution Showcase Card (L0 -> L6) */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+          <h3 className="font-sans text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
+            Эволюция Хугина (L0 → L6)
+          </h3>
+          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]">
+            {currentHuginnTierInfo.rankRangeLabel} // {currentHuginnTierInfo.titleRu}
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+          <button
+            type="button"
+            onClick={handlePokeHuginn}
+            aria-label="Взаимодействовать с Хугином"
+            className="min-h-[44px] min-w-[44px] p-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-terminal)] hover:border-[var(--border-strong)] transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+          >
+            <HuginnAvatar
+              size="lg"
+              emotion={huginnEmotion}
+              rank={user.rank}
+              track={selectedTrack}
+              interactive
+            />
+          </button>
+
+          <div className="flex-1 min-w-0 w-full space-y-3">
+            <div className="space-y-1 text-xs font-mono">
+              <div className="text-[var(--text-primary)] font-bold">
+                {currentHuginnTierInfo.titleRu} ({currentHuginnTierInfo.rankRangeLabel})
+              </div>
+              <div className="text-[var(--text-secondary)]">
+                Оснащение: {currentHuginnTierInfo.gearRu}
+              </div>
+              <div className="text-[var(--text-secondary)]">
+                {`Оптика трека: ${SPECIALIZATION_TRACKS[selectedTrack].shortLabel}`}
+              </div>
+            </div>
+
+            <div className="p-3 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)]">
+              <p className="text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+                {huginnQuote}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleFeedHuginn}
+                className="min-h-[44px] px-4 py-2 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)] hover:bg-[var(--bg-terminal)] font-mono font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <Cpu className="w-4 h-4 shrink-0" />
+                <span>Угостить пакетом</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          {HUGINN_EVOLUTION_TIERS.map((tierItem) => {
+            const isUnlocked = tierItem.tier <= currentHuginnTier;
+            return (
+              <div
+                key={tierItem.tier}
+                className={`p-3 rounded border space-y-1.5 ${
+                  isUnlocked
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-terminal)] text-[var(--text-muted)] opacity-80'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 text-xs font-mono font-bold">
+                  <span className={isUnlocked ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}>
+                    {tierItem.rankRangeLabel}
+                  </span>
+                  {isUnlocked ? (
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent)] shrink-0" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                  )}
+                </div>
+                <div className="text-xs font-sans font-bold leading-snug">
+                  {tierItem.titleRu}
+                </div>
+                <div className="text-xs font-sans text-[var(--text-secondary)] leading-snug">
+                  {tierItem.gearRu}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

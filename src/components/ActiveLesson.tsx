@@ -257,7 +257,7 @@ const SectorNodeLesson: React.FC = () => {
       if (!stillAlive) {
         setZeroComment('КРИТИЧЕСКИЙ СБОЙ! 0 жизней. Система заблокирована. Иди в Блиц восстанавливать здоровье ядра.');
       } else {
-        setZeroComment('Мимо, чумба! Минус жизнь (HP). Перечитай объяснение ошибки, иначе спалишь всю систему.');
+        setZeroComment('Мимо! Минус жизнь (HP). Перечитай объяснение ошибки, иначе потеряешь остаток целостности.');
       }
     }
   };
@@ -487,6 +487,7 @@ const SectorNodeLesson: React.FC = () => {
         <ConstructZero 
           emotion={zeroEmotion}
           customMessage={zeroComment || undefined}
+          screen="lesson"
           inline
           compact
         />

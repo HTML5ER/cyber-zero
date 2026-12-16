@@ -15,6 +15,8 @@ import {
 } from '../utils/reportEvaluator';
 import { exportCase, importCase, type CaseSharePackage } from '../utils/caseSharing';
 import { copyToClipboard } from '../utils/clipboard';
+import { HuginnAvatar } from './HuginnAvatar';
+import { resolveHuginnContext } from '../data/huginnDialogues';
 import confetti from 'canvas-confetti';
 import {
   FileText,
@@ -1129,6 +1131,26 @@ export const IncidentHub: React.FC = () => {
                         </span>
                       </div>
                       <p className="italic text-[var(--text-primary)]">{reportEvaluation.zeroComment}</p>
+                      <div className="flex items-center gap-3 p-3 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)]">
+                        <HuginnAvatar
+                          size="sm"
+                          emotion={reportEvaluation.status === 'APPROVED' ? 'proud' : 'angry'}
+                          rank={user.rank}
+                          track={user.selectedTrack}
+                        />
+                        <p className="text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+                          {
+                            resolveHuginnContext({
+                              lives: user.lives,
+                              streak: user.streak,
+                              rank: user.rank,
+                              selectedTrack: user.selectedTrack,
+                              screen: 'incidents',
+                              event: reportEvaluation.status === 'APPROVED' ? 'case_approved' : 'case_rejected'
+                            }).quotes[0]
+                          }
+                        </p>
+                      </div>
                       {reportEvaluation.status === 'REJECTED' && (
                         <ul className="list-disc list-inside space-y-0.5 text-xs pt-1 text-[var(--status-danger)]">
                           {reportEvaluation.sectionFeedback.executiveSummary && (

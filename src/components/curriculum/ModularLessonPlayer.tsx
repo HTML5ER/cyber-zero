@@ -469,7 +469,12 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
     return (
       <div ref={containerRef} className="max-w-xl mx-auto space-y-5 pb-16">
-        <ConstructZero emotion={passed ? 'grinning' : 'glitch'} compact />
+        <ConstructZero
+          emotion={passed ? 'proud' : 'glitch'}
+          screen="lesson"
+          event={passed ? 'exam_pass' : 'exam_fail'}
+          compact
+        />
 
         <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center">
           <div className="w-14 h-14 mx-auto rounded bg-[var(--accent)]/10 border border-[var(--accent)] flex items-center justify-center">
@@ -571,6 +576,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
         <ConstructZero
           customMessage={zeroComment || undefined}
           emotion={zeroEmotion}
+          screen="lesson"
           compact
         />
 
@@ -748,6 +754,7 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
       <ConstructZero
         customMessage={zeroComment || undefined}
         emotion={zeroEmotion}
+        screen="lesson"
         compact
       />
 
