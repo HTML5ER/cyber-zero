@@ -187,9 +187,10 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className={`min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans selection:bg-[var(--accent)] selection:text-[var(--accent-ink)] relative tma-safe-area ${getThemeClass()}`}>
-      {/* CRT Monitor Effects */}
-      <div className="crt-overlay" />
-      <div className="crt-vignette" />
+      {/* Full-Screen Light CRT Monitor Effect */}
+      <div className="crt-overlay" aria-hidden="true" />
+      <div className="crt-scanbeam" aria-hidden="true" />
+      <div className="crt-vignette" aria-hidden="true" />
 
       {/* Terminal Top & Navigation Bar */}
       <Header />

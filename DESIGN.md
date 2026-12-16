@@ -52,7 +52,7 @@ Fonts are loaded in `index.html` (with Cyrillic support) and mapped in `src/inde
 - **Corner radius**: Single radius personality — `rounded` (`4px`) for cards, buttons, badges, and inputs (`rounded-full` only for tiny status dots).
 - **Borders**: `1px` solid (`border` with `--border-subtle` or `--border-strong`); `2px` bottom/top active indicator on navigation tabs.
 - **Focus & Motion**: Global `*:focus-visible` uses `outline: 2px solid var(--accent); outline-offset: 2px;`. `@media (prefers-reduced-motion: reduce)` disables all animations and transitions.
-- **CRT Effects**: `.crt-overlay` uses subtle `rgba(0, 0, 0, 0.09)` scanlines; `.crt-vignette` uses `rgba(0, 0, 0, 0.45)` on desktop and is disabled (`display: none`) below `768px`.
+- **CRT Effects**: Full-screen light CRT monitor pass (`pointer-events: none`, `aria-hidden="true"`): `.crt-overlay` renders crisp `3px` scanlines (`rgba(0, 0, 0, 0.22)`), micro RGB aperture grille, and subtle `crt-flicker`; `.crt-scanbeam` glides a soft theme-tinted refresh beam (disabled under `prefers-reduced-motion`); `.crt-vignette` adds radial edge depth and subtle `var(--accent-rgb)` glass sheen (lighter on `< 768px` mobile).
 
 ## Components
 
@@ -77,7 +77,7 @@ Fonts are loaded in `index.html` (with Cyrillic support) and mapped in `src/inde
 - **Do** keep all interactive targets at least `36px` (header controls) or `52px` (bottom tab bar) and all UI labels at least `12px` (`text-xs`).
 - **Don't** hardcode `#00ff66`, `#caffd8`, `#020804`, or `#00170a` in new or edited components.
 - **Don't** use UI emojis in place of `lucide-react` icons.
-- **Don't** add `crt-vignette` or heavy scanlines on mobile viewports (`< 768px`).
+- **Don't** add heavy opaque scanlines or harsh flashing that reduce text readability (especially on mobile viewports `< 768px`).
 
 ## Agent Prompt Guide
 
