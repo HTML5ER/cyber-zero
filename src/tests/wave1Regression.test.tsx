@@ -360,7 +360,7 @@ describe('Wave 1 Regression Suite', () => {
       // Advance from Theory stage to Quiz stage
       fireEvent.click(screen.getByRole('button', { name: /ПЕРЕЙТИ К ВОПРОСАМ РАССЛЕДОВАНИЯ/i }));
 
-      expect(screen.getByText(/КРИТИЧЕСКИЙ СБОЙ: 0 HP \/\/ СИСТЕМА ЗАБЛОКИРОВАНА/i)).toBeDefined();
+      expect(screen.getByText(/Критический сбой: 0 HP · Система заблокирована/i)).toBeDefined();
     });
   });
 
@@ -484,7 +484,7 @@ describe('Wave 1 Regression Suite', () => {
         vi.advanceTimersByTime(65000);
       });
 
-      expect(screen.queryByText(/СПРИНТ 60 СЕКУНД ЗАВЕРШЕН!/i)).toBeNull();
+      expect(screen.queryByText(/Спринт 60 секунд заверш[её]н/i)).toBeNull();
       expect(latestCtx.user.xp).toBe(0);
     });
   });

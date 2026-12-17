@@ -37,41 +37,50 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
       className="w-full h-auto select-none block"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <linearGradient id="stux-grad-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#080e14" />
-          <stop offset="100%" stopColor="#020408" />
-        </linearGradient>
-        <filter id="stux-glow-red" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
-          <feComposite in="SourceGraphic" in2="blur" operator="over" />
-        </filter>
-        <filter id="stux-glow-green" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
-          <feComposite in="SourceGraphic" in2="blur" operator="over" />
-        </filter>
-      </defs>
-
-      {/* Frame Background */}
-      <rect x="10" y="10" width="780" height="340" rx="8" fill="url(#stux-grad-bg)" stroke="#1a2d3d" strokeWidth="1.5" />
+      {/* Instrument Plate */}
+      <rect
+        x="10"
+        y="10"
+        width="780"
+        height="340"
+        rx="12"
+        fill="var(--bg-base)"
+        stroke="var(--border-subtle)"
+        strokeWidth="1"
+      />
 
       {/* Top SCADA Pipeline Stages */}
-      <g transform="translate(25, 20)">
+      <g transform="translate(25, 22)">
         {/* Step 1: USB Flash */}
         <rect
           x="0"
           y="0"
           width="170"
           height="54"
-          rx="6"
-          fill={currentStage >= 0 ? '#1f0d00' : '#0a1018'}
-          stroke={currentStage >= 0 ? '#ffb000' : '#234'}
-          strokeWidth="1.5"
+          rx="8"
+          fill={currentStage >= 0 ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentStage >= 0 ? 'var(--status-warn)' : 'var(--border-subtle)'}
+          strokeWidth={currentStage === 0 ? '1.5' : '1'}
         />
-        <text x="85" y="24" textAnchor="middle" fill="#ffb000" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          1. USB FLASH DRIVE
+        <text
+          x="85"
+          y="23"
+          textAnchor="middle"
+          fill="var(--status-warn)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          1. USB Flash Drive
         </text>
-        <text x="85" y="43" textAnchor="middle" fill="#ffcc80" fontSize="12" fontFamily="monospace">
+        <text
+          x="85"
+          y="42"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-mono)"
+        >
           Air-Gap Breach (.lnk)
         </text>
 
@@ -81,16 +90,31 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
           y="0"
           width="170"
           height="54"
-          rx="6"
-          fill={currentStage >= 1 ? '#1f0010' : '#0a1018'}
-          stroke={currentStage >= 1 ? '#ff3366' : '#234'}
-          strokeWidth="1.5"
+          rx="8"
+          fill={currentStage >= 1 ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentStage >= 1 ? 'var(--status-danger)' : 'var(--border-subtle)'}
+          strokeWidth={currentStage === 1 ? '1.5' : '1'}
         />
-        <text x="280" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          2. WINCC / STEP 7
+        <text
+          x="280"
+          y="23"
+          textAnchor="middle"
+          fill={currentStage >= 1 ? 'var(--status-danger)' : 'var(--text-secondary)'}
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          2. WinCC / Step 7
         </text>
-        <text x="280" y="43" textAnchor="middle" fill="#ff99bb" fontSize="12" fontFamily="monospace">
-          DLL Hijack &amp; MITM
+        <text
+          x="280"
+          y="42"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-mono)"
+        >
+          DLL Hijack и MITM
         </text>
 
         {/* Step 3: PLC Rootkit */}
@@ -99,15 +123,30 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
           y="0"
           width="170"
           height="54"
-          rx="6"
-          fill={currentStage >= 2 ? '#240008' : '#0a1018'}
-          stroke={currentStage >= 2 ? '#ff3366' : '#234'}
-          strokeWidth="1.5"
+          rx="8"
+          fill={currentStage >= 2 ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentStage >= 2 ? 'var(--status-danger)' : 'var(--border-subtle)'}
+          strokeWidth={currentStage === 2 ? '1.5' : '1'}
         />
-        <text x="475" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          3. PLC ROOTKIT
+        <text
+          x="475"
+          y="23"
+          textAnchor="middle"
+          fill={currentStage >= 2 ? 'var(--status-danger)' : 'var(--text-secondary)'}
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          3. PLC Rootkit
         </text>
-        <text x="475" y="43" textAnchor="middle" fill="#ff99aa" fontSize="12" fontFamily="monospace">
+        <text
+          x="475"
+          y="42"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-mono)"
+        >
           S7-300 / 400 Payload
         </text>
 
@@ -117,123 +156,228 @@ export const StuxnetScadaBlueprint: React.FC<BlueprintProps> = ({
           y="0"
           width="165"
           height="54"
-          rx="6"
-          fill={currentStage >= 3 ? '#2e000c' : '#1f0308'}
-          stroke={currentStage >= 3 ? '#ff3366' : '#882233'}
-          strokeWidth={currentStage >= 3 ? '2' : '1.5'}
-          filter={currentStage >= 3 ? 'url(#stux-glow-red)' : undefined}
+          rx="8"
+          fill={currentStage >= 3 ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentStage >= 3 ? 'var(--status-danger)' : 'var(--border-subtle)'}
+          strokeWidth={currentStage >= 3 ? '1.5' : '1'}
         />
-        <text x="667" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          4. CENTRIFUGES
+        <text
+          x="667"
+          y="23"
+          textAnchor="middle"
+          fill="var(--status-danger)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          4. Центрифуги
         </text>
-        <text x="667" y="43" textAnchor="middle" fill="#ff8090" fontSize="12" fontFamily="monospace">
+        <text
+          x="667"
+          y="42"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-mono)"
+        >
           IR-1 Rotor Cascade
         </text>
       </g>
 
-      {/* Connection pipeline arrows */}
-      <line x1="170" y1="47" x2="195" y2="47" stroke="#ffb000" strokeWidth="2" />
-      <line x1="365" y1="47" x2="390" y2="47" stroke="#ff3366" strokeWidth="2" />
-      <line x1="560" y1="47" x2="585" y2="47" stroke="#ff3366" strokeWidth="2" />
+      {/* Connection pipeline lines */}
+      <line x1="195" y1="49" x2="220" y2="49" stroke="var(--status-warn)" strokeWidth="1.5" />
+      <line x1="390" y1="49" x2="415" y2="49" stroke="var(--status-danger)" strokeWidth="1.5" />
+      <line x1="585" y1="49" x2="610" y2="49" stroke="var(--status-danger)" strokeWidth="1.5" />
 
       {/* Main Dual-Display: Left Operator HMI (Spoofed), Right Physical Reality (Destroyed) */}
-      {/* Left Box: Operator HMI Screen (Spoofed Fake Green) */}
-      <g transform="translate(30, 95)">
-        <rect x="0" y="0" width="355" height="235" rx="6" fill="var(--bg-surface)" stroke="var(--accent)" strokeWidth="2" />
-        <rect x="10" y="10" width="335" height="30" rx="4" fill="var(--bg-elevated)" />
-        <text x="177" y="30" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          HMI OPERATOR CONSOLE // SCADA VIEW
+      {/* Left Box: Operator HMI Screen */}
+      <g transform="translate(25, 94)">
+        <rect
+          x="0"
+          y="0"
+          width="364"
+          height="238"
+          rx="8"
+          fill="var(--bg-surface)"
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+        />
+        <rect x="0" y="10" width="2.5" height="218" rx="1" fill="var(--status-success)" />
+        <rect x="12" y="12" width="340" height="28" rx="6" fill="var(--bg-elevated)" />
+        <text
+          x="182"
+          y="31"
+          textAnchor="middle"
+          fill="var(--status-success)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Консоль оператора HMI · SCADA
         </text>
 
         {/* Spoofed Display Readout */}
-        <g transform="translate(20, 55)">
-          <text x="0" y="20" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
-            STATUS: <tspan fill="var(--accent)" fontWeight="bold">CASCADE STABLE [NOMINAL]</tspan>
+        <g transform="translate(20, 56)">
+          <text x="0" y="18" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
+            Статус:{' '}
+            <tspan fill="var(--status-success)" fontWeight="600" fontFamily="var(--font-mono)">
+              каскад стабилен (номинал)
+            </tspan>
           </text>
-          <text x="0" y="50" fill="#ffffff" fontSize="14" fontWeight="bold" fontFamily="monospace">
-            HMI SPOOFED: 1064 Hz // NOMINAL
+          <text
+            x="0"
+            y="46"
+            fill="var(--text-primary)"
+            fontSize="14"
+            fontWeight="600"
+            fontFamily="var(--font-mono)"
+          >
+            HMI (подмена): 1064 Hz · Nominal
           </text>
-          <text x="0" y="75" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
-            Давление UF6: 1.25 bar (Имитация)
+          <text x="0" y="72" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
+            Давление UF6: 1.25 bar (имитация)
           </text>
-          <text x="0" y="95" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
+          <text x="0" y="92" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
             Телеметрия перехвачена Stuxnet DLL
           </text>
-          <text x="0" y="115" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
-            Оператор не видит физической детонации
+          <text x="0" y="112" fill="var(--text-muted)" fontSize="12" fontFamily="var(--font-sans)">
+            Оператор не видит физического разрушения
           </text>
         </g>
 
-        {/* Fake Green Oscilloscope Wave */}
+        {/* Smooth Spoofed Oscilloscope Wave */}
         <path
-          d="M 25 200 Q 60 175, 100 200 T 180 200 T 260 200 T 330 200"
+          d="M 24 198 Q 62 178, 102 198 T 182 198 T 262 198 T 340 198"
           fill="none"
-          stroke="var(--accent)"
-          strokeWidth="2.5"
-          filter="url(#stux-glow-green)"
+          stroke="var(--status-success)"
+          strokeWidth="1.5"
         />
-        <text x="177" y="222" textAnchor="middle" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
-          [FAKED TELEMETRY STREAM LOOP - 1064 Hz]
+        <text
+          x="182"
+          y="224"
+          textAnchor="middle"
+          fill="var(--text-muted)"
+          fontSize="12"
+          fontWeight="500"
+          fontFamily="var(--font-mono)"
+        >
+          Зацикленная запись телеметрии · 1064 Hz
         </text>
       </g>
 
-      {/* Right Box: Physical Centrifuge Reality (Resonance Attack) */}
-      <g transform="translate(415, 95)">
-        <rect x="0" y="0" width="355" height="235" rx="6" fill="#200408" stroke="#ff3366" strokeWidth="2" />
-        <rect x="10" y="10" width="335" height="30" rx="4" fill="#38060e" />
-        <text x="177" y="30" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ФИЗИЧЕСКИЙ КОНТУР // РЕАЛЬНЫЙ СТАТУС
+      {/* Right Box: Physical Centrifuge Reality */}
+      <g transform="translate(411, 94)">
+        <rect
+          x="0"
+          y="0"
+          width="364"
+          height="238"
+          rx="8"
+          fill="var(--bg-surface)"
+          stroke="var(--status-danger)"
+          strokeWidth="1.5"
+        />
+        <rect x="0" y="10" width="2.5" height="218" rx="1" fill="var(--status-danger)" />
+        <rect x="12" y="12" width="340" height="28" rx="6" fill="var(--bg-elevated)" />
+        <text
+          x="182"
+          y="31"
+          textAnchor="middle"
+          fill="var(--status-danger)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Физический контур · реальный статус
         </text>
 
         {/* Real Frequency Telemetry */}
-        <g transform="translate(20, 55)">
-          <text x="0" y="20" fill="#ffa0aa" fontSize="12" fontFamily="monospace">
-            РЕЗОНАНС: <tspan fill="#ff3366" fontWeight="bold">OVERCLOCKING HAZARD</tspan>
+        <g transform="translate(20, 56)">
+          <text x="0" y="18" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
+            Резонанс:{' '}
+            <tspan fill="var(--status-danger)" fontWeight="600" fontFamily="var(--font-mono)">
+              опасный разгон ротора
+            </tspan>
           </text>
-          <text x="0" y="50" fill="#ffffff" fontSize="14" fontWeight="bold" fontFamily="monospace">
-            REAL FREQ: 1410 Hz // CRITICAL DAMAGE
+          <text
+            x="0"
+            y="46"
+            fill="var(--text-primary)"
+            fontSize="14"
+            fontWeight="600"
+            fontFamily="var(--font-mono)"
+          >
+            Real Freq: 1410 Hz · Critical
           </text>
-          <text x="0" y="75" fill="#ffa0b0" fontSize="12" fontFamily="monospace">
+          <text x="0" y="72" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
             ПЛК частотный инвертер разогнан до 1410 Гц
           </text>
-          <text x="0" y="95" fill="#ffa0b0" fontSize="12" fontFamily="monospace">
+          <text x="0" y="92" fill="var(--text-muted)" fontSize="12" fontFamily="var(--font-sans)">
             Резкое торможение до 2 Hz каждые 27 дней
           </text>
         </g>
 
         {/* Rotating Centrifuge Rotor Center */}
-        <g transform="translate(250, 160)">
-          {/* Static outer ring */}
-          <circle cx="0" cy="0" r="38" fill="none" stroke="#ff3366" strokeWidth="2" strokeDasharray="6 3" />
-          <circle cx="0" cy="0" r="14" fill="#ff3366" filter="url(#stux-glow-red)" />
+        <g transform="translate(268, 174)">
+          <circle
+            cx="0"
+            cy="0"
+            r="34"
+            fill="var(--bg-terminal)"
+            stroke="var(--status-danger)"
+            strokeWidth="1.5"
+            strokeDasharray="6 3"
+          />
+          <circle cx="0" cy="0" r="10" fill="var(--status-danger)" />
 
           {/* Spinning rotor blades */}
           <g>
-            <line x1="-32" y1="0" x2="32" y2="0" stroke="#ffffff" strokeWidth="3" />
-            <line x1="0" y1="-32" x2="0" y2="32" stroke="#ffffff" strokeWidth="3" />
-            <line x1="-22" y1="-22" x2="22" y2="22" stroke="#ffb000" strokeWidth="2" />
-            <line x1="-22" y1="22" x2="22" y2="-22" stroke="#ffb000" strokeWidth="2" />
+            <line x1="-28" y1="0" x2="28" y2="0" stroke="var(--text-primary)" strokeWidth="2" />
+            <line x1="0" y1="-28" x2="0" y2="28" stroke="var(--text-primary)" strokeWidth="2" />
+            <line x1="-19" y1="-19" x2="19" y2="19" stroke="var(--status-warn)" strokeWidth="1.5" />
+            <line x1="-19" y1="19" x2="19" y2="-19" stroke="var(--status-warn)" strokeWidth="1.5" />
             <animateTransform
               attributeName="transform"
               type="rotate"
               from="0 0 0"
               to="360 0 0"
-              dur="0.6s"
+              dur="0.8s"
               repeatCount="indefinite"
               style={animStyle}
             />
           </g>
         </g>
 
-        {/* Warning label */}
-        <text x="100" y="165" fill="#ff3366" fontSize="12" fontWeight="bold" fontFamily="monospace">
-          РОТОР IR-1
+        {/* Warning readout */}
+        <text
+          x="20"
+          y="174"
+          fill="var(--status-danger)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Ротор IR-1
         </text>
-        <text x="100" y="185" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
-          1410 Hz РЕЗОНАНС!
+        <text
+          x="20"
+          y="194"
+          fill="var(--status-warn)"
+          fontSize="12"
+          fontWeight="500"
+          fontFamily="var(--font-mono)"
+        >
+          1410 Hz · Резонанс
         </text>
-        <text x="177" y="222" textAnchor="middle" fill="#ff8090" fontSize="12" fontFamily="monospace">
-          МЕХАНИЧЕСКОЕ РАЗРУШЕНИЕ РОТОРОВ
+        <text
+          x="182"
+          y="224"
+          textAnchor="middle"
+          fill="var(--text-muted)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          Механическое разрушение роторов каскада
         </text>
       </g>
     </svg>

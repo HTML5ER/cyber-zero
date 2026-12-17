@@ -8,7 +8,7 @@ import { MODULE_04_DATA } from '../data/module04Data';
 import { generateCaseLogs } from '../utils/logGenerator';
 import type { CurriculumModule } from '../types';
 
-describe('Phase 4 Design & Engine Contracts', () => {
+describe('Obsidian Instrument Design & Engine Contracts', () => {
   describe('ModularLessonPlayer lesson codes & inline formatting', () => {
     it('renders distinct lesson codes (4.1, 4.2, 4.3, 4.4) instead of duplicate "4"', () => {
       render(
@@ -88,25 +88,43 @@ describe('Phase 4 Design & Engine Contracts', () => {
   describe('Design system CSS tokens & documentation', () => {
     const repoRoot = path.resolve(__dirname, '../..');
 
-    it('src/index.css defines prefers-reduced-motion, *:focus-visible, and .theme-amber / .theme-cyan tokens', () => {
+    it('src/index.css defines Obsidian Instrument tokens, accessibility rules, and 3 themes with zero CRT/glow slop', () => {
       const css = fs.readFileSync(path.join(repoRoot, 'src/index.css'), 'utf8');
       expect(css).toContain('prefers-reduced-motion');
       expect(css).toContain('*:focus-visible');
+      expect(css).toContain('.theme-matrix');
       expect(css).toContain('.theme-amber');
       expect(css).toContain('.theme-cyan');
+      expect(css).toContain('--bg-rail');
+      expect(css).toContain('--ease-out');
+      expect(css).toContain('--radius-panel');
+      expect(css).toContain('#ea8846');
+
+      // Banned CRT, neon glow, and glitch slop
+      expect(css).not.toContain('.crt-overlay');
+      expect(css).not.toContain('.crt-scanbeam');
+      expect(css).not.toContain('.crt-vignette');
+      expect(css).not.toContain('crt-flicker');
+      expect(css).not.toContain('.text-glow-');
+      expect(css).not.toContain('.box-glow-');
+      expect(css).not.toContain('.animate-glitch');
+      expect(css).not.toMatch(/\.theme-amber\s+\.text-\\\[\\#00ff66\\\]/);
     });
 
-    it('DESIGN.md exists and AGENTS.md points to DESIGN.md', () => {
+    it('DESIGN.md documents Obsidian Instrument and AGENTS.md points to DESIGN.md', () => {
       const designPath = path.join(repoRoot, 'DESIGN.md');
       const agentsPath = path.join(repoRoot, 'AGENTS.md');
       expect(fs.existsSync(designPath)).toBe(true);
       expect(fs.existsSync(agentsPath)).toBe(true);
+      const designContent = fs.readFileSync(designPath, 'utf8');
+      expect(designContent).toContain('Obsidian Instrument');
+      expect(designContent).toContain('#ea8846');
       const agentsContent = fs.readFileSync(agentsPath, 'utf8');
       expect(agentsContent).toContain('DESIGN.md');
     });
   });
 
-  describe('Phase 4 Polish & Token Migration Regressions', () => {
+  describe('Unslop Token & Hygiene Regressions', () => {
     const repoRoot = path.resolve(__dirname, '../..');
 
     function collectTsFiles(dir: string, excludeDirs: string[] = []): string[] {
@@ -150,13 +168,26 @@ describe('Phase 4 Design & Engine Contracts', () => {
       expect(offenders).toEqual([]);
     });
 
-    it('contains zero rounded-lg/xl/2xl/md classes in src/components/', () => {
-      const nonStdRadiusRe = /\brounded-(?:lg|xl|2xl|md)\b/;
-      const files = collectTsFiles(path.join(repoRoot, 'src/components'));
-      const offenders = files
-        .filter((f) => nonStdRadiusRe.test(fs.readFileSync(f, 'utf8')))
-        .map((f) => path.relative(repoRoot, f));
+    it('foundation shell files enforce Obsidian Instrument (zero CRT overlays, glows, purple slop, transition-all, animate-pulse)', () => {
+      const foundationFiles = [
+        'src/App.tsx',
+        'src/components/Header.tsx',
+        'src/components/ErrorBoundary.tsx',
+        'src/data/rankRegistry.ts'
+      ];
+      const bannedRe = /\b(?:crt-overlay|crt-scanbeam|crt-vignette|text-glow-|box-glow-|animate-pulse|animate-ping|transition-all|purple-\d+)\b|shadow-\[0_0_/;
+      const offenders = foundationFiles.filter((rel) =>
+        bannedRe.test(fs.readFileSync(path.join(repoRoot, rel), 'utf8'))
+      );
       expect(offenders).toEqual([]);
+    });
+
+    it('shell uses nested radii (rounded-lg / rounded-xl / rounded-2xl) instead of legacy single 4px radius', () => {
+      const headerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/Header.tsx'), 'utf8');
+      const errorSrc = fs.readFileSync(path.join(repoRoot, 'src/components/ErrorBoundary.tsx'), 'utf8');
+      expect(headerSrc).toMatch(/\brounded-lg\b/);
+      expect(headerSrc).toMatch(/\brounded-xl\b/);
+      expect(errorSrc).toMatch(/\brounded-2xl\b/);
     });
 
     it('contains zero HTB brand strings in src/components/ and zero Cisco in src/data/roadmapData.ts', () => {
@@ -169,15 +200,6 @@ describe('Phase 4 Design & Engine Contracts', () => {
 
       const roadmapContent = fs.readFileSync(path.join(repoRoot, 'src/data/roadmapData.ts'), 'utf8');
       expect(roadmapContent).not.toMatch(/\bCisco\b/i);
-    });
-
-    it('src/index.css removes legacy theme-amber #00ff66 override block while keeping semantic tokens', () => {
-      const css = fs.readFileSync(path.join(repoRoot, 'src/index.css'), 'utf8');
-      expect(css).not.toMatch(/\.theme-amber\s+\.text-\\\[\\#00ff66\\\]/);
-      expect(css).toContain('.theme-amber');
-      expect(css).toContain('.theme-cyan');
-      expect(css).toContain('*:focus-visible');
-      expect(css).toContain('prefers-reduced-motion');
     });
   });
 });

@@ -10,39 +10,35 @@ interface TrackDetails {
   stack: string;
   certs: string;
   color: string;
-  bgColor: string;
   borderColor: string;
 }
 
 const TRACKS: Record<CareerTrack, TrackDetails> = {
   blue: {
-    title: 'BLUE TEAM // DEFENSE & SOC',
-    badge: 'DEFENDER',
-    roles: 'SOC Analyst L1-L3 • Incident Responder • Threat Hunter',
+    title: 'Blue Team — Defense & SOC',
+    badge: 'Defender',
+    roles: 'SOC Analyst L1-L3 · Incident Responder · Threat Hunter',
     stack: 'Splunk, ELK, CrowdStrike EDR, Wireshark, Volatility, Suricata',
-    certs: 'BTL1 • CySA+ • GCIA • GCIH',
-    color: '#00e5ff',
-    bgColor: '#001a24',
-    borderColor: '#00e5ff'
+    certs: 'BTL1 · CySA+ · GCIA · GCIH',
+    color: 'var(--status-info)',
+    borderColor: 'var(--status-info)'
   },
   red: {
-    title: 'RED TEAM // OFFENSIVE & PENTEST',
-    badge: 'ATTACKER',
-    roles: 'Junior Pentester • Red Teamer • Exploit Developer',
+    title: 'Red Team — Offensive & Pentest',
+    badge: 'Attacker',
+    roles: 'Junior Pentester · Red Teamer · Exploit Developer',
     stack: 'Metasploit, Burp Suite Pro, Cobalt Strike, BloodHound, NetExec',
-    certs: 'eJPT • OSCP • CRTO • OSWE',
-    color: '#ff3366',
-    bgColor: '#24000c',
-    borderColor: '#ff3366'
+    certs: 'eJPT · OSCP · CRTO · OSWE',
+    color: 'var(--status-danger)',
+    borderColor: 'var(--status-danger)'
   },
   seceng: {
-    title: 'DEVSECOPS // APPSEC & CLOUD',
-    badge: 'BUILDER',
-    roles: 'DevSecOps Engineer • AppSec Auditor • Cloud Sec Architect',
+    title: 'DevSecOps — AppSec & Cloud',
+    badge: 'Builder',
+    roles: 'DevSecOps Engineer · AppSec Auditor · Cloud Sec Architect',
     stack: 'GitLab CI, Snyk, Semgrep, Trivy, Terraform, AWS IAM, K8s Falco',
-    certs: 'AWS Security • CKS • CISSP',
+    certs: 'AWS Security · CKS · CISSP',
     color: 'var(--accent)',
-    bgColor: 'var(--bg-elevated)',
     borderColor: 'var(--accent)'
   }
 };
@@ -92,50 +88,86 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
       className="w-full h-auto select-none block"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <linearGradient id="ct-grad-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#040c14" />
-          <stop offset="100%" stopColor="#01050a" />
-        </linearGradient>
-      </defs>
-
-      {/* Frame Background */}
-      <rect x="10" y="10" width="780" height="340" rx="8" fill="url(#ct-grad-bg)" stroke="#1a334a" strokeWidth="1.5" />
+      {/* Instrument Plate */}
+      <rect
+        x="10"
+        y="10"
+        width="780"
+        height="340"
+        rx="12"
+        fill="var(--bg-base)"
+        stroke="var(--border-subtle)"
+        strokeWidth="1"
+      />
+      <line x1="24" y1="39" x2="776" y2="39" stroke="var(--border-subtle)" strokeWidth="1" />
 
       {/* Header Banner */}
-      <text x="400" y="32" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="bold" fontFamily="monospace" letterSpacing="1.5">
-        КАРТА ЭВОЛЮЦИИ СПЕЦИАЛИСТА ИБ // NICE FRAMEWORK MATRIX
+      <text
+        x="400"
+        y="30"
+        textAnchor="middle"
+        fill="var(--text-primary)"
+        fontSize="13"
+        fontWeight="600"
+        fontFamily="var(--font-sans)"
+      >
+        Карта эволюции специалиста ИБ — матрица NICE
       </text>
 
       {/* ================= LEVEL 3: APEX (TOP) ================= */}
-      <g transform="translate(180, 44)">
-        <rect x="0" y="0" width="440" height="42" rx="6" fill="#1c1602" stroke="#ffb000" strokeWidth="1.5" />
-        <text x="220" y="22" textAnchor="middle" fill="#ffb000" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          [APEX] LEVEL 3: PURPLE TEAM &amp; SECURITY ARCHITECT
+      <g transform="translate(180, 46)">
+        <rect
+          x="0"
+          y="0"
+          width="440"
+          height="42"
+          rx="8"
+          fill="var(--bg-surface)"
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+        />
+        <rect x="0" y="6" width="2.5" height="30" rx="1" fill="var(--status-warn)" />
+        <text
+          x="220"
+          y="19"
+          textAnchor="middle"
+          fill="var(--status-warn)"
+          fontSize="12"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Уровень 3 · Purple Team и архитектор ИБ
         </text>
-        <text x="220" y="36" textAnchor="middle" fill="#ffe082" fontSize="12" fontFamily="monospace">
-          CISO • Lead Security Architect • Principal Consultant
+        <text
+          x="220"
+          y="35"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          CISO · Lead Security Architect · Principal Consultant
         </text>
       </g>
 
       {/* Connecting Tree Lines from Level 2 to Level 3 */}
       <path
-        d="M 140 100 L 140 80 L 320 80 L 320 86"
+        d="M 142 98 L 142 92 L 320 92 L 320 88"
         fill="none"
-        stroke={currentTrackKey === 'blue' ? '#00e5ff' : '#223844'}
-        strokeWidth={currentTrackKey === 'blue' ? '2.5' : '1.5'}
+        stroke={currentTrackKey === 'blue' ? 'var(--status-info)' : 'var(--border-strong)'}
+        strokeWidth={currentTrackKey === 'blue' ? '1.5' : '1'}
       />
       <path
-        d="M 400 100 L 400 86"
+        d="M 400 98 L 400 88"
         fill="none"
-        stroke={currentTrackKey === 'red' ? '#ff3366' : '#44222a'}
-        strokeWidth={currentTrackKey === 'red' ? '2.5' : '1.5'}
+        stroke={currentTrackKey === 'red' ? 'var(--status-danger)' : 'var(--border-strong)'}
+        strokeWidth={currentTrackKey === 'red' ? '1.5' : '1'}
       />
       <path
-        d="M 660 100 L 660 80 L 480 80 L 480 86"
+        d="M 658 98 L 658 92 L 480 92 L 480 88"
         fill="none"
-        stroke={currentTrackKey === 'seceng' ? 'var(--accent)' : '#22442a'}
-        strokeWidth={currentTrackKey === 'seceng' ? '2.5' : '1.5'}
+        stroke={currentTrackKey === 'seceng' ? 'var(--accent)' : 'var(--border-strong)'}
+        strokeWidth={currentTrackKey === 'seceng' ? '1.5' : '1'}
       />
 
       {/* ================= LEVEL 2: 3 SPECIALIZATION TRACKS ================= */}
@@ -152,23 +184,41 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           }
         }}
         className="cursor-pointer"
-        transform="translate(25, 96)"
+        transform="translate(25, 98)"
       >
         <rect
           x="0"
           y="0"
           width="235"
-          height="52"
-          rx="6"
-          fill={currentTrackKey === 'blue' ? '#002533' : '#00141a'}
-          stroke="#00e5ff"
-          strokeWidth={currentTrackKey === 'blue' ? '2.5' : '1'}
+          height="50"
+          rx="8"
+          fill={currentTrackKey === 'blue' ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentTrackKey === 'blue' ? 'var(--status-info)' : 'var(--border-subtle)'}
+          strokeWidth={currentTrackKey === 'blue' ? '1.5' : '1'}
         />
-        <text x="117" y="24" textAnchor="middle" fill="#00e5ff" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          [SOC] BLUE TEAM
+        {currentTrackKey === 'blue' && (
+          <rect x="0" y="8" width="2.5" height="34" rx="1" fill="var(--status-info)" />
+        )}
+        <text
+          x="117"
+          y="22"
+          textAnchor="middle"
+          fill="var(--status-info)"
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          SOC · Blue Team
         </text>
-        <text x="117" y="42" textAnchor="middle" fill="#80e5ff" fontSize="12" fontFamily="monospace">
-          Мониторинг, DFIR, Защита
+        <text
+          x="117"
+          y="40"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          Мониторинг, DFIR, защита
         </text>
       </g>
 
@@ -185,23 +235,41 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           }
         }}
         className="cursor-pointer"
-        transform="translate(282, 96)"
+        transform="translate(282, 98)"
       >
         <rect
           x="0"
           y="0"
           width="235"
-          height="52"
-          rx="6"
-          fill={currentTrackKey === 'red' ? '#330012' : '#1a000a'}
-          stroke="#ff3366"
-          strokeWidth={currentTrackKey === 'red' ? '2.5' : '1'}
+          height="50"
+          rx="8"
+          fill={currentTrackKey === 'red' ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+          stroke={currentTrackKey === 'red' ? 'var(--status-danger)' : 'var(--border-subtle)'}
+          strokeWidth={currentTrackKey === 'red' ? '1.5' : '1'}
         />
-        <text x="117" y="24" textAnchor="middle" fill="#ff3366" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          [RED] RED TEAM (PENTEST)
+        {currentTrackKey === 'red' && (
+          <rect x="0" y="8" width="2.5" height="34" rx="1" fill="var(--status-danger)" />
+        )}
+        <text
+          x="117"
+          y="22"
+          textAnchor="middle"
+          fill="var(--status-danger)"
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          RED · Red Team (Pentest)
         </text>
-        <text x="117" y="42" textAnchor="middle" fill="#ff99aa" fontSize="12" fontFamily="monospace">
-          Взлом, Эксплойты, Оценка
+        <text
+          x="117"
+          y="40"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          Взлом, эксплойты, аудит
         </text>
       </g>
 
@@ -218,67 +286,136 @@ export const CareerTreeBlueprint: React.FC<BlueprintProps> = ({
           }
         }}
         className="cursor-pointer"
-        transform="translate(540, 96)"
+        transform="translate(540, 98)"
       >
         <rect
           x="0"
           y="0"
           width="235"
-          height="52"
-          rx="6"
+          height="50"
+          rx="8"
           fill={currentTrackKey === 'seceng' ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
-          stroke="var(--accent)"
-          strokeWidth={currentTrackKey === 'seceng' ? '2.5' : '1'}
+          stroke={currentTrackKey === 'seceng' ? 'var(--accent)' : 'var(--border-subtle)'}
+          strokeWidth={currentTrackKey === 'seceng' ? '1.5' : '1'}
         />
-        <text x="117" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          [APPSEC] DEVSECOPS
+        {currentTrackKey === 'seceng' && (
+          <rect x="0" y="8" width="2.5" height="34" rx="1" fill="var(--accent)" />
+        )}
+        <text
+          x="117"
+          y="22"
+          textAnchor="middle"
+          fill="var(--accent)"
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          AppSec · DevSecOps
         </text>
-        <text x="117" y="42" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
-          Безопасность кода &amp; Cloud
+        <text
+          x="117"
+          y="40"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          Безопасность кода и Cloud
         </text>
       </g>
 
       {/* Dynamic Inspector Box for Selected Track */}
-      <g transform="translate(25, 156)">
+      <g transform="translate(25, 158)">
         <rect
           x="0"
           y="0"
           width="750"
           height="100"
-          rx="6"
-          fill={currentTrack.bgColor}
+          rx="8"
+          fill="var(--bg-surface)"
           stroke={currentTrack.borderColor}
           strokeWidth="1.5"
         />
+        <rect x="0" y="10" width="3" height="80" rx="1" fill={currentTrack.color} />
+
         {/* Title */}
-        <text x="20" y="26" fill={currentTrack.color} fontSize="14" fontWeight="bold" fontFamily="monospace">
+        <text
+          x="20"
+          y="26"
+          fill={currentTrack.color}
+          fontSize="14"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
           {currentTrack.title}
         </text>
         {/* Roles */}
-        <text x="20" y="50" fill="#ffffff" fontSize="13" fontFamily="monospace">
-          <tspan fill="#8899a6">Позиции: </tspan>{currentTrack.roles}
+        <text x="20" y="49" fill="var(--text-primary)" fontSize="13" fontFamily="var(--font-sans)">
+          <tspan fill="var(--text-muted)">Позиции: </tspan>
+          {currentTrack.roles}
         </text>
         {/* Stack */}
-        <text x="20" y="70" fill="#ffffff" fontSize="13" fontFamily="monospace">
-          <tspan fill="#8899a6">Стек: </tspan>{currentTrack.stack}
+        <text x="20" y="69" fill="var(--text-primary)" fontSize="13" fontFamily="var(--font-mono)">
+          <tspan fill="var(--text-muted)" fontFamily="var(--font-sans)">Стек: </tspan>
+          {currentTrack.stack}
         </text>
         {/* Certs */}
-        <text x="20" y="90" fill="#ffb000" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          <tspan fill="#8899a6">Сертификации: </tspan>{currentTrack.certs}
+        <text
+          x="20"
+          y="89"
+          fill="var(--status-warn)"
+          fontSize="13"
+          fontWeight="500"
+          fontFamily="var(--font-mono)"
+        >
+          <tspan fill="var(--text-muted)" fontFamily="var(--font-sans)">Сертификации: </tspan>
+          {currentTrack.certs}
         </text>
       </g>
 
-      {/* Connecting Tree Lines from Level 1 to Selected Track */}
-      <line x1="400" y1="262" x2="400" y2="280" stroke={currentTrack.borderColor} strokeWidth="2" strokeDasharray="3 3" />
+      {/* Connecting Tree Line from Level 1 to Selected Track */}
+      <line
+        x1="400"
+        y1="258"
+        x2="400"
+        y2="280"
+        stroke={currentTrack.borderColor}
+        strokeWidth="1.5"
+        strokeDasharray="4 3"
+      />
 
       {/* ================= LEVEL 1: FOUNDATION (BOTTOM) ================= */}
       <g transform="translate(25, 280)">
-        <rect x="0" y="0" width="750" height="56" rx="6" fill="var(--bg-surface)" stroke="var(--accent)" strokeWidth="1.5" />
-        <text x="375" y="24" textAnchor="middle" fill="var(--accent)" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          ▲ LEVEL 1: IT &amp; CYBERSECURITY FOUNDATION (БАЗОВЫЙ УРОВЕНЬ)
+        <rect
+          x="0"
+          y="0"
+          width="750"
+          height="56"
+          rx="8"
+          fill="var(--bg-terminal)"
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+        />
+        <text
+          x="375"
+          y="23"
+          textAnchor="middle"
+          fill="var(--accent)"
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Уровень 1 · Базовый фундамент ИТ и ИБ
         </text>
-        <text x="375" y="44" textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="monospace">
-          Стек: Linux CLI • Модель OSI / TCP/IP • Python/Bash • Git • Базовые уязвимости OWASP
+        <text
+          x="375"
+          y="43"
+          textAnchor="middle"
+          fill="var(--text-secondary)"
+          fontSize="12"
+          fontFamily="var(--font-sans)"
+        >
+          Стек: Linux CLI · Модель OSI / TCP-IP · Python/Bash · Git · Базовые уязвимости OWASP
         </text>
       </g>
     </svg>

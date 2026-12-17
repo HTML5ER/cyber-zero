@@ -113,9 +113,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Privilege Escalation Detection (SUID)',
       'Forensic Reporting'
     ],
-    color: 'text-purple-400',
-    borderColor: 'border-purple-400/50',
-    bgColor: 'bg-purple-400/10',
+    color: 'text-[var(--text-primary)]',
+    borderColor: 'border-[var(--border-strong)]',
+    bgColor: 'bg-[var(--bg-elevated)]',
     requirements: {
       minXp: 3200,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],
@@ -161,9 +161,9 @@ export const RANKS_REGISTRY: RankDefinition[] = [
       'Incident Command Leadership',
       'Full-Spectrum Defense'
     ],
-    color: 'text-[var(--accent-bright)]',
-    borderColor: 'border-[var(--accent-bright)]/60 shadow-[0_0_15px_var(--accent-glow)]',
-    bgColor: 'bg-[var(--accent-bright)]/15',
+    color: 'text-[var(--accent)]',
+    borderColor: 'border-[var(--accent)]/40',
+    bgColor: 'bg-[var(--accent)]/10',
     requirements: {
       minXp: 10000,
       requiredModules: ['mod_01_need_for_cybersecurity', 'mod_02_attacks_concepts_techniques'],

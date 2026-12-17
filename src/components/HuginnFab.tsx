@@ -57,7 +57,7 @@ export const HuginnFab: React.FC = () => {
   });
 
   const tierInfo = getHuginnTierInfo(user.rank);
-  const quotePool = context.quotes.length > 0 ? context.quotes : ['HUGINN // ONLINE'];
+  const quotePool = context.quotes.length > 0 ? context.quotes : ['На связи.'];
   const activeQuote =
     overrideState?.message ?? quotePool[quoteIndex % quotePool.length];
   const activeEmotion: HuginnEmotion = overrideState?.emotion ?? context.emotion;
@@ -107,7 +107,7 @@ export const HuginnFab: React.FC = () => {
   };
 
   const handleNextThought = () => {
-    sound.playBeep(920, 0.05);
+    sound.playBeep(920, 0.04);
     setOverrideState(null);
     setQuoteIndex((prev) => (prev + 1) % quotePool.length);
   };
@@ -116,7 +116,7 @@ export const HuginnFab: React.FC = () => {
     const msg = HUGINN_FEED_QUOTES[feedIndexRef.current % HUGINN_FEED_QUOTES.length];
     feedIndexRef.current += 1;
     pokeTimestampsRef.current = [];
-    sound.playBeep(1180, 0.06);
+    sound.playBeep(1180, 0.05);
     setOverrideState({ emotion: 'proud', message: msg });
   };
 
@@ -133,7 +133,7 @@ export const HuginnFab: React.FC = () => {
       if (pokeEmotion === 'glitch') {
         sound.playError();
       } else {
-        sound.playBeep(440, 0.06);
+        sound.playBeep(440, 0.05);
       }
       setOverrideState({ emotion: pokeEmotion, message: msg });
       return;
@@ -147,28 +147,28 @@ export const HuginnFab: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="fixed bottom-20 right-3 md:bottom-6 md:right-6 z-40 flex flex-col items-end gap-2"
+      className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2"
     >
       {isOpen && (
         <div
           role="dialog"
-          aria-label="HUGINN // RECON_AI"
-          className="w-[min(calc(100vw-1.5rem),340px)] bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-strong)] rounded shadow-2xl p-3 space-y-3"
+          aria-label="Huginn — помощник"
+          className="w-[min(calc(100vw-2rem),352px)] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl shadow-lg p-4 space-y-4 transition-[transform,opacity] duration-200"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2 h-2 rounded-full flex-shrink-0 ${
                   context.needsAttention
-                    ? 'bg-[var(--status-danger)] animate-pulse'
+                    ? 'bg-[var(--status-danger)]'
                     : 'bg-[var(--accent)]'
                 }`}
               />
-              <span className="font-mono text-xs font-bold text-[var(--accent)] truncate">
-                HUGINN // RECON_AI
+              <span className="font-sans text-sm font-medium text-[var(--text-primary)] truncate">
+                Huginn
               </span>
-              <span className="font-mono text-xs text-[var(--text-secondary)] border border-[var(--border-subtle)] bg-[var(--bg-terminal)] px-1.5 py-0.5 rounded flex-shrink-0">
+              <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)] border border-[var(--border-subtle)] bg-[var(--bg-terminal)] px-2 py-0.5 rounded-md flex-shrink-0">
                 T{tierInfo.tier}
               </span>
             </div>
@@ -176,9 +176,9 @@ export const HuginnFab: React.FC = () => {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Закрыть подсказку Хугина"
-              className="min-h-[44px] min-w-[44px] -mr-1.5 -my-1.5 flex items-center justify-center rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer transition-colors"
+              className="min-h-[44px] min-w-[44px] -mr-2 -my-2 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer transition-colors duration-150"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
 
@@ -188,7 +188,7 @@ export const HuginnFab: React.FC = () => {
               type="button"
               onClick={handleAvatarPoke}
               aria-label="Погладить или переключить реплику Хугина"
-              className="flex-shrink-0 p-1.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--accent)] cursor-pointer transition-colors"
+              className="flex-shrink-0 p-1 rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer transition-colors duration-150 active:scale-[0.98]"
             >
               <HuginnAvatar
                 size="md"
@@ -200,47 +200,47 @@ export const HuginnFab: React.FC = () => {
             </button>
 
             <div className="flex-1 min-w-0 space-y-2">
-              <p className="font-sans text-sm leading-snug text-[var(--text-primary)]">
+              <p className="font-sans text-sm leading-relaxed text-[var(--text-primary)]">
                 {activeQuote}
               </p>
-              <div className="font-mono text-xs text-[var(--text-secondary)]">
-                HP {user.lives}/{user.maxLives} · {user.streak}д · {trackLabel}
+              <div className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                HP {user.lives}/{user.maxLives} · {user.streak} дн. · {trackLabel}
               </div>
             </div>
           </div>
 
           {/* Footer actions */}
-          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--border-subtle)]">
+          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={handleNextThought}
-              className="min-h-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-primary)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-sans text-xs font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
             >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <RefreshCw className="w-4 h-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
               <span>Ещё мысль</span>
             </button>
             <button
               type="button"
               onClick={handleFeedPacket}
-              className="min-h-[44px] px-2.5 py-1.5 rounded bg-[var(--accent)]/15 border border-[var(--border-strong)] hover:bg-[var(--accent)]/25 text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:bg-[var(--bg-terminal)] text-[var(--text-primary)] font-sans text-xs font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
             >
-              <Cpu className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <Cpu className="w-4 h-4 shrink-0 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
               <span>Угостить пакетом</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Floating Action Button */}
+      {/* Low-profile Matte Dock Button */}
       <button
         type="button"
         onClick={handleToggle}
         aria-label="Открыть помощника Хугина"
         aria-expanded={isOpen}
-        className="relative min-h-[52px] min-w-[52px] p-1 rounded bg-[var(--bg-surface)]/95 border border-[var(--border-strong)] hover:border-[var(--accent)] shadow-lg backdrop-blur flex items-center justify-center cursor-pointer transition-colors"
+        className="relative w-11 h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] shadow-lg flex items-center justify-center cursor-pointer transition-colors duration-150 active:scale-[0.98]"
       >
         <HuginnAvatar
-          size="sm"
+          size="xs"
           emotion={activeEmotion}
           rank={user.rank}
           track={user.selectedTrack}
@@ -249,7 +249,7 @@ export const HuginnFab: React.FC = () => {
         {context.needsAttention && (
           <span
             data-testid="huginn-attention-dot"
-            className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--status-danger)] animate-pulse"
+            className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--status-danger)] ring-2 ring-[var(--bg-base)]"
           />
         )}
       </button>

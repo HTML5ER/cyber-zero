@@ -218,7 +218,9 @@ export function formatAnonymousFieldReport(snapshot: TmaDiagnosticsSnapshot): st
       uniqueNodesCompleted: snapshot.funnel.uniqueNodesCompleted,
       incidentApproved: snapshot.funnel.incidentApproved,
       incidentRejected: snapshot.funnel.incidentRejected,
-      totalEventsRecorded: snapshot.funnel.totalEventsRecorded
+      totalEventsRecorded: snapshot.funnel.totalEventsRecorded,
+      firstTouchRef: snapshot.funnel.firstTouchRef,
+      lastTouchRef: snapshot.funnel.lastTouchRef
     }
   };
 

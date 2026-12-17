@@ -24,6 +24,8 @@ interface Particle {
   radius: number;
 }
 
+const DEFAULT_ACCENT_RGB = '234, 136, 70';
+
 export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
   archetype,
   activeStageIdx,
@@ -58,7 +60,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
     { x: 720, y: 300, speed: 0.8, radius: 1.4 }
   ]);
   const scanLineYRef = useRef<number>(0);
-  const accentRgbRef = useRef<string>('0, 230, 118');
+  const accentRgbRef = useRef<string>(DEFAULT_ACCENT_RGB);
 
   // Pause / Unpause SVG SMIL animations on child SVG element
   useEffect(() => {
@@ -78,7 +80,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
     }
   }, [isPlaying, archetype, activeStageIdx]);
 
-  // Background HTML5 Canvas with Oscilloscope Grid & Particle Pulse (JSDOM-safe)
+  // Background HTML5 Canvas with Subtle Instrument Grid & Telemetry Sweep (JSDOM-safe)
   useEffect(() => {
     if (
       typeof window === 'undefined' ||
@@ -104,7 +106,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
     const readAccentRgb = () => {
       const target = containerRef.current ?? document.documentElement;
       const val = getComputedStyle(target).getPropertyValue('--accent-rgb').trim();
-      accentRgbRef.current = val || '0, 230, 118';
+      accentRgbRef.current = val || DEFAULT_ACCENT_RGB;
     };
 
     readAccentRgb();
@@ -114,8 +116,8 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
       ctx.clearRect(0, 0, 800, 360);
       const rgb = accentRgbRef.current;
 
-      // Subtle oscilloscope matrix grid
-      ctx.strokeStyle = `rgba(${rgb}, 0.05)`;
+      // Subtle engineering coordinate grid
+      ctx.strokeStyle = `rgba(${rgb}, 0.04)`;
       ctx.lineWidth = 1;
       for (let x = 0; x < 800; x += 40) {
         ctx.beginPath();
@@ -130,15 +132,15 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
         ctx.stroke();
       }
 
-      // Sweeping radar beam line
-      ctx.strokeStyle = `rgba(${rgb}, 0.1)`;
+      // Quiet telemetry sweep line
+      ctx.strokeStyle = `rgba(${rgb}, 0.08)`;
       ctx.beginPath();
       ctx.moveTo(0, scanLineYRef.current);
       ctx.lineTo(800, scanLineYRef.current);
       ctx.stroke();
 
-      // Atmospheric cyber particles
-      ctx.fillStyle = `rgba(${rgb}, 0.25)`;
+      // Restrained instrument particles
+      ctx.fillStyle = `rgba(${rgb}, 0.18)`;
       for (const p of particles) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
@@ -154,7 +156,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
       }
 
       if (isPlaying) {
-        scanLineYRef.current = (scanLineYRef.current + 1.2) % 360;
+        scanLineYRef.current = (scanLineYRef.current + 1.0) % 360;
         animId = requestAnimationFrame(render);
       }
     };
@@ -212,7 +214,7 @@ export const CyberVisualScene: React.FC<CyberVisualSceneProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-[800/360] max-h-[440px] rounded overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-terminal)] shadow-[0_0_25px_var(--accent-glow)]"
+      className="relative w-full aspect-[800/360] max-h-[440px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-terminal)]"
     >
       {/* Background HTML5 Canvas Layer */}
       <canvas

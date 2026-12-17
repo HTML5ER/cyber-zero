@@ -27,10 +27,10 @@ interface MediaSimCardProps {
 }
 
 const SCAN_STATES = [
-  { label: '[SCANNING... 045%]', color: 'text-[var(--status-info)]', border: 'border-[var(--status-info)]/40' },
-  { label: '[LOCKING TARGET]', color: 'text-[var(--status-warn)]', border: 'border-[var(--status-warn)]/40' },
-  { label: '[HOST DETECTED!]', color: 'text-[var(--accent)]', border: 'border-[var(--accent)]/40' },
-  { label: '[ANALYZING PACKETS]', color: 'text-[var(--status-danger)]', border: 'border-[var(--status-danger)]/40' },
+  { label: 'Сканирование · 045%', color: 'text-[var(--status-info)]', border: 'border-[var(--status-info)]/30' },
+  { label: 'Захват цели', color: 'text-[var(--status-warn)]', border: 'border-[var(--status-warn)]/30' },
+  { label: 'Узел обнаружен', color: 'text-[var(--accent)]', border: 'border-[var(--accent)]/30' },
+  { label: 'Анализ пакетов', color: 'text-[var(--status-danger)]', border: 'border-[var(--status-danger)]/30' }
 ];
 
 function parseTacticalStages(visualDescription?: string): string[] {
@@ -74,7 +74,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
   lessonTitle,
   onNext,
   onPrev,
-  nextLabel = 'ПЕРЕЙТИ К ПРАКТИКУМУ'
+  nextLabel = 'Перейти к практикуму'
 }) => {
   const [frameIdx, setFrameIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -132,81 +132,94 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
   };
 
   return (
-    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4 shadow-[0_0_20px_var(--accent-glow)]">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6 space-y-4">
       {/* Top Simulation Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Radio className="w-5 h-5 text-[var(--accent)] animate-pulse" />
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--accent)] animate-ping" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 mt-1">
+            <Radio className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
           </div>
-          <div>
-            <span className="text-xs font-mono tracking-widest text-[var(--accent)] uppercase font-bold block">
-              // ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ // БРИФИНГ
+          <div className="min-w-0">
+            <span className="text-xs font-mono text-[var(--accent)] font-medium block">
+              Тактическая симуляция · Брифинг
             </span>
-            <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase font-mono">
+            <h3 className="text-base font-semibold text-[var(--text-primary)] font-sans leading-snug">
               {lessonTitle}
             </h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="inline-flex items-center gap-1.5 text-xs font-mono bg-[var(--accent)]/10 text-[var(--accent)] px-2.5 py-1 rounded border border-[var(--border-strong)] font-bold tracking-wider">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{mediaSpec.durationSec} SEC SIM</span>
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <span className="inline-flex items-center gap-2 text-xs font-mono tabular-nums bg-[var(--bg-elevated)] text-[var(--text-secondary)] px-3 py-1 rounded-md border border-[var(--border-subtle)] font-medium">
+            <Clock className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span>{mediaSpec.durationSec} sec sim</span>
           </span>
         </div>
       </div>
 
       {/* Visual Reconstruction Header */}
-      <div className="flex items-center justify-between text-xs font-mono font-bold text-[var(--text-secondary)]">
-        <div className="flex items-center gap-1.5">
-          <Cpu className="w-3.5 h-3.5 text-[var(--status-info)]" />
-          <span>ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА:</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          <span className="font-medium text-[var(--text-secondary)]">
+            Визуальная реконструкция инцидента
+          </span>
         </div>
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span className={`px-2 py-0.5 rounded border bg-[var(--bg-terminal)] ${currentState.border} ${currentState.color} font-bold`}>
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-2 py-1 rounded-md border bg-[var(--bg-terminal)] font-mono text-xs tabular-nums font-medium ${currentState.border} ${currentState.color}`}
+          >
             {currentState.label}
           </span>
         </div>
       </div>
 
       {/* Interactive Controls & Telemetry Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)]">
         {/* Playback Controls */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleTogglePause}
             title={isPaused ? 'Возобновить симуляцию' : 'Приостановить симуляцию'}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--status-info)]/40 text-[var(--status-info)] hover:bg-[var(--status-info)]/20 text-xs font-mono cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)] text-xs font-medium cursor-pointer transition-colors active:scale-[0.98]"
           >
-            {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            <span>{isPaused ? 'PLAY' : 'PAUSE'}</span>
+            {isPaused ? (
+              <Play className="w-4 h-4 text-[var(--accent)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Pause className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            <span>{isPaused ? 'Запуск' : 'Пауза'}</span>
           </button>
           <button
             type="button"
             onClick={handleStepFrame}
             title="Следующий кадр"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] text-xs font-mono cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] text-xs font-medium cursor-pointer transition-colors active:scale-[0.98]"
           >
-            <SkipForward className="w-3.5 h-3.5" />
+            <SkipForward className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <span className="hidden sm:inline">Следующий кадр</span>
           </button>
         </div>
 
         {/* Telemetry and Stage Indicator */}
-        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[var(--text-secondary)]">
-          <span className="text-[var(--status-info)] font-bold flex items-center gap-1">
-            <Crosshair className="w-3.5 h-3.5 text-[var(--status-info)] animate-spin" />
-            ASCII RADAR 360°
+        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[var(--text-secondary)] tabular-nums">
+          <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
+            <Crosshair className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span>Радар 360°</span>
           </span>
-          <span className="text-[var(--text-secondary)] flex items-center gap-1">
-            <Activity className="w-3.5 h-3.5 text-[var(--status-info)]" />
-            <span>PKT: <span className="text-[var(--status-info)] font-bold">{packetCounter}</span>/s</span>
+          <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
+            <Activity className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              Пакеты:{' '}
+              <span className="text-[var(--text-primary)] font-medium tabular-nums">
+                {packetCounter}
+              </span>
+              /с
+            </span>
           </span>
-          <span className="text-[var(--text-primary)] font-bold border-l border-[var(--border-subtle)] pl-2">
-            ЭТАП {stages.length > 0 ? safeStageIdx + 1 : 0} ИЗ {stages.length}
+          <span className="text-[var(--text-primary)] font-medium border-l border-[var(--border-subtle)] pl-3 tabular-nums">
+            Этап {stages.length > 0 ? safeStageIdx + 1 : 0} из {stages.length}
           </span>
         </div>
       </div>
@@ -222,7 +235,7 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
 
       {/* Stage Chips for Direct Stage Navigation */}
       {stages.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {stages.map((_, idx) => {
             const isActive = idx === safeStageIdx;
             return (
@@ -233,13 +246,13 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
                   sound.playBeep(1000, 0.02);
                   setActiveStageIdx(idx);
                 }}
-                className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer border ${
+                className={`px-3 py-1 rounded-md text-xs font-mono font-medium tabular-nums transition-colors cursor-pointer border active:scale-[0.98] ${
                   isActive
-                    ? 'bg-[var(--bg-elevated)] border-[var(--accent)] text-[var(--accent)] shadow-[0_0_8px_var(--accent-glow)]'
+                    ? 'bg-[var(--bg-elevated)] border-[var(--accent)]/60 text-[var(--accent)]'
                     : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                [STAGE {String(idx + 1).padStart(2, '0')}]
+                Этап {String(idx + 1).padStart(2, '0')}
               </button>
             );
           })}
@@ -247,19 +260,21 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
       )}
 
       {/* Scene Telemetry & Tactical Stage Cards */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-mono font-bold text-[var(--text-secondary)]">
-          <div className="flex items-center gap-1.5 text-[var(--status-info)]">
-            <Terminal className="w-3.5 h-3.5" />
-            <span>ТЕЛЕМЕТРИЯ СЦЕНЫ // СИНХРОНИЗАЦИЯ</span>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span className="font-medium text-[var(--text-secondary)]">
+              Телеметрия сцены · Синхронизация
+            </span>
           </div>
           <span className="text-xs text-[var(--text-muted)] font-mono">
-            АРХЕТИП: [{archetype.toUpperCase()}]
+            Схема: {archetype}
           </span>
         </div>
 
         {/* Tactical Stage Cards - CRITICAL: All parts of visualDescription are always in DOM */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {stages.map((stageText, idx) => {
             const isActive = idx === safeStageIdx;
             const handleSelectStage = () => {
@@ -278,19 +293,25 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
                     handleSelectStage();
                   }
                 }}
-                className={`p-2.5 rounded text-xs transition-all cursor-pointer border ${
+                className={`relative overflow-hidden p-3 rounded-xl text-xs transition-colors cursor-pointer border ${
                   isActive
-                    ? 'bg-[var(--bg-elevated)] border-[var(--accent)] text-[var(--text-primary)] shadow-[0_0_10px_var(--accent-glow)]'
+                    ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]'
                     : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <div className="flex items-center justify-between font-mono text-xs font-bold mb-1">
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 bottom-0 w-0.5 bg-[var(--accent)]"
+                  />
+                )}
+                <div className="flex items-center justify-between font-mono text-xs font-medium mb-2 tabular-nums">
                   <span className={isActive ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}>
-                    ФАЗА {String(idx + 1).padStart(2, '0')}
+                    Фаза {String(idx + 1).padStart(2, '0')}
                   </span>
                   {isActive && (
-                    <span className="text-xs bg-[var(--accent)]/20 text-[var(--accent)] px-1 rounded">
-                      ACTIVE
+                    <span className="text-xs bg-[var(--accent)]/15 text-[var(--accent)] px-2 py-1 rounded-md font-sans font-medium">
+                      Активна
                     </span>
                   )}
                 </div>
@@ -305,37 +326,32 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
 
       {/* Voiceover Transcript Box */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-mono font-bold text-[var(--text-secondary)]">
-          <div className="flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO:</span>
-          </div>
-          {/* Animated audio bars indicator */}
-          <div className="flex items-end gap-0.5 h-3">
-            <span className="w-1 bg-[var(--accent)] h-2 animate-pulse" />
-            <span className="w-1 bg-[var(--accent)] h-3 animate-pulse delay-75" />
-            <span className="w-1 bg-[var(--accent)] h-1.5 animate-pulse delay-150" />
-            <span className="w-1 bg-[var(--accent)] h-2.5 animate-pulse delay-100" />
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <span className="font-medium text-[var(--text-secondary)]">
+              Расшифровка голосового канала Zero
+            </span>
           </div>
         </div>
 
-        <div className="p-3.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] font-sans leading-relaxed relative">
-          <p className="italic">«{mediaSpec.voiceoverText}»</p>
+        <div className="p-4 rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] font-sans leading-relaxed">
+          <p>«{mediaSpec.voiceoverText}»</p>
         </div>
       </div>
 
       {/* Navigation Controls */}
-      <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
         <button
           type="button"
           onClick={() => {
             sound.playBeep(900, 0.04);
             onPrev();
           }}
-          className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer transition-colors active:scale-[0.98]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>НАЗАД К ТЕОРИИ</span>
+          <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          <span>Назад к теории</span>
         </button>
 
         <button
@@ -344,10 +360,10 @@ export const MediaSimCard: React.FC<MediaSimCardProps> = ({
             sound.playBeep(1200, 0.04);
             onNext();
           }}
-          className="flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-4 py-2 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+          className="inline-flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] font-medium px-4 py-2 min-h-[44px] rounded-lg text-xs hover:bg-white transition-colors cursor-pointer active:scale-[0.98]"
         >
           <span>{nextLabel}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
     </div>

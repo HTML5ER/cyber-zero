@@ -86,7 +86,7 @@ describe('Stage 2 Specialization Branching UI', () => {
       expect(screen.getByText('BLUE TEAM')).toBeInTheDocument();
       expect(screen.getByText('RED TEAM')).toBeInTheDocument();
       expect(screen.getByText('PURPLE')).toBeInTheDocument();
-      expect(screen.getByText('ПО ПРОФИЛЮ')).toBeInTheDocument();
+      expect(screen.getByText(/По профилю/i)).toBeInTheDocument();
       expect(screen.getByText(/Выбор мягкий/i)).toBeInTheDocument();
 
       fireEvent.click(screen.getByText('RED TEAM'));
@@ -163,18 +163,18 @@ describe('Stage 2 Specialization Branching UI', () => {
         </GameProvider>
       );
 
-      // Red track after M11+M12 auto-focuses M13, while M15 is badged ДОП.
-      expect(screen.getByText(/ФЛАГМАНСКИЙ МОДУЛЬ 13/i)).toBeInTheDocument();
-      expect(screen.getByText('ДОП.')).toBeInTheDocument();
+      // Red track after M11+M12 auto-focuses M13, while M15 is badged Доп.
+      expect(screen.getByText(/Модуль 13 · Сектор 2/i)).toBeInTheDocument();
+      expect(screen.getByText('Доп.')).toBeInTheDocument();
 
-      // Switch to BLUE -> auto-focuses M15, and M13/M14 become ДОП.
+      // Switch to BLUE -> auto-focuses M15, and M13/M14 become Доп.
       fireEvent.click(screen.getByRole('button', { name: 'BLUE' }));
-      expect(screen.getByText(/ФЛАГМАНСКИЙ МОДУЛЬ 15/i)).toBeInTheDocument();
-      expect(screen.getAllByText('ДОП.').length).toBe(2);
+      expect(screen.getByText(/Модуль 15 · Сектор 2/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Доп.').length).toBe(2);
 
       // Soft choice: M13 slot is still clickable!
       fireEvent.click(screen.getByRole('button', { name: /M13/i }));
-      expect(screen.getByText(/ФЛАГМАНСКИЙ МОДУЛЬ 13/i)).toBeInTheDocument();
+      expect(screen.getByText(/Модуль 13 · Сектор 2/i)).toBeInTheDocument();
     });
   });
 

@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
-import { RefreshCw, X, Play, ChevronDown, ChevronUp, Cpu } from 'lucide-react';
+import React, { useContext, useRef, useState } from 'react';
+import { RefreshCw, X, ChevronDown, ChevronUp, Cpu } from 'lucide-react';
 import { GameContext } from '../context/useGame';
 import { sound } from '../utils/soundEffects';
 import { HuginnAvatar } from './HuginnAvatar';
@@ -62,89 +62,56 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
   const tierInfo = getHuginnTierInfo(user.rank);
 
   const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
+  const [dismissedCustomMessage, setDismissedCustomMessage] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [overrideState, setOverrideState] = useState<{
     emotion: HuginnEmotion;
     message: string;
   } | null>(null);
-  const [displayedText, setDisplayedText] = useState('');
 
   const pokeTimestampsRef = useRef<number[]>([]);
   const pokeIndexRef = useRef(0);
   const feedIndexRef = useRef(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastSoundAtRef = useRef(0);
 
   const baseEmotion: HuginnEmotion = emotion
     ? mapLegacyEmotion(emotion)
     : context.emotion;
 
   const activeEmotion: HuginnEmotion = overrideState?.emotion ?? baseEmotion;
-  const quotePool = context.quotes.length > 0 ? context.quotes : ['HUGINN // ONLINE'];
+  const quotePool = context.quotes.length > 0 ? context.quotes : ['На связи.'];
+  const activeCustomMessage = !dismissedCustomMessage ? customMessage : undefined;
   const fullText =
     overrideState?.message ??
-    customMessage ??
+    activeCustomMessage ??
     quotePool[currentQuoteIndex % quotePool.length];
 
-  const [prevFullText, setPrevFullText] = useState(fullText);
-  if (fullText !== prevFullText) {
-    setPrevFullText(fullText);
-    setDisplayedText('');
-  }
-
-  // Clear override if customMessage or event changes
+  // Clear override and custom-message dismissal when customMessage, event, or screen changes
   const contextKey = `${customMessage ?? ''}::${event ?? ''}::${screen}`;
   const [prevContextKey, setPrevContextKey] = useState(contextKey);
   if (contextKey !== prevContextKey) {
     setPrevContextKey(contextKey);
     if (overrideState) setOverrideState(null);
+    if (dismissedCustomMessage) setDismissedCustomMessage(false);
     setCurrentQuoteIndex(0);
   }
 
-  // Typewriter effect driving 'talking' beak animation
-  useEffect(() => {
-    let idx = 0;
-
-    timerRef.current = setInterval(() => {
-      if (idx < fullText.length) {
-        setDisplayedText(fullText.slice(0, idx + 1));
-        const now = Date.now();
-        if (idx % 3 === 0 && now - lastSoundAtRef.current >= 85) {
-          sound.playKeyClick();
-          lastSoundAtRef.current = now;
-        }
-        idx++;
-      } else {
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-      }
-    }, 28);
-
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [fullText]);
-
-  const finishTypingNow = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    setDisplayedText(fullText);
-  };
-
   const handleNextQuote = () => {
-    if (displayedText.length < fullText.length) {
-      finishTypingNow();
+    const hadOverride = overrideState !== null;
+    setOverrideState(null);
+    sound.playBeep(920, 0.04);
+
+    if (customMessage && !dismissedCustomMessage) {
+      setDismissedCustomMessage(true);
+      const nextIdx =
+        quotePool.length > 1 && quotePool[0] === customMessage ? 1 : 0;
+      setCurrentQuoteIndex(nextIdx);
       return;
     }
-    setOverrideState(null);
-    sound.playBeep(920, 0.05);
+
+    if (hadOverride && customMessage) {
+      setDismissedCustomMessage(true);
+    }
+
     setCurrentQuoteIndex((prev) => (prev + 1) % quotePool.length);
   };
 
@@ -161,7 +128,7 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
       if (pokeEmotion === 'glitch') {
         sound.playError();
       } else {
-        sound.playBeep(440, 0.06);
+        sound.playBeep(440, 0.05);
       }
       setOverrideState({ emotion: pokeEmotion, message: msg });
       return;
@@ -174,7 +141,7 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
     const msg = HUGINN_FEED_QUOTES[feedIndexRef.current % HUGINN_FEED_QUOTES.length];
     feedIndexRef.current += 1;
     pokeTimestampsRef.current = [];
-    sound.playBeep(1180, 0.06);
+    sound.playBeep(1180, 0.05);
     setOverrideState({ emotion: 'proud', message: msg });
   };
 
@@ -185,67 +152,56 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
     }
   };
 
-  const isTyping = displayedText.length < fullText.length;
-  const avatarEmotion: HuginnEmotion =
-    isTyping && activeEmotion === 'idle' ? 'talking' : activeEmotion;
+  const isAlert = activeEmotion === 'angry' || activeEmotion === 'glitch';
+  const leftBarClass = isAlert
+    ? 'border-l-2 border-l-[var(--status-danger)]'
+    : 'border-l-2 border-l-[var(--accent)]';
 
   const renderCompactStrip = (visibilityClass: string) => (
     <div
       onKeyDown={handleContainerKeyDown}
-      className={`${visibilityClass} border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 rounded min-h-[72px] flex items-center gap-3 ${inline ? 'w-full' : ''}`}
+      className={`${visibilityClass} bg-[var(--bg-surface)] border border-[var(--border-subtle)] ${leftBarClass} px-4 py-3 rounded-xl grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 ${inline ? 'w-full' : ''}`}
     >
       <button
         type="button"
         onClick={handleAvatarPoke}
-        aria-label="Переключить мысль HUGINN"
-        title="Кликни на Хугина, чтобы переключить мысль"
-        className="relative flex-shrink-0 min-w-[44px] min-h-[44px] p-1 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] hover:border-[var(--accent)] flex items-center justify-center cursor-pointer transition-colors"
+        aria-label="Переключить мысль Huginn"
+        title="Нажмите на Huginn, чтобы переключить заметку"
+        className="col-start-1 row-start-1 sm:row-span-2 self-center relative flex-shrink-0 min-w-[44px] min-h-[44px] p-1 rounded-lg bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-center cursor-pointer transition-colors duration-150 active:scale-[0.98]"
       >
         <HuginnAvatar
           size="sm"
-          emotion={avatarEmotion}
+          emotion={activeEmotion}
           rank={user.rank}
           track={user.selectedTrack}
           interactive
         />
         {context.needsAttention && (
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--status-danger)] animate-pulse" />
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--status-danger)] ring-2 ring-[var(--bg-surface)]" />
         )}
       </button>
 
-      <div
-        onClick={() => {
-          if (displayedText.length < fullText.length) {
-            finishTypingNow();
-          } else {
-            handleNextQuote();
-          }
-        }}
-        className="flex-1 min-w-0 cursor-pointer"
-      >
-        <div className="flex items-center gap-2 mb-0.5">
-          <span className="font-mono text-xs font-bold text-[var(--accent)] uppercase tracking-wider truncate">
-            HUGINN // RECON_AI
-          </span>
-          <span className="hidden sm:inline font-mono text-xs text-[var(--text-secondary)]">
-            {context.badgeText}
-          </span>
-        </div>
-        <p className="font-sans text-sm leading-snug text-[var(--text-primary)] line-clamp-2">
-          {displayedText}
-          <span className="inline-block w-1.5 h-3.5 bg-[var(--accent)] ml-1 align-middle animate-blink" />
-        </p>
+      <div className="col-start-2 row-start-1 min-w-0 flex flex-wrap items-center gap-2">
+        <span className="font-sans text-sm font-medium text-[var(--text-primary)] truncate">
+          Huginn
+        </span>
+        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] bg-[var(--bg-terminal)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md flex-shrink-0">
+          T{tierInfo.tier}
+        </span>
+        <span className="font-sans text-xs text-[var(--text-secondary)] truncate">
+          {context.badgeText}
+        </span>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-shrink-0">
+      <div className="col-start-3 row-start-1 sm:row-span-2 self-center flex items-center gap-2 flex-shrink-0">
         {showFeedButton && (
           <button
             type="button"
             onClick={handleFeedPacket}
             aria-label="Угостить Хугина SYN-пакетом"
-            className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-sans text-xs font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
           >
-            <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+            <Cpu className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <span className="hidden sm:inline">Пакет</span>
           </button>
         )}
@@ -253,21 +209,23 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
         <button
           type="button"
           onClick={handleNextQuote}
-          aria-label="Перезагрузить мысль HUGINN"
-          className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          aria-label="Перезагрузить мысль Huginn"
+          className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-sans text-xs font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
         >
-          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">[TAB]</span>
+          <RefreshCw className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          <kbd className="hidden sm:inline-flex items-center font-mono text-xs text-[var(--text-muted)] bg-[var(--bg-terminal)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md">
+            Tab
+          </kbd>
         </button>
 
         {!compact && (
           <button
             type="button"
             onClick={() => setMobileExpanded(true)}
-            aria-label="Развернуть панель HUGINN"
-            className="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer transition-colors"
+            aria-label="Развернуть панель Huginn"
+            className="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 active:scale-[0.98]"
           >
-            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+            <ChevronDown className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
 
@@ -275,12 +233,21 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Скрыть HUGINN"
-            className="min-h-[44px] min-w-[44px] p-2 rounded border border-[var(--border-subtle)] text-[var(--status-danger)] hover:bg-[var(--status-danger)]/15 flex items-center justify-center cursor-pointer transition-colors"
+            aria-label="Скрыть Huginn"
+            className="min-h-[44px] min-w-[44px] p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:border-[var(--border-strong)] flex items-center justify-center cursor-pointer transition-colors duration-150 active:scale-[0.98]"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
+      </div>
+
+      <div
+        onClick={handleNextQuote}
+        className="col-span-3 sm:col-span-1 sm:col-start-2 row-start-2 min-w-0 border-t border-[var(--border-subtle)] pt-2 sm:border-t-0 sm:pt-0 cursor-pointer"
+      >
+        <p className="font-sans text-sm leading-relaxed text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 break-words">
+          {fullText}
+        </p>
       </div>
     </div>
   );
@@ -295,105 +262,101 @@ export const ConstructZero: React.FC<ConstructZeroProps> = ({
 
       <div
         onKeyDown={handleContainerKeyDown}
-        className={`${mobileExpanded ? 'block' : 'hidden sm:block'} border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 rounded relative ${inline ? 'w-full' : 'my-3'}`}
+        className={`${mobileExpanded ? 'block' : 'hidden sm:block'} bg-[var(--bg-surface)] border border-[var(--border-subtle)] ${leftBarClass} p-5 rounded-2xl relative ${inline ? 'w-full' : 'my-4'}`}
       >
-        {/* Top Header Tag */}
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 mb-2.5 text-xs font-mono tracking-wider">
+        {/* Header Row */}
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 mb-4 gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`inline-block w-2 h-2 animate-pulse rounded-full flex-shrink-0 ${
+              className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${
                 context.needsAttention ? 'bg-[var(--status-danger)]' : 'bg-[var(--accent)]'
               }`}
             />
-            <span className="font-bold text-[var(--accent)] uppercase truncate">
-              HUGINN // RECON_AI
+            <span className="font-sans text-sm font-medium text-[var(--text-primary)] truncate">
+              Huginn
+            </span>
+            <span className="font-sans text-xs text-[var(--text-secondary)] truncate">
+              {context.badgeText}
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-xs text-[var(--text-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded bg-[var(--bg-terminal)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md bg-[var(--bg-terminal)]">
               T{tierInfo.tier} · {tierInfo.titleRu}
             </span>
             {mobileExpanded && (
               <button
                 type="button"
                 onClick={() => setMobileExpanded(false)}
-                aria-label="Свернуть панель HUGINN"
-                className="sm:hidden min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded flex items-center justify-center cursor-pointer"
+                aria-label="Свернуть панель Huginn"
+                className="sm:hidden min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 rounded-lg flex items-center justify-center cursor-pointer transition-colors duration-150"
               >
-                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                <ChevronUp className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
             {onDismiss && (
               <button
                 type="button"
                 onClick={onDismiss}
-                aria-label="Скрыть HUGINN"
-                className="min-h-[44px] min-w-[44px] text-[var(--status-danger)] hover:bg-[var(--status-danger)]/20 px-2 py-1 rounded text-xs font-mono font-bold transition-colors flex items-center justify-center cursor-pointer"
+                aria-label="Скрыть Huginn"
+                className="min-h-[44px] min-w-[44px] text-[var(--text-secondary)] hover:text-[var(--status-danger)] p-2 rounded-lg transition-colors duration-150 flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3">
-          {/* Interactive SVG Cyber-Raven Avatar */}
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+          {/* Interactive Obsidian Raven Portrait */}
           <button
             type="button"
             onClick={handleAvatarPoke}
-            aria-label="Переключить мысль HUGINN"
-            title="Кликни на Хугина, чтобы переключить мысль"
-            className="cursor-pointer group flex-shrink-0 select-none bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--accent)] p-2.5 rounded transition-all duration-200 text-center w-full sm:w-[144px] flex flex-col items-center justify-center gap-1.5"
+            aria-label="Переключить мысль Huginn"
+            title="Нажмите на Huginn, чтобы переключить заметку"
+            className="cursor-pointer group flex-shrink-0 select-none bg-[var(--bg-terminal)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-3 rounded-xl transition-colors duration-150 active:scale-[0.98] flex flex-col items-center justify-center gap-2"
           >
             <HuginnAvatar
               size="md"
-              emotion={avatarEmotion}
+              emotion={activeEmotion}
               rank={user.rank}
               track={user.selectedTrack}
               interactive
             />
-            <div className="text-xs text-[var(--text-secondary)] font-mono uppercase tracking-tight group-hover:text-[var(--accent)] flex items-center justify-center gap-1">
-              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-              <span>РЕПЛИКА</span>
-            </div>
           </button>
 
-          {/* Dialogue Box */}
-          <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch">
+          {/* Dialogue Body */}
+          <div className="flex-1 min-w-0 w-full flex flex-col justify-between self-stretch gap-3">
             <div
-              onClick={() => {
-                if (displayedText.length < fullText.length) {
-                  finishTypingNow();
-                }
-              }}
-              className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-3 rounded font-sans text-sm leading-relaxed text-[var(--text-primary)] relative min-h-[96px] flex flex-col justify-start cursor-pointer"
+              onClick={handleNextQuote}
+              className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-4 rounded-xl font-sans text-sm leading-relaxed text-[var(--text-primary)] min-h-[88px] flex flex-col justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]"
             >
-              <div>
-                <span className="text-[var(--accent)] font-mono font-bold mr-1.5">&gt;&gt;</span>
-                {displayedText}
-                <span className="inline-block w-2 h-3.5 bg-[var(--accent)] ml-1 align-middle animate-blink" />
-              </div>
+              <p className="break-words">{fullText}</p>
             </div>
 
-            <div className="flex flex-wrap justify-between items-center gap-2 mt-2 text-xs text-[var(--text-secondary)] font-mono">
-              <span className="text-[var(--text-secondary)]">{context.badgeText}</span>
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <span className="font-sans text-xs text-[var(--text-muted)]">
+                Нажмите на текст или Tab для следующей заметки
+              </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleFeedPacket}
-                  className="min-h-[44px] px-3 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  aria-label="Угостить Хугина SYN-пакетом"
+                  className="min-h-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-sans text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
                 >
-                  <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Cpu className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} aria-hidden="true" />
                   <span>Пакет</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleNextQuote}
-                  aria-label="Перезагрузить мысль HUGINN"
-                  className="min-h-[44px] px-3 py-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  aria-label="Перезагрузить мысль Huginn"
+                  className="min-h-[44px] px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-sans text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>[TAB]</span>
+                  <RefreshCw className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
+                  <kbd className="font-mono text-xs text-[var(--text-muted)] bg-[var(--bg-terminal)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md">
+                    Tab
+                  </kbd>
                 </button>
               </div>
             </div>

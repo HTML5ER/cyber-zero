@@ -1,6 +1,8 @@
 export const TELEMETRY_STORAGE_KEY = 'cyberzero_funnel_telemetry_v1';
 export const MAX_TELEMETRY_EVENTS = 100;
 const MAX_UNIQUE_NODES = 200;
+const MAX_REF_BUCKETS = 25;
+const REF_TOKEN_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
 export type TelemetryTrack = 'core' | 'blue' | 'red' | 'purple';
 export type FunnelEventName =
@@ -24,6 +26,12 @@ export interface FunnelEventProps {
   scorePct?: number;
   mode?: FunnelEventMode;
   durationSec?: number;
+  ref?: string;
+}
+
+export interface CampaignDeepLink {
+  casePayload: string | null;
+  ref: string | null;
 }
 
 export interface FunnelEventRecord {
@@ -43,6 +51,9 @@ export interface FunnelSummary {
   bufferLength: number;
   firstEventAt: number | null;
   lastEventAt: number | null;
+  firstTouchRef: string | null;
+  lastTouchRef: string | null;
+  refCounts: Record<string, number>;
 }
 
 interface StoredTelemetryState {
@@ -55,6 +66,9 @@ interface StoredTelemetryState {
   totalEventsRecorded: number;
   firstEventAt: number | null;
   lastEventAt: number | null;
+  firstTouchRef: string | null;
+  lastTouchRef: string | null;
+  refCounts: Record<string, number>;
   events: FunnelEventRecord[];
 }
 
@@ -108,8 +122,116 @@ const createEmptyState = (): StoredTelemetryState => ({
   totalEventsRecorded: 0,
   firstEventAt: null,
   lastEventAt: null,
+  firstTouchRef: null,
+  lastTouchRef: null,
+  refCounts: {},
   events: []
 });
+
+export function sanitizeRefToken(raw?: string | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || !REF_TOKEN_RE.test(trimmed)) return null;
+  return trimmed.toLowerCase();
+}
+
+function splitStartPayload(rawPayload: string | null): CampaignDeepLink {
+  if (!rawPayload) return { casePayload: null, ref: null };
+  const trimmed = rawPayload.trim();
+  if (!trimmed) return { casePayload: null, ref: null };
+
+  // Pattern 1: pure campaign ref -> "ref_reels_stuxnet"
+  if (trimmed.startsWith('ref_')) {
+    return {
+      casePayload: null,
+      ref: sanitizeRefToken(trimmed.slice(4))
+    };
+  }
+
+  // Pattern 2: combined deep-link -> "<case_id>__ref_<source>"
+  const refMarkerIdx = trimmed.indexOf('__ref_');
+  if (refMarkerIdx > 0) {
+    const casePart = trimmed.slice(0, refMarkerIdx).trim();
+    const refPart = trimmed.slice(refMarkerIdx + 6).trim();
+    return {
+      casePayload: casePart || null,
+      ref: sanitizeRefToken(refPart)
+    };
+  }
+
+  return { casePayload: trimmed, ref: null };
+}
+
+function readQueryParam(queryLike: string, key: string): string | null {
+  if (!queryLike) return null;
+  const normalized = queryLike.replace(/^[?#]/, '');
+  if (!normalized) return null;
+  const re = new RegExp(`(?:^|&)${key}=([^&]*)`);
+  const match = normalized.match(re);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+
+export function parseCampaignDeepLink(input?: {
+  search?: string;
+  hash?: string;
+  tgStartParam?: string | null;
+}): CampaignDeepLink {
+  const search = input?.search ?? (typeof window !== 'undefined' ? window.location.search : '');
+  const hash = input?.hash ?? (typeof window !== 'undefined' ? window.location.hash : '');
+  let tgStartParam = input?.tgStartParam ?? null;
+
+  if (tgStartParam === null && typeof window !== 'undefined') {
+    try {
+      const tg = (window as unknown as {
+        Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } };
+      }).Telegram?.WebApp;
+      tgStartParam = tg?.initDataUnsafe?.start_param ?? null;
+    } catch {
+      tgStartParam = null;
+    }
+  }
+
+  const explicitRef =
+    sanitizeRefToken(readQueryParam(search, 'ref')) ||
+    sanitizeRefToken(readQueryParam(search, 'utm_source')) ||
+    sanitizeRefToken(readQueryParam(hash, 'ref')) ||
+    sanitizeRefToken(readQueryParam(hash, 'utm_source'));
+
+  let rawTarget: string | null =
+    readQueryParam(search, 'case') ||
+    readQueryParam(search, 'startapp') ||
+    readQueryParam(search, 'tgWebAppStartParam') ||
+    readQueryParam(hash, 'case') ||
+    readQueryParam(hash, 'startapp') ||
+    readQueryParam(hash, 'tgWebAppStartParam');
+
+  if (!rawTarget && hash) {
+    const cleanHash = hash.startsWith('#') ? hash.slice(1) : hash;
+    if (
+      cleanHash.startsWith('case_') ||
+      cleanHash.startsWith('c_') ||
+      cleanHash.startsWith('dossier_') ||
+      cleanHash.startsWith('ref_')
+    ) {
+      rawTarget = cleanHash;
+    }
+  }
+
+  if (!rawTarget && tgStartParam) {
+    rawTarget = tgStartParam;
+  }
+
+  const parsedTarget = splitStartPayload(rawTarget);
+  return {
+    casePayload: parsedTarget.casePayload,
+    ref: explicitRef ?? parsedTarget.ref
+  };
+}
 
 const sanitizeEventProps = (raw?: FunnelEventProps): FunnelEventProps => {
   if (!raw || typeof raw !== 'object') {
@@ -164,6 +286,11 @@ const sanitizeEventProps = (raw?: FunnelEventProps): FunnelEventProps => {
 
   if (typeof raw.durationSec === 'number' && Number.isFinite(raw.durationSec)) {
     clean.durationSec = Math.max(0, Math.round(raw.durationSec));
+  }
+
+  const cleanRef = sanitizeRefToken(raw.ref);
+  if (cleanRef) {
+    clean.ref = cleanRef;
   }
 
   return clean;
@@ -222,6 +349,22 @@ const normalizeStoredState = (parsed: unknown): StoredTelemetryState => {
         .slice(-MAX_TELEMETRY_EVENTS)
     : [];
 
+  const refCounts: Record<string, number> = {};
+  if (obj.refCounts && typeof obj.refCounts === 'object') {
+    for (const [rawKey, rawVal] of Object.entries(obj.refCounts)) {
+      const cleanKey = sanitizeRefToken(rawKey);
+      if (
+        cleanKey &&
+        typeof rawVal === 'number' &&
+        Number.isFinite(rawVal) &&
+        rawVal > 0 &&
+        Object.keys(refCounts).length < MAX_REF_BUCKETS
+      ) {
+        refCounts[cleanKey] = Math.trunc(rawVal);
+      }
+    }
+  }
+
   return {
     version: 1,
     counts,
@@ -247,6 +390,9 @@ const normalizeStoredState = (parsed: unknown): StoredTelemetryState => {
       typeof obj.lastEventAt === 'number' && Number.isFinite(obj.lastEventAt)
         ? obj.lastEventAt
         : null,
+    firstTouchRef: sanitizeRefToken(obj.firstTouchRef),
+    lastTouchRef: sanitizeRefToken(obj.lastTouchRef),
+    refCounts,
     events
   };
 };
@@ -357,6 +503,19 @@ export function trackEvent(
     }
   }
 
+  if (sanitizedProps.ref) {
+    state.firstTouchRef = state.firstTouchRef ?? sanitizedProps.ref;
+    state.lastTouchRef = sanitizedProps.ref;
+    if (event === 'app_open') {
+      if (
+        sanitizedProps.ref in state.refCounts ||
+        Object.keys(state.refCounts).length < MAX_REF_BUCKETS
+      ) {
+        state.refCounts[sanitizedProps.ref] = (state.refCounts[sanitizedProps.ref] ?? 0) + 1;
+      }
+    }
+  }
+
   state.events.push(record);
   if (state.events.length > MAX_TELEMETRY_EVENTS) {
     state.events = state.events.slice(-MAX_TELEMETRY_EVENTS);
@@ -391,7 +550,10 @@ export function getFunnelSummary(): FunnelSummary {
     totalEventsRecorded: state.totalEventsRecorded,
     bufferLength: state.events.length,
     firstEventAt: state.firstEventAt,
-    lastEventAt: state.lastEventAt
+    lastEventAt: state.lastEventAt,
+    firstTouchRef: state.firstTouchRef,
+    lastTouchRef: state.lastTouchRef,
+    refCounts: { ...state.refCounts }
   };
 }
 

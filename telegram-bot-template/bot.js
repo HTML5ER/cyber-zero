@@ -2,7 +2,7 @@
 // Установка зависимостей: npm install
 // Запуск: npm start (или node bot.js)
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Bot, InlineKeyboard } from 'grammy';
@@ -67,11 +67,74 @@ if (!WEB_APP_URL.startsWith('https://')) {
 
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID?.trim() || '';
 const DEEP_LINK_RE = /^[a-zA-Z0-9_-]{3,128}$/;
+const REF_TOKEN_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const REF_STATS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), 'ref-stats.json');
 
-function buildWebAppUrl(casePayload) {
+/**
+ * Разбирает payload команды /start:
+ * - "ref_reels_01" -> { casePayload: null, ref: "reels_01" }
+ * - "case_linux_suid_cron__ref_reels_02" -> { casePayload: "case_linux_suid_cron", ref: "reels_02" }
+ * - "case_linux_suid_cron" -> { casePayload: "case_linux_suid_cron", ref: null }
+ */
+function parseStartPayload(raw) {
+  const payload = typeof raw === 'string' ? raw.trim() : '';
+  if (!payload || !DEEP_LINK_RE.test(payload)) {
+    return { casePayload: null, ref: null };
+  }
+
+  if (payload.startsWith('ref_')) {
+    const candidate = payload.slice(4);
+    return {
+      casePayload: null,
+      ref: REF_TOKEN_RE.test(candidate) ? candidate.toLowerCase() : null
+    };
+  }
+
+  const refIdx = payload.indexOf('__ref_');
+  if (refIdx > 0) {
+    const casePart = payload.slice(0, refIdx);
+    const refPart = payload.slice(refIdx + 6);
+    return {
+      casePayload: DEEP_LINK_RE.test(casePart) ? casePart : null,
+      ref: REF_TOKEN_RE.test(refPart) ? refPart.toLowerCase() : null
+    };
+  }
+
+  return { casePayload: payload, ref: null };
+}
+
+function loadRefStats() {
+  try {
+    if (!existsSync(REF_STATS_PATH)) return {};
+    const parsed = JSON.parse(readFileSync(REF_STATS_PATH, 'utf8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed;
+    }
+  } catch {
+    // Ignore corrupt stats file
+  }
+  return {};
+}
+
+const refStats = loadRefStats();
+
+function recordRefHit(ref) {
+  const bucket = ref || 'direct';
+  refStats[bucket] = (Number(refStats[bucket]) || 0) + 1;
+  try {
+    writeFileSync(REF_STATS_PATH, JSON.stringify(refStats, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[!] Не удалось сохранить ref-stats.json:', err instanceof Error ? err.message : err);
+  }
+}
+
+function buildWebAppUrl({ casePayload, ref }) {
   const url = new URL(WEB_APP_URL);
   if (casePayload && DEEP_LINK_RE.test(casePayload)) {
     url.searchParams.set('case', casePayload);
+  }
+  if (ref && REF_TOKEN_RE.test(ref)) {
+    url.searchParams.set('ref', ref);
   }
   return url.toString();
 }
@@ -94,37 +157,55 @@ bot.catch((err) => {
 });
 
 bot.command('start', async (ctx) => {
-  const payload = typeof ctx.match === 'string' ? ctx.match.trim() : '';
-  const hasValidCase = DEEP_LINK_RE.test(payload);
-  const targetUrl = buildWebAppUrl(hasValidCase ? payload : undefined);
+  const { casePayload, ref } = parseStartPayload(ctx.match);
+  recordRefHit(ref);
 
-  const buttonLabel = hasValidCase
-    ? `⚡ ОТКРЫТЬ КЕЙС [${payload}] // HUGINN ⚡`
-    : '⚡ ЗАПУСТИТЬ ТЕРМИНАЛ // CYBER_ZERO ⚡';
+  const targetUrl = buildWebAppUrl({ casePayload, ref });
+  const buttonLabel = casePayload
+    ? `Открыть дело (${casePayload})`
+    : 'Открыть рабочую станцию CyberZero';
   const keyboard = new InlineKeyboard().webApp(buttonLabel, targetUrl);
 
-  const caseLine = hasValidCase
-    ? `\n🎯 Перехвачен deep-link кейса: \`${payload}\`. Кнопка ниже откроет его напрямую.\n`
+  const caseLine = casePayload
+    ? `\nПередан диплинк на дело \`${casePayload}\`. Кнопка ниже откроет его сразу в рабочей станции.\n`
     : '';
 
   await ctx.reply(
-    `[HUGINN // RECON_AI :: CYBER//ZERO]\n\n` +
-      `Кар. Снова ты. Ладно, перья отряхнул — погнали в сеть.\n` +
-      `Я Хугин, твой бортовой разведчик в терминале CYBER//ZERO: модули, инциденты, VFS-песочница и блиц-проверки уже прогреты.\n` +
+    `CYBERZERO · Huginn\n\n` +
+      `Рабочая станция готова. Внутри: 15 модулей по ИБ, разборы реальных атак («Чёрный архив»), SIEM-логи с VFS-терминалом и блиц-тренировки CLI.\n` +
       `${caseLine}\n` +
-      `Жми кнопку ниже, пока я не передумал тебе подсказывать.\n` +
-      `Нужна справка или хочешь сдать баг-репорт — жми /help.`,
+      `Откройте приложение кнопкой ниже. Команды и обратная связь — /help.`,
     { reply_markup: keyboard }
+  );
+});
+
+bot.command('stats', async (ctx) => {
+  const chatId = String(ctx.chat?.id ?? '');
+  if (!ADMIN_CHAT_ID || chatId !== ADMIN_CHAT_ID) {
+    return;
+  }
+
+  const entries = Object.entries(refStats).sort((a, b) => Number(b[1]) - Number(a[1]));
+  if (entries.length === 0) {
+    await ctx.reply('CYBERZERO · Статистика источников\n\nПереходов пока не зафиксировано.');
+    return;
+  }
+
+  const total = entries.reduce((sum, [, count]) => sum + Number(count), 0);
+  const lines = entries.slice(0, 25).map(([source, count]) => `• ${source}: ${count}`);
+  await ctx.reply(
+    `CYBERZERO · Статистика источников (/start)\n\n` +
+      `Всего запусков: ${total}\n` +
+      `${lines.join('\n')}`
   );
 });
 
 bot.command('help', async (ctx) => {
   await ctx.reply(
-    `[HUGINN // СПРАВКА ПО КОМАНДАМ]\n\n` +
-      `• /start — запустить терминал CYBER//ZERO (поддерживает /start <case_id> для прямого открытия инцидента).\n` +
-      `• /feedback <текст> — отправить баг-репорт, отзыв или диагностический JSON из профиля.\n` +
-      `• /help — эта памятка.\n\n` +
-      `Внутри Mini App тебя ждут учебные треки, расследование инцидентов, встроенная VFS CLI-песочница и я — Хугин, который следит, чтобы ты не натворил глупостей.`
+    `CYBERZERO · Справка\n\n` +
+      `• /start — открыть рабочую станцию (поддерживает /start <case_id>, /start ref_<source> и /start <case_id>__ref_<source>).\n` +
+      `• /feedback <текст> — отправить баг-репорт, идею или диагностический JSON из раздела «Досье».\n` +
+      `• /help — эта памятка.`
   );
 });
 

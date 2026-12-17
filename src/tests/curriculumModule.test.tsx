@@ -1154,8 +1154,8 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
         const finishLessonBtn = screen.getByRole('button', { name: /ЗАВЕРШИТЬ УРОК/i });
         fireEvent.click(finishLessonBtn);
 
-        // Lesson complete summary screen -> click СЛЕДУЮЩИЙ ШАГ
-        expect(screen.getByText(/\/\/ УРОК УСПЕШНО ОСВОЕН/i)).toBeDefined();
+        // Lesson complete summary screen -> click Следующий шаг
+        expect(screen.getByText(/Урок успешно освоен/i)).toBeDefined();
         const nextStepBtn = screen.getByRole('button', { name: /СЛЕДУЮЩИЙ ШАГ/i });
         fireEvent.click(nextStepBtn);
 
@@ -1743,7 +1743,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       fireEvent.click(m04Btn);
 
       // Card updates to Module 4
-      expect(screen.getByText('Защита организации')).toBeDefined();
+      expect(screen.getByRole('heading', { name: 'Защита организации' })).toBeDefined();
       expect(screen.getByText(/Архитектура NGFW, IDS\/IPS, AAA, SIEM, NetFlow/i)).toBeDefined();
       expect(screen.getByText(/ОТКРЫТЬ МОДУЛЬ 4/i)).toBeDefined();
 
@@ -1763,7 +1763,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
 
       // Check M05 button is active and interactive
       const m05Btn = screen.getByRole('button', { name: /M05/i });
-      expect(m05Btn.textContent).toContain('АКТИВ');
+      expect(m05Btn.textContent).toContain('Актив');
       expect(m05Btn.textContent).not.toContain('СКОРО');
 
       // Click M05 tab
@@ -1800,18 +1800,18 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       // Progress counter shows 5 / 5 modules
       expect(screen.getByText(/ПРОГРЕСС: 5 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
 
-      // All 5 chips show СДАН
+      // All 5 chips show Сдан
       const m01Btn = screen.getByRole('button', { name: /M01/i });
       const m02Btn = screen.getByRole('button', { name: /M02/i });
       const m03Btn = screen.getByRole('button', { name: /M03/i });
       const m04Btn = screen.getByRole('button', { name: /M04/i });
       const m05Btn = screen.getByRole('button', { name: /M05/i });
 
-      expect(m01Btn.textContent).toContain('СДАН');
-      expect(m02Btn.textContent).toContain('СДАН');
-      expect(m03Btn.textContent).toContain('СДАН');
-      expect(m04Btn.textContent).toContain('СДАН');
-      expect(m05Btn.textContent).toContain('СДАН');
+      expect(m01Btn.textContent).toContain('Сдан');
+      expect(m02Btn.textContent).toContain('Сдан');
+      expect(m03Btn.textContent).toContain('Сдан');
+      expect(m04Btn.textContent).toContain('Сдан');
+      expect(m05Btn.textContent).toContain('Сдан');
 
       // Sector 1 tab is unlocked and displays code SEC-1
       const sec1Tab = screen.getByRole('button', { name: /SEC-1/i });

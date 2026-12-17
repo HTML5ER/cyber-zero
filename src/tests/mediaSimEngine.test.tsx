@@ -195,21 +195,21 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
       );
 
       // Initially at stage 0 (Blue Team)
-      expect(screen.getByText(/BLUE TEAM \/\/ DEFENSE & SOC/i)).toBeDefined();
+      expect(screen.getByText(/Blue Team — Defense & SOC/i)).toBeDefined();
 
-      // Find STAGE 02 chip
-      const stageChips = screen.getAllByText(/\[STAGE 02\]/i);
+      // Find stage 02 chip
+      const stageChips = screen.getAllByText(/Этап 02/i);
       expect(stageChips.length).toBeGreaterThanOrEqual(1);
       fireEvent.click(stageChips[0]);
 
       // Stage 1 corresponds to Red Team
-      expect(screen.getByText(/RED TEAM \/\/ OFFENSIVE & PENTEST/i)).toBeDefined();
+      expect(screen.getByText(/Red Team — Offensive & Pentest/i)).toBeDefined();
 
-      // Clicking STAGE 03 chip corresponds to DevSecOps
-      const stage03Chips = screen.getAllByText(/\[STAGE 03\]/i);
+      // Clicking stage 03 chip corresponds to DevSecOps
+      const stage03Chips = screen.getAllByText(/Этап 03/i);
       if (stage03Chips.length > 0) {
         fireEvent.click(stage03Chips[0]);
-        expect(screen.getByText(/DEVSECOPS \/\/ APPSEC & CLOUD/i)).toBeDefined();
+        expect(screen.getByText(/DevSecOps — AppSec & Cloud/i)).toBeDefined();
       }
     });
 
@@ -227,7 +227,7 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
       // User manually clicks Red Team
       const trackRed = screen.getByTestId('track-red');
       fireEvent.click(trackRed);
-      expect(screen.getByText(/RED TEAM \/\/ OFFENSIVE & PENTEST/i)).toBeDefined();
+      expect(screen.getByText(/Red Team — Offensive & Pentest/i)).toBeDefined();
 
       // Next frame button advances stage, resetting manual override and updating track
       const stepBtn = screen.getByTitle('Следующий кадр');
@@ -315,17 +315,17 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
 
       // Click Red Team track
       fireEvent.click(trackRed);
-      expect(screen.getByText(/RED TEAM \/\/ OFFENSIVE & PENTEST/i)).toBeDefined();
+      expect(screen.getByText(/Red Team — Offensive & Pentest/i)).toBeDefined();
       expect(screen.getAllByText(/OSCP/i).length).toBeGreaterThanOrEqual(1);
 
       // Click DevSecOps track
       fireEvent.click(trackSecEng);
-      expect(screen.getByText(/DEVSECOPS \/\/ APPSEC & CLOUD/i)).toBeDefined();
+      expect(screen.getByText(/DevSecOps — AppSec & Cloud/i)).toBeDefined();
       expect(screen.getAllByText(/AWS Security/i).length).toBeGreaterThanOrEqual(1);
 
       // Click Blue Team track
       fireEvent.click(trackBlue);
-      expect(screen.getByText(/BLUE TEAM \/\/ DEFENSE & SOC/i)).toBeDefined();
+      expect(screen.getByText(/Blue Team — Defense & SOC/i)).toBeDefined();
       expect(screen.getAllByText(/BTL1/i).length).toBeGreaterThanOrEqual(1);
     });
   });
@@ -365,7 +365,7 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
         />
       );
 
-      expect(screen.getByText('ЭТАП 0 ИЗ 0')).toBeDefined();
+      expect(screen.getByText('Этап 0 из 0')).toBeDefined();
 
       const stepBtn = screen.getByTitle('Следующий кадр');
       expect(() => fireEvent.click(stepBtn)).not.toThrow();
@@ -382,13 +382,13 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
         />
       );
 
-      const pauseBtn = screen.getByRole('button', { name: /PAUSE/i });
+      const pauseBtn = screen.getByRole('button', { name: /Пауза/i });
       fireEvent.click(pauseBtn);
 
-      const playBtn = screen.getByRole('button', { name: /PLAY/i });
+      const playBtn = screen.getByRole('button', { name: /Запуск/i });
       expect(playBtn).toBeDefined();
       fireEvent.click(playBtn);
-      expect(screen.getByRole('button', { name: /PAUSE/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /Пауза/i })).toBeDefined();
     });
 
     it('survives rapid repeated clicking of step, pause/play, and triggers without state desync', () => {
@@ -403,7 +403,7 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
       );
 
       const stepBtn = screen.getByTitle('Следующий кадр');
-      const pauseBtn = screen.getByRole('button', { name: /PAUSE/i });
+      const pauseBtn = screen.getByRole('button', { name: /Пауза/i });
       const triggerBtn = screen.getByTestId('trigger-virus-exe');
 
       // Rapidly interleave clicks
@@ -423,54 +423,54 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
         <WormVsVirusBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} />
       );
 
-      expect(screen.getByText(/СТАТУС: DORMANT \/\/ ЖДЕТ ЗАПУСКА/i)).toBeDefined();
+      expect(screen.getByText(/Статус: Dormant · ждёт запуска/i)).toBeDefined();
 
       // Trigger virus manually
       const triggerBtn = screen.getByTestId('trigger-virus-exe');
       fireEvent.click(triggerBtn);
-      expect(screen.getByText(/СТАТУС: INFECTED \/\/ PAYLOAD RUNNING/i)).toBeDefined();
+      expect(screen.getByText(/Статус: Infected · payload running/i)).toBeDefined();
 
       // Advance stage to 1 -> file virus remains DORMANT until clicked
       rerender(<WormVsVirusBlueprint activeStageIdx={1} totalStages={3} isPlaying={false} />);
-      expect(screen.getByText(/СТАТУС: DORMANT \/\/ ЖДЕТ ЗАПУСКА/i)).toBeDefined();
+      expect(screen.getByText(/Статус: Dormant · ждёт запуска/i)).toBeDefined();
 
       // Trigger virus at stage 1
       const triggerBtnStage1 = screen.getByTestId('trigger-virus-exe');
       fireEvent.click(triggerBtnStage1);
-      expect(screen.getByText(/СТАТУС: INFECTED \/\/ PAYLOAD RUNNING/i)).toBeDefined();
+      expect(screen.getByText(/Статус: Infected · payload running/i)).toBeDefined();
 
       // Return to stage 0 -> resets to DORMANT
       rerender(<WormVsVirusBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} />);
-      expect(screen.getByText(/СТАТУС: DORMANT \/\/ ЖДЕТ ЗАПУСКА/i)).toBeDefined();
+      expect(screen.getByText(/Статус: Dormant · ждёт запуска/i)).toBeDefined();
     });
 
     it('renders dynamic header in ArpMitmBlueprint for SPF/DKIM/DMARC vs ARP MITM', () => {
       const { rerender } = render(
         <ArpMitmBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} lessonTitle="8.3. Почтовые протоколы: SPF, DKIM и DMARC" />
       );
-      expect(screen.getByText('АНТИСПУФИНГ ПОЧТЫ // ВАЛИДАЦИЯ SPF, DKIM И DMARC')).toBeDefined();
+      expect(screen.getByText('Антиспуфинг почты — валидация SPF, DKIM и DMARC')).toBeDefined();
 
       rerender(
         <ArpMitmBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} lessonTitle="7.4. Сетевые атаки: ARP Spoofing" />
       );
-      expect(screen.getByText('L2 MITM ПЕРЕХВАТ // ARP SPOOFING & ТРАФИК-АНАЛИЗ')).toBeDefined();
+      expect(screen.getByText('L2 MITM перехват — ARP Spoofing и анализ трафика')).toBeDefined();
     });
 
     it('renders dynamic header in EncapsulationOsiBlueprint for WPA2/WPA3 and OAuth 2.0', () => {
       const { rerender } = render(
         <EncapsulationOsiBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} lessonTitle="3.1. Харденинг и защита Wi-Fi WPA2/WPA3" />
       );
-      expect(screen.getByText('БЕСПРОВОДНОЙ ПЕРИМЕТР // WPA2-PSK vs WPA3-SAE DRAGONFLY')).toBeDefined();
+      expect(screen.getByText('Беспроводной периметр — WPA2-PSK и WPA3-SAE Dragonfly')).toBeDefined();
 
       rerender(
         <EncapsulationOsiBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} lessonTitle="3.4. Авторизация OAuth 2.0" />
       );
-      expect(screen.getByText('АВТОРИЗАЦИЯ OAUTH 2.0 // ТОКЕНЫ И CONSENT-ФИШИНГ')).toBeDefined();
+      expect(screen.getByText('Авторизация OAuth 2.0 — токены и consent-фишинг')).toBeDefined();
 
       rerender(
         <EncapsulationOsiBlueprint activeStageIdx={0} totalStages={3} isPlaying={false} lessonTitle="6.2. Модель OSI и стек TCP/IP" />
       );
-      expect(screen.getByText('КОНВЕЙЕР ИНКАПСУЛЯЦИИ СЕТЕВОГО ПАКЕТА (OSI / TCP-IP)')).toBeDefined();
+      expect(screen.getByText('Конвейер инкапсуляции сетевого пакета (OSI / TCP-IP)')).toBeDefined();
     });
 
     it('finishes Cyber Blitz Sprint with positive score and records solved blitz without infinite loop', () => {
@@ -507,7 +507,7 @@ describe('CyberVisualScene Tactical Media Simulation Engine', () => {
       });
 
       // Verify sprint finished screen appears and no infinite loop occurred
-      expect(screen.getByText(/СПРИНТ 60 СЕКУНД ЗАВЕРШЕН!/i)).toBeDefined();
+      expect(screen.getByText(/Спринт 60 секунд заверш[её]н/i)).toBeDefined();
       vi.useRealTimers();
     });
   });

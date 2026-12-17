@@ -53,13 +53,13 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
       setScore((s) => s + 1);
       onZeroReact?.(
         'grinning',
-        `Улика локализована! Строка ${selectedLineIdx + 1} содержит критический индикатор или мисконфигурацию.`
+        `Улика локализована. Строка ${selectedLineIdx + 1} содержит критический индикатор или ошибку конфигурации.`
       );
     } else {
       sound.playError();
       onZeroReact?.(
         'angry',
-        `Ложная зацепка! Строка ${selectedLineIdx + 1} не является критической уликой. Обрати внимание на строку ${currentCase.targetLineIndex + 1}.`
+        `Ложная зацепка. Строка ${selectedLineIdx + 1} не является критической уликой — проверьте строку ${currentCase.targetLineIndex + 1}.`
       );
     }
   };
@@ -90,67 +90,86 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
     const passed = percentage >= 50;
 
     return (
-      <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center font-mono">
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-4 text-center">
         <div
-          className={`w-12 h-12 mx-auto rounded ${
-            passed
-              ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--accent)]'
-              : 'bg-[var(--status-danger)]/15 border-[var(--status-danger)] text-[var(--status-danger)]'
-          } border flex items-center justify-center`}
+          className={`w-12 h-12 mx-auto rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center ${
+            passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+          }`}
         >
-          {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
+          {passed ? (
+            <Award className="w-4 h-4" strokeWidth={1.5} />
+          ) : (
+            <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
+          )}
         </div>
-        <div>
-          <span className="text-xs text-[var(--accent)] tracking-widest uppercase block">
-            // LOG INSPECTOR LAB SUMMARY
+        <div className="space-y-1">
+          <span className="text-xs font-mono text-[var(--text-muted)] block">
+            Итоги инспекции логов
           </span>
-          <h3 className="text-base font-bold text-[var(--text-primary)] uppercase tracking-wider mt-1">
-            {passed ? 'АНАЛИЗ ЛОГОВ УСПЕШНО ЗАВЕРШЕН' : 'АТТЕСТАЦИЯ НЕ СДАНА (МЕНЕЕ 50%)'}
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            {passed ? 'Анализ логов завершён' : 'Аттестация не сдана (менее 50%)'}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)] font-sans mt-1">
+          <p className="text-sm text-[var(--text-secondary)]">
             Точно локализовано аномалий:{' '}
-            <span className={`font-mono font-bold ${passed ? 'text-[var(--accent)]' : 'text-[var(--status-danger)]'}`}>
+            <span
+              className={`font-mono tabular-nums font-medium ${
+                passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+              }`}
+            >
               {score}
             </span>{' '}
-            из <span className="font-mono">{interactive.cases.length} ({percentage}%)</span>
+            из{' '}
+            <span className="font-mono tabular-nums">
+              {interactive.cases.length} ({percentage}%)
+            </span>
           </p>
         </div>
 
-        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+        <div
+          className={`p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl text-xs sm:text-sm leading-relaxed ${
+            passed
+              ? 'text-[var(--text-primary)]'
+              : 'border-l-2 border-l-[var(--status-danger)] text-[var(--status-danger)]'
+          }`}
+        >
           {passed ? (
             percentage >= 80 ? (
               <p>
-                Превосходная зоркость форензик-аналитика! Ты безошибочно вычленяешь скрытые IoC, поддельные MAC-адреса и захардкоженные токены в массивах дампов.
+                Точная работа форензик-аналитика: скрытые индикаторы компрометации, аномальные адреса и утечки выделены верно.
               </p>
             ) : (
               <p>
-                Минимальный зачет получен! Ты находишь ключевые аномалии, но продолжай тренировать скорость анализа сырых дампов.
+                Минимальный зачёт получен. Вы находите ключевые аномалии, но стоит закрепить чтение сырых дампов.
               </p>
             )
           ) : (
-            <p className="text-[var(--status-danger)]">
-              Порог не пройден (требуется {'>='} 50%). Для перехода дальше повтори практикум и безошибочно выдели улики.
+            <p>
+              Порог не пройден (требуется не менее 50%). Для перехода дальше повторите практикум и точно выделите улики.
             </p>
           )}
         </div>
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             type="button"
             onClick={handleRestart}
-            className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className={`${
+              passed
+                ? 'flex-1 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                : 'w-full bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white'
+            } min-h-[44px] py-2 px-4 rounded-lg text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            ПОВТОРИТЬ АНАЛИЗ
+            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+            Повторить анализ
           </button>
           {passed && (
             <button
               type="button"
               onClick={onComplete}
-              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold hover:bg-[var(--accent-bright)] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+              className="flex-1 min-h-[44px] py-2 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
             >
-              ПРОДОЛЖИТЬ
-              <ArrowRight className="w-3.5 h-3.5" />
+              Продолжить
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>
@@ -161,56 +180,52 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
   const isRed = currentCase.affinityTag === 'red';
 
   return (
-    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4 font-mono">
+    <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6 rounded-2xl space-y-4">
       {/* Top Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <FileCode className="w-4 h-4 text-[var(--accent)]" />
-          <span className="text-xs font-bold text-[var(--text-primary)] tracking-wider uppercase">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <FileCode className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
             {interactive.title}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-xs font-bold px-2 py-0.5 rounded border ${
-              isRed
-                ? 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--status-danger)]'
-                : 'bg-[var(--accent)]/10 border-[var(--border-strong)] text-[var(--accent)]'
-            }`}
-          >
-            {isRed ? 'RED RECON // LEAK' : 'BLUE FORENSICS // IOC'}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 text-xs font-mono px-2 py-1 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isRed ? 'bg-[var(--status-danger)]' : 'bg-[var(--status-info)]'
+              }`}
+            />
+            {isRed ? 'Red Recon · утечка' : 'Blue Forensics · IoC'}
           </span>
-          <span className="text-xs text-[var(--accent)] bg-[var(--bg-terminal)] px-2 py-0.5 rounded border border-[var(--border-subtle)] font-bold">
-            КЕЙС {currentCaseIdx + 1} / {interactive.cases.length}
+          <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)] bg-[var(--bg-terminal)] px-2 py-1 rounded-md border border-[var(--border-subtle)]">
+            Кейс {currentCaseIdx + 1} / {interactive.cases.length}
           </span>
         </div>
       </div>
 
       {/* Case Briefing */}
-      <div className="space-y-1.5">
-        <h4 className="text-sm font-bold text-[var(--text-primary)] font-sans">{currentCase.title}</h4>
-        <p className="text-xs text-[var(--text-secondary)] font-sans leading-relaxed">
+      <div className="space-y-2">
+        <h4 className="text-sm sm:text-base font-medium text-[var(--text-primary)]">
+          {currentCase.title}
+        </h4>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
           {currentCase.briefing}
         </p>
       </div>
 
-      {/* Pseudo-terminal / Log Viewer Window */}
-      <div className="rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] overflow-hidden space-y-0">
-        {/* Terminal Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[var(--status-danger)] inline-block" />
-              <span className="w-2 h-2 rounded-full bg-[var(--status-warn)] inline-block" />
-              <span className="w-2 h-2 rounded-full bg-[var(--status-success)] inline-block" />
-            </span>
-            <span className="text-[var(--accent)] font-bold text-xs flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
+      {/* Log Viewer Window */}
+      <div className="rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)] overflow-hidden">
+        {/* Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <FileText className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+            <span className="font-mono font-medium text-[var(--text-primary)] truncate">
               {currentCase.artifactName}
             </span>
           </div>
-          <span className="text-[var(--text-muted)] text-xs uppercase tracking-wider">
-            КЛИКНИ ПО СТРОКЕ С УЛИКОЙ / IOC
+          <span className="text-xs text-[var(--text-muted)]">
+            Выберите строку с уликой или IoC
           </span>
         </div>
 
@@ -220,18 +235,22 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
             const isSelected = selectedLineIdx === idx;
             const isTargetLine = idx === currentCase.targetLineIndex;
 
-            let rowClass = 'hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer';
+            let rowClass =
+              'hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer';
 
             if (isAnswered) {
               if (isTargetLine) {
-                rowClass = 'bg-[var(--status-success)]/20 text-[var(--status-success)] font-bold border-l-4 border-l-[var(--status-success)]';
+                rowClass =
+                  'bg-[var(--bg-elevated)] text-[var(--status-success)] font-medium border-l-2 border-l-[var(--status-success)]';
               } else if (isSelected && !isTargetLine) {
-                rowClass = 'bg-[var(--status-danger)]/20 text-[var(--status-danger)] font-bold border-l-4 border-l-[var(--status-danger)]';
+                rowClass =
+                  'bg-[var(--bg-elevated)] text-[var(--status-danger)] font-medium border-l-2 border-l-[var(--status-danger)]';
               } else {
-                rowClass = 'text-[var(--text-muted)] opacity-60';
+                rowClass = 'text-[var(--text-muted)] opacity-50';
               }
             } else if (isSelected) {
-              rowClass = 'bg-[var(--accent)]/20 text-[var(--text-primary)] font-bold border-l-4 border-l-[var(--accent)]';
+              rowClass =
+                'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border-l-2 border-l-[var(--accent)] cursor-pointer';
             }
 
             return (
@@ -246,19 +265,25 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
                     handleSelectLine(idx);
                   }
                 }}
-                className={`flex items-start gap-3 py-1.5 px-3 transition-colors ${rowClass}`}
+                className={`min-h-[44px] flex items-start gap-3 py-3 px-4 transition-colors ${rowClass}`}
               >
-                <span className="w-6 text-[var(--text-muted)] text-right select-none font-mono flex-shrink-0 text-xs pt-0.5">
+                <span className="w-6 text-[var(--text-muted)] text-right select-none font-mono tabular-nums shrink-0 text-xs">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
-                <pre className="font-mono text-left whitespace-pre-wrap break-all flex-1 m-0">
+                <pre className="font-mono text-left whitespace-pre-wrap break-all flex-1 m-0 leading-relaxed">
                   {line}
                 </pre>
                 {isAnswered && isTargetLine && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)] flex-shrink-0 mt-0.5" />
+                  <CheckCircle2
+                    className="w-4 h-4 text-[var(--status-success)] shrink-0"
+                    strokeWidth={1.5}
+                  />
                 )}
                 {isAnswered && isSelected && !isTargetLine && (
-                  <XCircle className="w-3.5 h-3.5 text-[var(--status-danger)] flex-shrink-0 mt-0.5" />
+                  <XCircle
+                    className="w-4 h-4 text-[var(--status-danger)] shrink-0"
+                    strokeWidth={1.5}
+                  />
                 )}
               </div>
             );
@@ -268,70 +293,82 @@ export const LogInspectorLab: React.FC<LogInspectorLabProps> = ({
 
       {/* Confirmation & Explanation Box */}
       {!isAnswered ? (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-          <span className="text-xs font-sans text-[var(--text-secondary)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+          <span className="text-xs sm:text-sm text-[var(--text-secondary)] tabular-nums">
             {selectedLineIdx !== null
-              ? `Выбрана строка ${selectedLineIdx + 1}. Готов зафиксировать улику?`
-              : 'Выдели подозрительную строку в дампе выше'}
+              ? `Выбрана строка ${selectedLineIdx + 1}. Подтвердите выбор улики.`
+              : 'Выделите подозрительную строку в дампе выше'}
           </span>
           <button
             type="button"
             disabled={selectedLineIdx === null}
             onClick={handleConfirmClue}
-            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-5 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5" />
-            ПОДТВЕРДИТЬ УЛИКУ
+            <Search className="w-4 h-4" strokeWidth={1.5} />
+            Подтвердить улику
           </button>
         </div>
       ) : (
-        <div className="space-y-3 pt-2">
+        <div className="space-y-4 pt-2">
           {/* Result card */}
           <div
-            className={`p-3.5 rounded border text-xs leading-relaxed space-y-2 transition-all ${
+            className={`p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 space-y-3 ${
               isCorrect
-                ? 'bg-[var(--status-success)]/10 border-[var(--status-success)]/40 text-[var(--text-primary)]'
-                : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--text-primary)]'
+                ? 'border-l-[var(--status-success)]'
+                : 'border-l-[var(--status-danger)]'
             }`}
           >
-            <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-xs">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
               {isCorrect ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" />
-                  <span>УЛИКА УСПЕШНО ИДЕНТИФИЦИРОВАНА</span>
+                  <CheckCircle2
+                    className="w-4 h-4 text-[var(--status-success)] shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <span className="text-[var(--status-success)]">
+                    Улика успешно идентифицирована
+                  </span>
                 </>
               ) : (
                 <>
-                  <XCircle className="w-4 h-4 text-[var(--status-danger)]" />
-                  <span>ОШИБКА АНАЛИЗА // ЛОЖНЫЙ ИНДИКАТОР</span>
+                  <XCircle
+                    className="w-4 h-4 text-[var(--status-danger)] shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <span className="text-[var(--status-danger)]">
+                    Ошибка анализа: ложный индикатор
+                  </span>
                 </>
               )}
             </div>
 
-            <div className="text-xs font-sans text-[var(--text-primary)] border-t border-[var(--border-subtle)] pt-2">
-              <span className="text-xs font-mono text-[var(--text-muted)] block uppercase mb-0.5">
-                РАЗБОР И МЕТОДИЧЕСКИЙ АНАЛИЗ (СТРОКА {currentCase.targetLineIndex + 1}):
+            <div className="border-t border-[var(--border-subtle)] pt-3 space-y-1">
+              <span className="text-xs font-medium text-[var(--text-muted)] block tabular-nums">
+                Разбор и методический анализ (строка {currentCase.targetLineIndex + 1})
               </span>
-              <p>{currentCase.explanation}</p>
+              <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+                {currentCase.explanation}
+              </p>
             </div>
           </div>
 
           {/* Next Button */}
-          <div className="flex justify-end pt-1">
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={handleNextCase}
-              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-5 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors active:scale-[0.98] cursor-pointer"
             >
               {currentCaseIdx + 1 < interactive.cases.length ? (
                 <>
-                  СЛЕДУЮЩИЙ КЕЙС
-                  <ArrowRight className="w-4 h-4" />
+                  Следующий кейс
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </>
               ) : (
                 <>
-                  РЕЗУЛЬТАТЫ АНАЛИЗА
-                  <Award className="w-4 h-4" />
+                  Результаты анализа
+                  <Award className="w-4 h-4" strokeWidth={1.5} />
                 </>
               )}
             </button>

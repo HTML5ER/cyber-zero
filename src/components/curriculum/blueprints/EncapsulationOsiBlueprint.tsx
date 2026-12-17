@@ -7,54 +7,48 @@ interface OsiLayerInfo {
   pdu: string;
   header: string;
   color: string;
-  bg: string;
   details: string;
 }
 
 const OSI_LAYERS: OsiLayerInfo[] = [
   {
     layer: 'L7',
-    name: 'APPLICATION',
+    name: 'Application',
     pdu: 'Data',
     header: 'HTTP/2 GET /api/v1/auth (Payload)',
-    color: '#ff3366',
-    bg: '#26000c',
+    color: 'var(--status-danger)',
     details: 'Данные пользователя и заголовки протокола приложения'
   },
   {
     layer: 'L4',
-    name: 'TRANSPORT',
+    name: 'Transport',
     pdu: 'Segment',
     header: 'TCP: SrcPort=54321, DstPort=443, SEQ=1024, SYN/ACK',
-    color: '#ffb000',
-    bg: '#261b00',
+    color: 'var(--status-warn)',
     details: 'Порты отправителя и получателя, контроль целостности потока'
   },
   {
     layer: 'L3',
-    name: 'NETWORK',
+    name: 'Network',
     pdu: 'Packet',
     header: 'IP: Src=192.168.1.10, Dst=10.0.0.1, TTL=64, Protocol=6',
-    color: '#00e5ff',
-    bg: '#001a24',
+    color: 'var(--status-info)',
     details: 'Логическая адресация IP, маршрутизация между подсетями'
   },
   {
     layer: 'L2',
-    name: 'DATA LINK',
+    name: 'Data Link',
     pdu: 'Frame',
     header: 'ETH: SrcMAC=AA:BB:CC, DstMAC=11:22:33 + FCS CRC32',
     color: 'var(--accent)',
-    bg: 'var(--bg-elevated)',
     details: 'Физическая адресация MAC в L2-домене, контрольная сумма CRC32'
   },
   {
     layer: 'L1',
-    name: 'PHYSICAL',
+    name: 'Physical',
     pdu: 'Bits',
     header: '01010100 01100101 01110011 01110100 (Signals / Pulses)',
-    color: '#a855f7',
-    bg: '#1c0b2b',
+    color: 'var(--status-success)',
     details: 'Преобразование битов в электрические импульсы или радиоволны'
   }
 ];
@@ -70,12 +64,12 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
 
   const getHeaderTitle = () => {
     if (/wpa|wi-fi|wifi/i.test(lessonTitle || '')) {
-      return 'БЕСПРОВОДНОЙ ПЕРИМЕТР // WPA2-PSK vs WPA3-SAE DRAGONFLY';
+      return 'Беспроводной периметр — WPA2-PSK и WPA3-SAE Dragonfly';
     }
     if (/oauth/i.test(lessonTitle || '')) {
-      return 'АВТОРИЗАЦИЯ OAUTH 2.0 // ТОКЕНЫ И CONSENT-ФИШИНГ';
+      return 'Авторизация OAuth 2.0 — токены и consent-фишинг';
     }
-    return 'КОНВЕЙЕР ИНКАПСУЛЯЦИИ СЕТЕВОГО ПАКЕТА (OSI / TCP-IP)';
+    return 'Конвейер инкапсуляции сетевого пакета (OSI / TCP-IP)';
   };
 
   // Synchronize user selection reset when activeStageIdx changes without cascading renders
@@ -115,26 +109,37 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
       className="w-full h-auto select-none block"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <linearGradient id="osi-grad-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#040b12" />
-          <stop offset="100%" stopColor="#010408" />
-        </linearGradient>
-      </defs>
-
-      {/* Frame Background */}
-      <rect x="10" y="10" width="780" height="340" rx="8" fill="url(#osi-grad-bg)" stroke="#1a2d3d" strokeWidth="1.5" />
+      {/* Instrument Plate */}
+      <rect
+        x="10"
+        y="10"
+        width="780"
+        height="340"
+        rx="12"
+        fill="var(--bg-base)"
+        stroke="var(--border-subtle)"
+        strokeWidth="1"
+      />
+      <line x1="24" y1="42" x2="776" y2="42" stroke="var(--border-subtle)" strokeWidth="1" />
 
       {/* Header */}
-      <text x="400" y="32" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="bold" fontFamily="monospace" letterSpacing="1">
+      <text
+        x="400"
+        y="31"
+        textAnchor="middle"
+        fill="var(--text-primary)"
+        fontSize="13"
+        fontWeight="600"
+        fontFamily="var(--font-sans)"
+      >
         {getHeaderTitle()}
       </text>
 
       {/* Left Pipeline Column: 5 Layer Bars */}
-      <g transform="translate(25, 45)">
+      <g transform="translate(25, 56)">
         {OSI_LAYERS.map((layer, idx) => {
           const isCurrent = idx === activeIdx;
-          const yPos = idx * 46;
+          const yPos = idx * 54;
           return (
             <g
               key={layer.layer}
@@ -154,23 +159,58 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
                 x="0"
                 y="0"
                 width="310"
-                height="40"
-                rx="6"
-                fill={isCurrent ? layer.bg : '#08121a'}
-                stroke={isCurrent ? layer.color : '#1f384a'}
-                strokeWidth={isCurrent ? '2' : '1'}
+                height="44"
+                rx="8"
+                fill={isCurrent ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+                stroke={isCurrent ? layer.color : 'var(--border-subtle)'}
+                strokeWidth={isCurrent ? '1.5' : '1'}
               />
-              {/* Badge */}
-              <rect x="8" y="7" width="36" height="26" rx="4" fill={layer.color} />
-              <text x="26" y="25" textAnchor="middle" fill="#000000" fontSize="13" fontWeight="bold" fontFamily="monospace">
+              {isCurrent && (
+                <rect x="0" y="7" width="2.5" height="30" rx="1" fill={layer.color} />
+              )}
+
+              {/* Layer Code Pill */}
+              <rect
+                x="12"
+                y="9"
+                width="36"
+                height="26"
+                rx="6"
+                fill={isCurrent ? layer.color : 'var(--bg-terminal)'}
+                stroke={layer.color}
+                strokeWidth="1"
+              />
+              <text
+                x="30"
+                y="27"
+                textAnchor="middle"
+                fill={isCurrent ? 'var(--accent-ink)' : layer.color}
+                fontSize="12"
+                fontWeight="600"
+                fontFamily="var(--font-mono)"
+              >
                 {layer.layer}
               </text>
 
               {/* Title & PDU */}
-              <text x="54" y="24" fill={isCurrent ? layer.color : '#ffffff'} fontSize="13" fontWeight="bold" fontFamily="monospace">
+              <text
+                x="60"
+                y="27"
+                fill={isCurrent ? 'var(--text-primary)' : 'var(--text-secondary)'}
+                fontSize="13"
+                fontWeight="500"
+                fontFamily="var(--font-mono)"
+              >
                 {layer.name}
               </text>
-              <text x="295" y="24" textAnchor="end" fill="#99bbcc" fontSize="12" fontFamily="monospace">
+              <text
+                x="296"
+                y="27"
+                textAnchor="end"
+                fill="var(--text-muted)"
+                fontSize="12"
+                fontFamily="var(--font-mono)"
+              >
                 PDU: {layer.pdu}
               </text>
             </g>
@@ -179,12 +219,20 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
       </g>
 
       {/* Animated Flow Packet passing down layers */}
-      <g transform="translate(345, 45)">
-        <line x1="10" y1="20" x2="10" y2="210" stroke="#00e5ff" strokeWidth="2" strokeDasharray="4 4" />
-        <circle cx="10" cy="20" r="6" fill="var(--accent)">
+      <g transform="translate(345, 56)">
+        <line
+          x1="10"
+          y1="22"
+          x2="10"
+          y2="240"
+          stroke="var(--border-strong)"
+          strokeWidth="1.5"
+          strokeDasharray="4 4"
+        />
+        <circle cx="10" cy="22" r="4.5" fill="var(--accent)">
           <animate
             attributeName="cy"
-            values="20;70;115;160;205;20"
+            values="22;76;130;184;238;22"
             dur="3.5s"
             repeatCount="indefinite"
             style={animStyle}
@@ -193,47 +241,157 @@ export const EncapsulationOsiBlueprint: React.FC<BlueprintProps> = ({
       </g>
 
       {/* Right Column: Encapsulation Container View */}
-      <g transform="translate(375, 45)">
-        <rect x="0" y="0" width="400" height="280" rx="8" fill="#031018" stroke="#00e5ff" strokeWidth="1.5" />
-        <rect x="10" y="10" width="380" height="30" rx="4" fill="#082030" />
-        <text x="200" y="30" textAnchor="middle" fill="#00e5ff" fontSize="13" fontWeight="bold" fontFamily="monospace">
-          АНАТОМИЯ ЗАГОЛОВКА [{activeLayer.layer} // {activeLayer.name}]
+      <g transform="translate(375, 56)">
+        <rect
+          x="0"
+          y="0"
+          width="400"
+          height="264"
+          rx="8"
+          fill="var(--bg-surface)"
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+        />
+        <rect
+          x="12"
+          y="12"
+          width="376"
+          height="30"
+          rx="6"
+          fill="var(--bg-elevated)"
+          stroke="var(--border-subtle)"
+          strokeWidth="1"
+        />
+        <text
+          x="200"
+          y="32"
+          textAnchor="middle"
+          fill={activeLayer.color}
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          Анатомия заголовка [{activeLayer.layer} · {activeLayer.name}]
         </text>
 
         {/* Header Field Display */}
-        <g transform="translate(20, 55)">
-          <text x="0" y="18" fill="#a0ccff" fontSize="12" fontFamily="monospace">
-            ТЕКУЩАЯ СТАДИЯ ИНКАПСУЛЯЦИИ:
+        <g transform="translate(18, 56)">
+          <text x="0" y="14" fill="var(--text-muted)" fontSize="12" fontFamily="var(--font-sans)">
+            Текущая стадия инкапсуляции
           </text>
-          <rect x="0" y="28" width="360" height="42" rx="4" fill={activeLayer.bg} stroke={activeLayer.color} strokeWidth="1" />
-          <text x="10" y="54" fill={activeLayer.color} fontSize="12" fontWeight="bold" fontFamily="monospace">
+          <rect
+            x="0"
+            y="24"
+            width="364"
+            height="42"
+            rx="6"
+            fill="var(--bg-terminal)"
+            stroke={activeLayer.color}
+            strokeWidth="1"
+          />
+          <text
+            x="10"
+            y="49"
+            fill={activeLayer.color}
+            fontSize="12"
+            fontWeight="500"
+            fontFamily="var(--font-mono)"
+          >
             {activeLayer.header}
           </text>
 
-          <text x="0" y="94" fill="#ffffff" fontSize="13" fontFamily="monospace">
+          <text x="0" y="88" fill="var(--text-secondary)" fontSize="12" fontFamily="var(--font-sans)">
             {activeLayer.details}
           </text>
 
-          {/* Russian Nesting Doll Visual of Nested Headers */}
-          <g transform="translate(0, 110)">
-            <text x="0" y="16" fill="#a0ccff" fontSize="12" fontFamily="monospace">
-              ВЛОЖЕННЫЕ ЗАГОЛОВКИ (PACKET IN FRAME):
+          {/* Nested Headers Visual */}
+          <g transform="translate(0, 108)">
+            <text x="0" y="14" fill="var(--text-muted)" fontSize="12" fontFamily="var(--font-sans)">
+              Вложенные заголовки (Packet in Frame)
             </text>
-            <rect x="0" y="26" width="360" height="52" rx="4" fill="var(--bg-terminal)" stroke="var(--accent)" strokeWidth="1" />
-            <text x="10" y="44" fill="var(--accent)" fontSize="12" fontWeight="bold" fontFamily="monospace">
-              [ETH Header]
+            <rect
+              x="0"
+              y="24"
+              width="364"
+              height="56"
+              rx="6"
+              fill="var(--bg-terminal)"
+              stroke="var(--accent)"
+              strokeWidth="1"
+            />
+            <text
+              x="10"
+              y="44"
+              fill="var(--accent)"
+              fontSize="12"
+              fontWeight="500"
+              fontFamily="var(--font-mono)"
+            >
+              ETH Header
             </text>
-            <rect x="110" y="32" width="242" height="40" rx="3" fill="#001420" stroke="#00e5ff" strokeWidth="1" />
-            <text x="116" y="52" fill="#00e5ff" fontSize="12" fontWeight="bold" fontFamily="monospace">
-              [IP]
+
+            <rect
+              x="106"
+              y="30"
+              width="250"
+              height="44"
+              rx="5"
+              fill="var(--bg-base)"
+              stroke="var(--status-info)"
+              strokeWidth="1"
+            />
+            <text
+              x="114"
+              y="52"
+              fill="var(--status-info)"
+              fontSize="12"
+              fontWeight="500"
+              fontFamily="var(--font-mono)"
+            >
+              IP
             </text>
-            <rect x="156" y="36" width="190" height="32" rx="3" fill="#201500" stroke="#ffb000" strokeWidth="1" />
-            <text x="162" y="56" fill="#ffb000" fontSize="12" fontWeight="bold" fontFamily="monospace">
-              [TCP]
+
+            <rect
+              x="148"
+              y="35"
+              width="200"
+              height="34"
+              rx="4"
+              fill="var(--bg-surface)"
+              stroke="var(--status-warn)"
+              strokeWidth="1"
+            />
+            <text
+              x="156"
+              y="56"
+              fill="var(--status-warn)"
+              fontSize="12"
+              fontWeight="500"
+              fontFamily="var(--font-mono)"
+            >
+              TCP
             </text>
-            <rect x="210" y="40" width="130" height="24" rx="2" fill="#20000a" stroke="#ff3366" strokeWidth="1" />
-            <text x="216" y="57" fill="#ff3366" fontSize="12" fontWeight="bold" fontFamily="monospace">
-              [PAYLOAD]
+
+            <rect
+              x="204"
+              y="40"
+              width="136"
+              height="24"
+              rx="3"
+              fill="var(--bg-elevated)"
+              stroke="var(--status-danger)"
+              strokeWidth="1"
+            />
+            <text
+              x="272"
+              y="56"
+              textAnchor="middle"
+              fill="var(--status-danger)"
+              fontSize="12"
+              fontWeight="500"
+              fontFamily="var(--font-mono)"
+            >
+              Payload
             </text>
           </g>
         </g>

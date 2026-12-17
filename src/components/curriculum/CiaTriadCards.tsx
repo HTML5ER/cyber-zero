@@ -9,7 +9,6 @@ interface CiaTriadCardsProps {
 }
 
 export const CiaTriadCards: React.FC<CiaTriadCardsProps> = ({ cards, callout }) => {
-  // Allow toggling open/collapsed for compact mobile reading, default all open or first open
   const [expandedIndices, setExpandedIndices] = useState<number[]>([0, 1, 2]);
 
   const togglePillar = (idx: number) => {
@@ -23,85 +22,93 @@ export const CiaTriadCards: React.FC<CiaTriadCardsProps> = ({ cards, callout }) 
     if (pillar.toLowerCase().includes('confidentiality')) {
       return {
         icon: Shield,
-        color: 'text-[var(--accent)]',
-        borderColor: 'border-[var(--accent)]/40',
-        bgPill: 'bg-[var(--accent)]/10 text-[var(--accent)]',
         badge: 'C'
       };
     }
     if (pillar.toLowerCase().includes('integrity')) {
       return {
         icon: CheckCircle,
-        color: 'text-[var(--status-info)]',
-        borderColor: 'border-[var(--status-info)]/40',
-        bgPill: 'bg-[var(--status-info)]/10 text-[var(--status-info)]',
         badge: 'I'
       };
     }
     return {
       icon: Zap,
-      color: 'text-[var(--status-warn)]',
-      borderColor: 'border-[var(--status-warn)]/40',
-      bgPill: 'bg-[var(--status-warn)]/10 text-[var(--status-warn)]',
       badge: 'A'
     };
   };
 
   return (
-    <div className="space-y-3 my-3">
+    <div className="space-y-3 my-4">
       {cards.map((card, idx) => {
         const config = getPillarConfig(card.pillar);
+        const Icon = config.icon;
         const isExpanded = expandedIndices.includes(idx);
 
         return (
           <div
             key={idx}
-            className={`border rounded bg-[var(--bg-surface)] transition-all overflow-hidden ${config.borderColor}`}
+            className={`border rounded-xl bg-[var(--bg-surface)] transition-colors overflow-hidden ${
+              isExpanded
+                ? 'border-[var(--border-strong)] border-l-2 border-l-[var(--accent)]'
+                : 'border-[var(--border-subtle)]'
+            }`}
           >
             {/* Header Accordion Button */}
             <button
               type="button"
+              aria-expanded={isExpanded}
               onClick={() => togglePillar(idx)}
-              className="w-full min-h-[44px] flex items-center justify-between p-3 text-left hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
             >
-              <div className="flex items-center gap-2 min-w-0 pr-2">
-                <span className={`w-6 h-6 rounded flex items-center justify-center font-mono font-bold text-xs ${config.bgPill}`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-6 h-6 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-subtle)] flex items-center justify-center font-mono tabular-nums font-medium text-xs text-[var(--text-secondary)] shrink-0">
                   {config.badge}
                 </span>
-                <span className={`text-xs sm:text-sm font-bold font-mono truncate ${config.color}`}>
+                <Icon className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+                <span className="text-sm font-medium text-[var(--text-primary)] truncate">
                   {card.pillar}
                 </span>
               </div>
-              <div className="text-[var(--text-secondary)] flex-shrink-0">
-                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </div>
+              <span className="text-[var(--text-muted)] shrink-0">
+                {isExpanded ? (
+                  <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
+                ) : (
+                  <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
+                )}
+              </span>
             </button>
 
             {/* Card Body */}
             {isExpanded && (
-              <div className="p-3 pt-0 border-t border-[var(--border-subtle)] space-y-2.5 text-xs">
+              <div className="px-4 pb-4 pt-3 border-t border-[var(--border-subtle)] space-y-3">
                 {/* Meaning */}
-                <div className="bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--border-subtle)]">
-                  <span className="text-[var(--text-secondary)] font-sans font-bold block mb-0.5 text-xs uppercase tracking-wider">
-                    Смысл свойства:
+                <div className="bg-[var(--bg-terminal)] p-3 rounded-lg border border-[var(--border-subtle)] space-y-1">
+                  <span className="text-xs font-medium text-[var(--text-secondary)] block">
+                    Смысл свойства
                   </span>
-                  <p className="text-[var(--text-primary)] leading-relaxed font-sans">{card.meaning}</p>
+                  <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
+                    {card.meaning}
+                  </p>
                 </div>
 
                 {/* Defenses */}
-                <div className="bg-[var(--accent)]/10 p-2.5 rounded border border-[var(--accent)]/25">
-                  <span className="text-[var(--accent)] font-sans font-bold block mb-0.5 text-xs uppercase tracking-wider">
-                    Защитные механизмы (Defenses):
+                <div className="bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-success)] space-y-1">
+                  <span className="text-xs font-medium text-[var(--status-success)] block">
+                    Защитные механизмы
                   </span>
-                  <p className="text-[var(--text-primary)] leading-relaxed font-sans">{card.defenses}</p>
+                  <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
+                    {card.defenses}
+                  </p>
                 </div>
 
                 {/* Attacks */}
-                <div className="bg-[var(--status-danger)]/10 p-2.5 rounded border border-[var(--status-danger)]/25">
-                  <span className="text-[var(--status-danger)] font-sans font-bold block mb-0.5 text-xs uppercase tracking-wider">
-                    Угрозы и векторы атак (Attacks):
+                <div className="bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-danger)] space-y-1">
+                  <span className="text-xs font-medium text-[var(--status-danger)] block">
+                    Угрозы и векторы атак
                   </span>
-                  <p className="text-[var(--text-primary)] leading-relaxed font-sans">{card.attacks}</p>
+                  <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
+                    {card.attacks}
+                  </p>
                 </div>
               </div>
             )}
@@ -111,13 +118,18 @@ export const CiaTriadCards: React.FC<CiaTriadCardsProps> = ({ cards, callout }) 
 
       {/* Callout Golden Rule Banner */}
       {callout && (
-        <div className="p-3 bg-[var(--bg-elevated)] border-l-2 border-[var(--accent)] rounded text-xs text-[var(--text-primary)] flex items-start gap-2.5 mt-4">
-          <AlertTriangle className="w-4 h-4 text-[var(--accent)] flex-shrink-0 mt-0.5" />
-          <div className="leading-relaxed font-sans">
-            <span className="font-bold text-[var(--accent)] block mb-0.5 uppercase tracking-wider text-xs">
-              Ключевое правило архитектора:
+        <div className="p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] rounded-xl flex items-start gap-3 mt-4">
+          <AlertTriangle
+            className="w-4 h-4 text-[var(--accent)] shrink-0 mt-1"
+            strokeWidth={1.5}
+          />
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block">
+              Ключевое правило архитектора
             </span>
-            {callout}
+            <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
+              {callout}
+            </p>
           </div>
         </div>
       )}

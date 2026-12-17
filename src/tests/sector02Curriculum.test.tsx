@@ -460,8 +460,8 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
         fireEvent.click(switchBtn);
       });
 
-      // Header status must display 'СТАТУС: ЗАБЛОКИРОВАНО'
-      expect(screen.getByText('СТАТУС: ЗАБЛОКИРОВАНО')).toBeDefined();
+      // Header status must display locked state
+      expect(screen.getByText(/Статус: заблокировано/i)).toBeDefined();
 
       // Warning banner must display required message
       expect(
@@ -537,7 +537,7 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
       });
 
       expect(screen.getByText(/ПРОГРЕСС: 0 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
-      expect(screen.getByText(/ДОСТУП РАЗБЛОКИРОВАН \/\/ СЕКТОР 2: ИНСТРУМЕНТЫ ВЗЛОМА И ФОРЕНЗИКА/i)).toBeDefined();
+      expect(screen.getByText(/Доступ разблокирован · Сектор 2: Инструменты взлома и форензика/i)).toBeDefined();
 
       // Lesson button should now be enabled and clickable
       const firstLessonBtn = screen.getByRole('button', { name: /11\.1\./i });
@@ -577,14 +577,14 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
       );
 
       // Verbatim test markers
-      expect(screen.getByText('// ТАКТИЧЕСКАЯ СИМУЛЯЦИЯ // БРИФИНГ')).toBeDefined();
-      expect(screen.getByText('45 SEC SIM')).toBeDefined();
-      expect(screen.getByText('ВИЗУАЛЬНАЯ РЕКОНСТРУКЦИЯ ИНЦИДЕНТА:')).toBeDefined();
-      expect(screen.getByText('РАСШИФРОВКА ГОЛОСОВОГО КАНАЛА ZERO:')).toBeDefined();
+      expect(screen.getByText('Тактическая симуляция · Брифинг')).toBeDefined();
+      expect(screen.getByText('45 sec sim')).toBeDefined();
+      expect(screen.getByText('Визуальная реконструкция инцидента')).toBeDefined();
+      expect(screen.getByText('Расшифровка голосового канала Zero')).toBeDefined();
 
-      // ASCII Radar markers
-      expect(screen.getByText(/ASCII RADAR 360°/i)).toBeDefined();
-      expect(screen.getByText(/PKT:/i)).toBeDefined();
+      // Radar markers
+      expect(screen.getByText(/Радар 360°/i)).toBeDefined();
+      expect(screen.getByText(/Пакеты:/i)).toBeDefined();
 
       // CRITICAL FOR VITEST: ALL parts of visualDescription must be present in DOM immediately
       expect(screen.getByText(/Первая фаза сканирования портов/i)).toBeDefined();
@@ -595,9 +595,9 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
       expect(screen.getByText(/Внимание оператору: цель зафиксирована в секторе 2/i)).toBeDefined();
 
       // Radar step and pause controls
-      const pauseBtn = screen.getByRole('button', { name: /PAUSE/i });
+      const pauseBtn = screen.getByRole('button', { name: /Пауза/i });
       fireEvent.click(pauseBtn);
-      expect(screen.getByRole('button', { name: /PLAY/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /Запуск/i })).toBeDefined();
 
       const stepBtn = screen.getByTitle(/Следующий кадр/i);
       fireEvent.click(stepBtn);
@@ -629,10 +629,10 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
         />
       );
 
-      // Verify padStart(2, '0') produces [STAGE 01] and [STAGE 10]
-      expect(screen.getByText('[STAGE 01]')).toBeDefined();
-      expect(screen.getByText('[STAGE 10]')).toBeDefined();
-      expect(screen.getByText('ЭТАП 1 ИЗ 10')).toBeDefined();
+      // Verify padStart(2, '0') produces Этап 01 and Этап 10
+      expect(screen.getByText('Этап 01')).toBeDefined();
+      expect(screen.getByText('Этап 10')).toBeDefined();
+      expect(screen.getByText('Этап 1 из 10')).toBeDefined();
 
       const stepBtn = screen.getByTitle(/Следующий кадр/i);
       fireEvent.click(stepBtn);
@@ -654,7 +654,7 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
         />
       );
 
-      expect(screen.getByText('ЭТАП 0 ИЗ 0')).toBeDefined();
+      expect(screen.getByText('Этап 0 из 0')).toBeDefined();
       const stepBtnEmpty = screen.getByTitle(/Следующий кадр/i);
       // Stepping when stages is empty should not produce NaN or throw
       expect(() => fireEvent.click(stepBtnEmpty)).not.toThrow();

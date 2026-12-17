@@ -35,3 +35,7 @@ cyber-zero/
 # Repomix artifacts
 repomix-output.xml
 repomix-output.md
+
+# Local media references and runtime bot stats
+*.mp4
+telegram-bot-template/ref-stats.json

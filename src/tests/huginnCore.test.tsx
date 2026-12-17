@@ -89,6 +89,7 @@ describe('HUGINN Core Mascot & Dialogue Engine', () => {
         });
         expect(res.quotes.length).toBeGreaterThan(0);
         expect(res.badgeText.length).toBeGreaterThan(0);
+        expect(res.badgeText).not.toContain('!');
       }
 
       expect(resolveHuginnContext({ event: 'win', lives: 1, streak: 0 }).emotion).toBe('proud');
@@ -126,7 +127,7 @@ describe('HUGINN Core Mascot & Dialogue Engine', () => {
       expect(res.quotes.join(' ')).toContain('7');
     });
 
-    it('supports all screens and specialization tracks', () => {
+    it('supports all screens and specialization tracks with calm copy (zero exclamation marks)', () => {
       const screens: HuginnScreenContext[] = [
         'dashboard',
         'roadmap',
@@ -148,69 +149,80 @@ describe('HUGINN Core Mascot & Dialogue Engine', () => {
           });
           expect(res.quotes.length).toBeGreaterThan(0);
           expect(res.badgeText.length).toBeGreaterThan(0);
+          expect(res.badgeText).not.toContain('!');
+          for (const q of res.quotes) {
+            expect(q).not.toContain('!');
+          }
         }
       }
     });
 
-    it('provides 5+ escalating poke quotes and 5+ feed quotes', () => {
+    it('provides 5+ escalating poke quotes and 5+ feed quotes without exclamation shouting', () => {
       expect(HUGINN_POKE_QUOTES.length).toBeGreaterThanOrEqual(5);
       expect(HUGINN_FEED_QUOTES.length).toBeGreaterThanOrEqual(5);
+      for (const q of [...HUGINN_POKE_QUOTES, ...HUGINN_FEED_QUOTES]) {
+        expect(q).not.toContain('!');
+      }
     });
   });
 
-  describe('HuginnAvatar Component', () => {
-    it('renders all 6 emotions with data-emotion attribute and distinct SVG geometry', () => {
+  describe('HuginnAvatar Component (Obsidian Studio Portrait + Geometric Mark)', () => {
+    it('renders all 6 emotions with role="img", data-emotion, studio portrait img, and state cues', () => {
       const emotions: HuginnEmotion[] = ['idle', 'talking', 'proud', 'thinking', 'angry', 'glitch'];
-      const markups: string[] = [];
+      const expectedVariants: Record<HuginnEmotion, string> = {
+        idle: 'calm',
+        talking: 'calm',
+        thinking: 'calm',
+        proud: 'proud',
+        angry: 'alert',
+        glitch: 'alert'
+      };
+
       for (const emotion of emotions) {
         const { container } = render(<HuginnAvatar emotion={emotion} size="md" />);
-        const svg = container.querySelector('svg');
-        expect(svg).not.toBeNull();
-        expect(svg?.getAttribute('data-emotion')).toBe(emotion);
-        expect(svg?.getAttribute('role')).toBe('img');
-        expect(svg?.getAttribute('aria-label')).toContain('HUGINN // RECON_AI');
-        markups.push(svg?.innerHTML ?? '');
+        const root = container.querySelector('[role="img"]');
+        expect(root).not.toBeNull();
+        expect(root?.getAttribute('data-emotion')).toBe(emotion);
+        expect(root?.getAttribute('data-variant')).toBe(expectedVariants[emotion]);
+        expect(root?.getAttribute('aria-label')).toContain('Huginn');
+
+        const img = root?.querySelector('img');
+        expect(img).not.toBeNull();
+        expect(img?.getAttribute('src')).toBeTruthy();
+
+        const overlaySvg = root?.querySelector('svg[data-emotion]');
+        expect(overlaySvg).not.toBeNull();
+        expect(overlaySvg?.querySelector(`[data-state-cue="${emotion}"]`)).not.toBeNull();
       }
-      expect(new Set(markups).size).toBe(6);
 
-      const talkingSvg = render(<HuginnAvatar emotion="talking" />).container.querySelector('svg');
-      expect(talkingSvg?.querySelector('.huginn-beak')).not.toBeNull();
-      expect(talkingSvg?.querySelector('[data-emotion-hook="talking"]')).not.toBeNull();
+      const alertRoot = render(<HuginnAvatar emotion="angry" />).container.querySelector('[role="img"]');
+      expect(alertRoot?.querySelector('[data-alert-bar="true"]')).not.toBeNull();
 
-      const thinkingSvg = render(<HuginnAvatar emotion="thinking" />).container.querySelector('svg');
-      expect(thinkingSvg?.querySelector('[data-emotion-hook="thinking"]')).not.toBeNull();
-
-      const glitchSvg = render(<HuginnAvatar emotion="glitch" />).container.querySelector('svg');
-      expect(glitchSvg?.classList.contains('huginn-glitch')).toBe(true);
-      expect(glitchSvg?.querySelector('[data-glitch-overlay="true"]')).not.toBeNull();
+      const glitchRoot = render(<HuginnAvatar emotion="glitch" />).container.querySelector('[role="img"]');
+      expect(glitchRoot?.querySelector('[data-alert-bar="true"]')).not.toBeNull();
     });
 
-    it('renders progressive rank gear for all 4 evolution tiers (L0 -> L6)', () => {
-      const tier0 = render(<HuginnAvatar rank="trainee" />).container.querySelector('svg');
+    it('renders progressive rank tiers (0..3) and upgrades Tier 3 to sovereign portrait', () => {
+      const tier0 = render(<HuginnAvatar rank="trainee" />).container.querySelector('[role="img"]');
       expect(tier0?.getAttribute('data-tier')).toBe('0');
-      expect(tier0?.querySelector('[data-tier-gear="antenna"]')).toBeNull();
-      expect(tier0?.querySelector('[data-tier-gear="visor"]')).toBeNull();
-      expect(tier0?.querySelector('[data-tier-gear="crown"]')).toBeNull();
+      expect(tier0?.getAttribute('data-variant')).toBe('calm');
+      expect(tier0?.querySelector('[data-tier-indicator="0"]')).not.toBeNull();
 
-      const tier1 = render(<HuginnAvatar rank="threat_hunter" />).container.querySelector('svg');
+      const tier1 = render(<HuginnAvatar rank="threat_hunter" />).container.querySelector('[role="img"]');
       expect(tier1?.getAttribute('data-tier')).toBe('1');
-      expect(tier1?.querySelector('[data-tier-gear="antenna"]')).not.toBeNull();
-      expect(tier1?.querySelector('[data-tier-gear="visor"]')).toBeNull();
+      expect(tier1?.querySelector('[data-tier-indicator="1"]')).not.toBeNull();
 
-      const tier2 = render(<HuginnAvatar rank="incident_responder" />).container.querySelector('svg');
+      const tier2 = render(<HuginnAvatar rank="incident_responder" />).container.querySelector('[role="img"]');
       expect(tier2?.getAttribute('data-tier')).toBe('2');
-      expect(tier2?.querySelector('[data-tier-gear="antenna"]')).not.toBeNull();
-      expect(tier2?.querySelector('[data-tier-gear="visor"]')).not.toBeNull();
-      expect(tier2?.querySelector('[data-tier-gear="crown"]')).toBeNull();
+      expect(tier2?.querySelector('[data-tier-indicator="2"]')).not.toBeNull();
 
-      const tier3 = render(<HuginnAvatar rank="secops_commander" />).container.querySelector('svg');
+      const tier3 = render(<HuginnAvatar rank="secops_commander" />).container.querySelector('[role="img"]');
       expect(tier3?.getAttribute('data-tier')).toBe('3');
-      expect(tier3?.querySelector('[data-tier-gear="antenna"]')).not.toBeNull();
-      expect(tier3?.querySelector('[data-tier-gear="visor"]')).not.toBeNull();
-      expect(tier3?.querySelector('[data-tier-gear="crown"]')).not.toBeNull();
+      expect(tier3?.getAttribute('data-variant')).toBe('sovereign');
+      expect(tier3?.querySelector('[data-tier-indicator="3"]')).not.toBeNull();
     });
 
-    it('applies track accent CSS variables and pixel sizes', () => {
+    it('applies track accent CSS variables, pixel sizes, and renders minimal geometric SVG for xs', () => {
       const blueSvg = render(<HuginnAvatar track="blue" size="lg" />).container.querySelector('svg');
       expect(blueSvg?.getAttribute('width')).toBe('116');
       expect(blueSvg?.innerHTML).toContain('var(--status-info)');
@@ -219,25 +231,24 @@ describe('HUGINN Core Mascot & Dialogue Engine', () => {
       expect(redSvg?.getAttribute('width')).toBe('48');
       expect(redSvg?.innerHTML).toContain('var(--status-danger)');
 
-      const purpleSvg = render(<HuginnAvatar track="purple" size="xs" />).container.querySelector('svg');
-      expect(purpleSvg?.getAttribute('width')).toBe('32');
-      expect(purpleSvg?.getAttribute('aria-hidden')).toBe('true');
-      expect(purpleSvg?.innerHTML).toContain('var(--status-warn)');
+      const purpleXs = render(<HuginnAvatar track="purple" size="xs" />).container.querySelector('svg');
+      expect(purpleXs?.getAttribute('width')).toBe('32');
+      expect(purpleXs?.getAttribute('aria-hidden')).toBe('true');
+      expect(purpleXs?.getAttribute('data-variant')).toBe('mark');
+      expect(purpleXs?.innerHTML).toContain('var(--status-warn)');
     });
   });
 
   describe('Lore & Design Hygiene', () => {
     const repoRoot = path.resolve(__dirname, '../..');
 
-    it('contains zero Silverhand references in huginnDialogues.ts and HuginnAvatar.tsx', () => {
-      const files = [
-        path.join(repoRoot, 'src/data/huginnDialogues.ts'),
-        path.join(repoRoot, 'src/components/HuginnAvatar.tsx')
-      ];
-      for (const file of files) {
-        const content = fs.readFileSync(file, 'utf8');
-        expect(content).not.toMatch(/Сильверхенд|SILVERHAND|Johnny/i);
-      }
+    it('contains zero Silverhand references and zero looping mascot slop animations', () => {
+      const dialogueSrc = fs.readFileSync(path.join(repoRoot, 'src/data/huginnDialogues.ts'), 'utf8');
+      const avatarSrc = fs.readFileSync(path.join(repoRoot, 'src/components/HuginnAvatar.tsx'), 'utf8');
+
+      expect(dialogueSrc).not.toMatch(/Сильверхенд|SILVERHAND|Johnny/i);
+      expect(avatarSrc).not.toMatch(/Сильверхенд|SILVERHAND|Johnny/i);
+      expect(avatarSrc).not.toMatch(/huginn-(breathe|blink|beak|scan-spin|glitch)|hover:scale/);
     });
   });
 });

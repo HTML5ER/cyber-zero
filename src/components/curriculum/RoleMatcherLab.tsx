@@ -1,7 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import type { RoleMatcherInteractive } from '../../types';
 import { sound } from '../../utils/soundEffects';
-import { ShieldAlert, CheckCircle2, XCircle, ArrowRight, Award, RotateCcw, AlertTriangle } from 'lucide-react';
+import {
+  ShieldAlert,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  Award,
+  RotateCcw,
+  AlertTriangle
+} from 'lucide-react';
 
 interface RoleMatcherLabProps {
   interactive: RoleMatcherInteractive;
@@ -46,15 +54,12 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
     if (correct) {
       sound.playSuccess();
       setScore((s) => s + 1);
-      onZeroReact?.(
-        'grinning',
-        `Точно в яблочко! ${option} классифицирован верно.`
-      );
+      onZeroReact?.('grinning', `Верно: категория ${option} классифицирована точно.`);
     } else {
       sound.playError();
       onZeroReact?.(
         'angry',
-        `Промах! Это не ${option}. Внимательнее изучай мотивацию и метод в описании.`
+        `Неточно: это не ${option}. Обратите внимание на мотивацию и метод в описании.`
       );
     }
   };
@@ -83,50 +88,81 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
     const passed = percentage >= 50;
 
     return (
-      <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-4 text-center">
-        <div className={`w-12 h-12 mx-auto rounded ${passed ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--accent)]' : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)] text-[var(--status-danger)]'} border flex items-center justify-center`}>
-          {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-4 text-center">
+        <div
+          className={`w-12 h-12 mx-auto rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center ${
+            passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+          }`}
+        >
+          {passed ? (
+            <Award className="w-4 h-4" strokeWidth={1.5} />
+          ) : (
+            <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
+          )}
         </div>
-        <div>
-          <h3 className="text-base font-bold font-sans text-[var(--text-primary)] uppercase tracking-wider">
-            {passed ? 'ТРЕНАЖЁР ЗАВЕРШЁН' : 'ТЕСТ НЕ СДАН (МЕНЕЕ 50%)'}
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            {passed ? 'Тренажёр завершён' : 'Тест не сдан (менее 50%)'}
           </h3>
-          <p className="text-xs font-sans text-[var(--text-secondary)] mt-1">
-            Правильно классифицировано: <span className={`font-mono font-bold ${passed ? 'text-[var(--accent)]' : 'text-[var(--status-danger)]'}`}>{score}</span> из <span className="font-mono">{interactive.cases.length}</span> (<span className="font-mono">{percentage}%</span>)
+          <p className="text-sm text-[var(--text-secondary)]">
+            Правильно классифицировано:{' '}
+            <span
+              className={`font-mono tabular-nums font-medium ${
+                passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+              }`}
+            >
+              {score}
+            </span>{' '}
+            из <span className="font-mono tabular-nums">{interactive.cases.length}</span> (
+            <span className="font-mono tabular-nums">{percentage}%</span>)
           </p>
         </div>
 
-        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs font-sans text-[var(--text-primary)]">
+        <div
+          className={`p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl text-xs sm:text-sm leading-relaxed ${
+            passed
+              ? 'text-[var(--text-primary)]'
+              : 'border-l-2 border-l-[var(--status-danger)] text-[var(--status-danger)]'
+          }`}
+        >
           {passed ? (
             percentage >= 80 ? (
-              <p>Отличная работа, оператор! Ты безошибочно различаешь намерения, скоуп и квалификацию киберугроз.</p>
+              <p>
+                Точная работа: вы уверенно различаете намерения, область действия и квалификацию угроз.
+              </p>
             ) : (
-              <p>Зачёт получен! Ты верно классифицировал большинство кейсов, но повтори ключевые различия между категориями.</p>
+              <p>
+                Зачёт получен. Большинство кейсов классифицировано верно, но стоит повторить ключевые различия между категориями.
+              </p>
             )
           ) : (
-            <p className="text-[var(--status-danger)]">
+            <p>
               Порог не пройден (требуется минимум 50%). Для перехода дальше необходимо повторить тренажёр и классифицировать кейсы более точно. Доступ заблокирован.
             </p>
           )}
         </div>
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             type="button"
             onClick={handleRestart}
-            className={`${passed ? 'flex-1' : 'w-full'} min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer`}
+            className={`${
+              passed
+                ? 'flex-1 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                : 'w-full bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white'
+            } min-h-[44px] py-2 px-4 rounded-lg text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            ПОВТОРИТЬ
+            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+            Повторить
           </button>
           {passed && (
             <button
               type="button"
               onClick={onComplete}
-              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold hover:bg-[var(--accent-bright)] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(var(--accent-rgb),0.3)]"
+              className="flex-1 min-h-[44px] py-2 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
             >
-              ПРОДОЛЖИТЬ
-              <ArrowRight className="w-3.5 h-3.5" />
+              Продолжить
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>
@@ -135,50 +171,54 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
   }
 
   return (
-    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-4">
+    <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6 rounded-2xl space-y-4">
       {/* Header with Case Counter and Progress */}
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[var(--accent)]" />
-          <span className="text-xs font-mono font-bold text-[var(--accent)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldAlert className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
             {interactive.title}
           </span>
         </div>
-        <span className="text-xs font-mono bg-[var(--accent)]/10 text-[var(--accent)] px-2 py-0.5 rounded border border-[var(--border-strong)]">
-          КЕЙС {currentCaseIdx + 1} ИЗ {interactive.cases.length}
+        <span className="text-xs font-mono tabular-nums bg-[var(--bg-terminal)] text-[var(--text-secondary)] px-2 py-1 rounded-md border border-[var(--border-subtle)]">
+          Кейс {currentCaseIdx + 1} из {interactive.cases.length}
         </span>
       </div>
 
       {/* Case Scenario Box */}
-      <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-3.5 rounded">
-        <span className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-widest block mb-1">
-          // ОПИСАНИЕ ИНЦИДЕНТА
+      <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] p-4 rounded-xl space-y-2">
+        <span className="text-xs font-medium text-[var(--text-muted)] block">
+          Описание инцидента
         </span>
-        <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed font-sans">
+        <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
           {currentCase.scenario}
         </p>
       </div>
 
       {/* Target prompt */}
-      <div className="text-xs font-sans text-[var(--text-secondary)]">
-        Выберите подходящую категорию для данного кейса:
-      </div>
+      <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+        Выберите подходящую категорию для данного кейса
+      </p>
 
-      {/* Options Grid (Mobile friendly 2-col / 1-col on small) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {/* Options Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {shuffledOptions.map((option) => {
           const isThisSelected = selectedAnswer === option;
           const isThisCorrect = option === currentCase.correctAnswer;
 
-          let btnClass = 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--accent)]/10';
+          let btnClass =
+            'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] cursor-pointer';
 
           if (isAnswered) {
             if (isThisCorrect) {
-              btnClass = 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--accent)] font-bold shadow-[0_0_10px_rgba(var(--accent-rgb),0.2)]';
+              btnClass =
+                'bg-[var(--bg-elevated)] border-[var(--border-strong)] border-l-2 border-l-[var(--status-success)] text-[var(--text-primary)]';
             } else if (isThisSelected) {
-              btnClass = 'bg-[var(--status-danger)]/20 border-[var(--status-danger)] text-[var(--status-danger)] font-bold';
+              btnClass =
+                'bg-[var(--bg-elevated)] border-[var(--border-strong)] border-l-2 border-l-[var(--status-danger)] text-[var(--text-primary)]';
             } else {
-              btnClass = 'opacity-40 border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed';
+              btnClass =
+                'bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed';
             }
           }
 
@@ -188,14 +228,20 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
               type="button"
               disabled={isAnswered}
               onClick={() => handleSelectOption(option)}
-              className={`p-2.5 rounded border text-left text-xs font-mono transition-all flex items-center justify-between cursor-pointer min-h-[44px] ${btnClass}`}
+              className={`p-3 rounded-lg border text-left text-xs sm:text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-between gap-2 min-h-[44px] ${btnClass}`}
             >
               <span>{option}</span>
               {isAnswered && isThisCorrect && (
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0 ml-1" />
+                <CheckCircle2
+                  className="w-4 h-4 text-[var(--status-success)] shrink-0"
+                  strokeWidth={1.5}
+                />
               )}
               {isAnswered && isThisSelected && !isThisCorrect && (
-                <XCircle className="w-3.5 h-3.5 text-[var(--status-danger)] flex-shrink-0 ml-1" />
+                <XCircle
+                  className="w-4 h-4 text-[var(--status-danger)] shrink-0"
+                  strokeWidth={1.5}
+                />
               )}
             </button>
           );
@@ -205,26 +251,38 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
       {/* Immediate Explanation Banner */}
       {isAnswered && (
         <div
-          className={`p-3 rounded border text-xs leading-relaxed space-y-1 transition-all ${
+          className={`p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 space-y-2 ${
             isCorrect
-              ? 'bg-[var(--accent)]/10 border-[var(--border-strong)] text-[var(--text-primary)]'
-              : 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--text-primary)]'
+              ? 'border-l-[var(--status-success)]'
+              : 'border-l-[var(--status-danger)]'
           }`}
         >
-          <div className="flex items-center gap-1.5 font-sans font-bold uppercase tracking-wider text-xs">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
             {isCorrect ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span className="text-[var(--accent)]">ВЕРНО: {currentCase.correctAnswer}</span>
+                <CheckCircle2
+                  className="w-4 h-4 text-[var(--status-success)] shrink-0"
+                  strokeWidth={1.5}
+                />
+                <span className="text-[var(--status-success)]">
+                  Верно: {currentCase.correctAnswer}
+                </span>
               </>
             ) : (
               <>
-                <XCircle className="w-3.5 h-3.5 text-[var(--status-danger)]" />
-                <span className="text-[var(--status-danger)]">ОШИБКА: Правильный ответ — {currentCase.correctAnswer}</span>
+                <XCircle
+                  className="w-4 h-4 text-[var(--status-danger)] shrink-0"
+                  strokeWidth={1.5}
+                />
+                <span className="text-[var(--status-danger)]">
+                  Ошибка: правильный ответ — {currentCase.correctAnswer}
+                </span>
               </>
             )}
           </div>
-          <p className="font-sans text-xs">{currentCase.explanation}</p>
+          <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+            {currentCase.explanation}
+          </p>
         </div>
       )}
 
@@ -234,9 +292,14 @@ export const RoleMatcherLab: React.FC<RoleMatcherLabProps> = ({
           <button
             type="button"
             onClick={handleNextCase}
-            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-4 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_rgba(var(--accent-rgb),0.3)]"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors active:scale-[0.98] cursor-pointer"
           >
-            {currentCaseIdx + 1 < interactive.cases.length ? 'СЛЕДУЮЩИЙ КЕЙС →' : 'ИТОГИ ТРЕНАЖЁРА →'}
+            <span>
+              {currentCaseIdx + 1 < interactive.cases.length
+                ? 'Следующий кейс'
+                : 'Итоги тренажёра'}
+            </span>
+            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}

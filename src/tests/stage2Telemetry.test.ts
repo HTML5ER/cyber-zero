@@ -7,6 +7,8 @@ import {
   getFunnelSummary,
   getTelemetryEvents,
   resetTelemetry,
+  parseCampaignDeepLink,
+  sanitizeRefToken,
   type FunnelEventProps
 } from '../utils/telemetry';
 
@@ -220,7 +222,10 @@ describe('stage2Telemetry: zero-PII local funnel telemetry', () => {
       totalEventsRecorded: 0,
       bufferLength: 0,
       firstEventAt: null,
-      lastEventAt: null
+      lastEventAt: null,
+      firstTouchRef: null,
+      lastTouchRef: null,
+      refCounts: {}
     });
 
     trackAppOpenOnce({ track: 'core' });
@@ -347,5 +352,63 @@ describe('stage2Telemetry: zero-PII local funnel telemetry', () => {
 
     expect(() => trackEvent('blitz_finish', { mode: 'sprint', status: 'timeout' })).not.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('parses campaign deep-links (?ref=, ?utm_source=, startapp=ref_*, and <case>__ref_<src>) safely', () => {
+    expect(parseCampaignDeepLink({ search: '?ref=Reels_Stuxnet_01', hash: '', tgStartParam: null })).toEqual({
+      casePayload: null,
+      ref: 'reels_stuxnet_01'
+    });
+
+    expect(
+      parseCampaignDeepLink({
+        search: '?case=case_linux_suid_cron&ref=shorts_02',
+        hash: '',
+        tgStartParam: null
+      })
+    ).toEqual({
+      casePayload: 'case_linux_suid_cron',
+      ref: 'shorts_02'
+    });
+
+    expect(
+      parseCampaignDeepLink({
+        search: '',
+        hash: '',
+        tgStartParam: 'case_web_sqli_webshell__ref_tg_post_04'
+      })
+    ).toEqual({
+      casePayload: 'case_web_sqli_webshell',
+      ref: 'tg_post_04'
+    });
+
+    expect(
+      parseCampaignDeepLink({
+        search: '',
+        hash: '#ref_habr_01',
+        tgStartParam: null
+      })
+    ).toEqual({
+      casePayload: null,
+      ref: 'habr_01'
+    });
+
+    // Rejects invalid / XSS / PII-like tokens
+    expect(sanitizeRefToken('user@example.com')).toBeNull();
+    expect(sanitizeRefToken('<script>alert(1)</script>')).toBeNull();
+  });
+
+  it('tracks firstTouchRef, lastTouchRef, and per-source refCounts on app_open without PII', () => {
+    trackEvent('app_open', { track: 'core', ref: 'Reels_V01_Stuxnet' });
+    trackEvent('app_open', { track: 'core', ref: 'habr_article_01' });
+    trackEvent('app_open', { track: 'core', ref: 'reels_v01_stuxnet' });
+
+    const summary = getFunnelSummary();
+    expect(summary.firstTouchRef).toBe('reels_v01_stuxnet');
+    expect(summary.lastTouchRef).toBe('reels_v01_stuxnet');
+    expect(summary.refCounts).toEqual({
+      reels_v01_stuxnet: 2,
+      habr_article_01: 1
+    });
   });
 });

@@ -6,7 +6,8 @@ import { Dashboard } from './components/Dashboard';
 import { HuginnFab } from './components/HuginnFab';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { importCase } from './utils/caseSharing';
-import { trackAppOpenOnce } from './utils/telemetry';
+import { parseCampaignDeepLink, trackAppOpenOnce } from './utils/telemetry';
+import { DAILY_INCIDENT_DOSSIERS, READY_MADE_PRACTICE_CASES } from './data/incidentsData';
 
 const RoadmapView = lazy(() => import('./components/RoadmapView').then((m) => ({ default: m.RoadmapView })));
 const ActiveLesson = lazy(() => import('./components/ActiveLesson').then((m) => ({ default: m.ActiveLesson })));
@@ -15,10 +16,10 @@ const BlitzArcade = lazy(() => import('./components/BlitzArcade').then((m) => ({
 const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
 
 const TerminalChunkFallback: React.FC = () => (
-  <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] rounded p-6 font-mono text-xs text-[var(--text-secondary)]">
-    <div className="flex items-center gap-2">
-      <span className="inline-block h-2 w-2 animate-pulse bg-[var(--accent)] rounded-full" />
-      <span>[LOADING_MODULE] Инициализация терминального сектора...</span>
+  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+    <div className="flex items-center gap-3">
+      <span className="inline-block h-2 w-2 rounded-full bg-[var(--accent)] shrink-0" aria-hidden="true" />
+      <span>Загрузка раздела</span>
     </div>
   </div>
 );
@@ -33,65 +34,37 @@ const MainLayout: React.FC = () => {
   const handledCaseRef = useRef<string | null>(null);
 
   useEffect(() => {
-    trackAppOpenOnce({ track: user.selectedTrack ?? 'core' });
+    const { ref } = parseCampaignDeepLink();
+    trackAppOpenOnce({
+      track: user.selectedTrack ?? 'core',
+      ...(ref ? { ref } : {})
+    });
   }, [user.selectedTrack]);
 
-  // Parse community case from URL query (?case=...), URL hash (#case=...), or Telegram start_param (case_... / c_...)
+  // Parse built-in case (?case=case_linux_suid_cron), community case, or campaign deep-link (<case>__ref_<source>)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const checkUrlCase = () => {
-      let targetParam: string | null = null;
-
-      // 1. Check browser URL search params (?case=... or ?startapp=...)
-      try {
-        const searchStr = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
-        if (searchStr) {
-          const matchCase = searchStr.match(/(?:^|&)case=([^&]*)/);
-          const matchStartApp = searchStr.match(/(?:^|&)startapp=([^&]*)/) || searchStr.match(/(?:^|&)tgWebAppStartParam=([^&]*)/);
-          if (matchCase) {
-            targetParam = decodeURIComponent(matchCase[1]);
-          } else if (matchStartApp) {
-            targetParam = decodeURIComponent(matchStartApp[1]);
-          }
-        }
-      } catch {
-        // Ignore
-      }
-
-      // 2. Check browser URL hash (#case=... or #startapp=...)
-      try {
-        if (!targetParam && window.location.hash) {
-          const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-          if (hashStr) {
-            const matchCase = hashStr.match(/(?:^|&)case=([^&]*)/);
-            const matchStartApp = hashStr.match(/(?:^|&)startapp=([^&]*)/) || hashStr.match(/(?:^|&)tgWebAppStartParam=([^&]*)/);
-            if (matchCase) {
-              targetParam = decodeURIComponent(matchCase[1]);
-            } else if (matchStartApp) {
-              targetParam = decodeURIComponent(matchStartApp[1]);
-            } else if (hashStr.startsWith('case_') || hashStr.startsWith('c_')) {
-              targetParam = hashStr;
-            }
-          }
-        }
-      } catch {
-        // Ignore
-      }
-
-      // 3. Check Telegram Mini App start_param
-      try {
-        const tg = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } }).Telegram?.WebApp;
-        const tgStartParam = tg?.initDataUnsafe?.start_param;
-        if (!targetParam && tgStartParam) {
-          targetParam = tgStartParam;
-        }
-      } catch {
-        // Ignore
-      }
+      const { casePayload: targetParam } = parseCampaignDeepLink();
 
       if (targetParam && handledCaseRef.current !== targetParam) {
         handledCaseRef.current = targetParam;
+
+        // 1. Direct built-in Incident Hub case (instant open for campaign & Telegram deep-links)
+        if (READY_MADE_PRACTICE_CASES.some((c) => c.id === targetParam)) {
+          setActiveCaseId(targetParam);
+          setCurrentView('incidents');
+          return;
+        }
+
+        // 2. Direct Black Archive daily dossier deep-link
+        if (DAILY_INCIDENT_DOSSIERS.some((d) => d.id === targetParam)) {
+          setCurrentView('incidents');
+          return;
+        }
+
+        // 3. Compressed community-shared case (requires user confirmation)
         const importedCase = importCase(targetParam);
         if (importedCase) {
           const safeTitle = truncatePreview(importedCase.title, 120);
@@ -186,37 +159,33 @@ const MainLayout: React.FC = () => {
   }, [user.theme]);
 
   return (
-    <div className={`min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans selection:bg-[var(--accent)] selection:text-[var(--accent-ink)] relative tma-safe-area ${getThemeClass()}`}>
-      {/* Full-Screen Light CRT Monitor Effect */}
-      <div className="crt-overlay" aria-hidden="true" />
-      <div className="crt-scanbeam" aria-hidden="true" />
-      <div className="crt-vignette" aria-hidden="true" />
-
-      {/* Terminal Top & Navigation Bar */}
+    <div className={`min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans selection:bg-[var(--accent)] selection:text-[var(--accent-ink)] relative tma-safe-area lg:flex ${getThemeClass()}`}>
+      {/* Desktop Left Rail & Mobile Top/Bottom Bars */}
       <Header />
 
-      {/* Main Terminal Body */}
-      <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 pb-24 md:pb-8 relative z-10">
-        {currentView === 'dashboard' && <Dashboard />}
-        <Suspense fallback={<TerminalChunkFallback />}>
-          {currentView === 'roadmap' && <RoadmapView />}
-          {currentView === 'lesson' && <ActiveLesson key={activeNodeId || 'none'} />}
-          {currentView === 'incidents' && <IncidentHub />}
-          {currentView === 'blitz' && <BlitzArcade />}
-          {currentView === 'profile' && <ProfileView />}
-        </Suspense>
-      </main>
+      {/* Fluid Main Content Column */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-8">
+          <div key={currentView} className="view-enter">
+            {currentView === 'dashboard' && <Dashboard />}
+            <Suspense fallback={<TerminalChunkFallback />}>
+              {currentView === 'roadmap' && <RoadmapView />}
+              {currentView === 'lesson' && <ActiveLesson key={activeNodeId || 'none'} />}
+              {currentView === 'incidents' && <IncidentHub />}
+              {currentView === 'blitz' && <BlitzArcade />}
+              {currentView === 'profile' && <ProfileView />}
+            </Suspense>
+          </div>
+        </main>
 
-      {/* Retro Cyberspace Footer */}
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-terminal)] py-4 mb-14 md:mb-0 text-center text-xs text-[var(--text-muted)] relative z-10 font-mono">
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
-          <span>CYBER//ZERO NETSEC ENGINE v2.4</span>
-          <span>•</span>
-          <span>AUTH: TELEGRAM MINI APP READY</span>
-          <span>•</span>
-          <span>WIRED CONNECTION ESTABLISHED</span>
-        </div>
-      </footer>
+        {/* Quiet Single-Line Footer pinned to column bottom */}
+        <footer className="mt-auto border-t border-[var(--border-subtle)] bg-[var(--bg-rail)]/60 py-4 px-6 mb-14 lg:mb-0 text-xs text-[var(--text-muted)] font-mono tabular-nums">
+          <div className="max-w-[1160px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 lg:pr-20">
+            <span>CYBERZERO · v2.4</span>
+            <span>Рабочая станция кибербезопасности</span>
+          </div>
+        </footer>
+      </div>
 
       {/* Global Floating HUGINN Assistant */}
       <HuginnFab />

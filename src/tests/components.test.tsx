@@ -113,7 +113,7 @@ describe('CyberZero UI Components & HUGINN Avatar Consistency', () => {
       fireEvent.click(screen.getByRole('button', { name: /ЗАВЕРШИТЬ УЗЕЛ/i }));
 
       // User scored 1/2 (50% >= 50%) -> PASSED!
-      expect(screen.getByText(/УЗЕЛ ОБУЧЕНИЯ УСПЕШНО ОСВОЕН!/i)).toBeDefined();
+      expect(screen.getByText(/УЗЕЛ ОБУЧЕНИЯ УСПЕШНО ОСВОЕН/i)).toBeDefined();
       expect(screen.getByText(/\+150 XP НАЧИСЛЕНО/i)).toBeDefined();
     });
   });

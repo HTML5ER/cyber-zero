@@ -68,8 +68,8 @@ describe('Huginn Views Integration', () => {
 
     expect(screen.getByText(/Эволюция Хугина \(L0 → L6\)/i)).toBeTruthy();
 
-    const avatar = screen.getByRole('img', { name: /HUGINN \/\/ RECON_AI/i });
-    expect(avatar.getAttribute('data-tier')).toBe('0');
+    const avatars = screen.getAllByRole('img', { name: /Huginn/i });
+    expect(avatars.some((a) => a.getAttribute('data-tier') === '0')).toBe(true);
 
     for (const tier of HUGINN_EVOLUTION_TIERS) {
       expect(screen.getByText(tier.titleRu)).toBeTruthy();
@@ -94,8 +94,8 @@ describe('Huginn Views Integration', () => {
       </GameProvider>
     );
 
-    const avatar = screen.getByRole('img', { name: /HUGINN \/\/ RECON_AI/i });
-    expect(avatar.getAttribute('data-tier')).toBe('3');
+    const avatars = screen.getAllByRole('img', { name: /Huginn/i });
+    expect(avatars.some((a) => a.getAttribute('data-tier') === '3')).toBe(true);
   });
 
   it('switches Huginn to proud emotion and shows a feed quote when clicking "Угостить пакетом"', () => {
@@ -110,8 +110,8 @@ describe('Huginn Views Integration', () => {
     const feedBtn = screen.getByRole('button', { name: /Угостить пакетом/i });
     fireEvent.click(feedBtn);
 
-    const avatar = screen.getByRole('img', { name: /HUGINN \/\/ RECON_AI/i });
-    expect(avatar.getAttribute('data-emotion')).toBe('proud');
+    const avatars = screen.getAllByRole('img', { name: /Huginn/i });
+    expect(avatars.some((a) => a.getAttribute('data-emotion') === 'proud')).toBe(true);
     expect(HUGINN_FEED_QUOTES.some((q) => screen.queryByText(q) !== null)).toBe(true);
   });
 
@@ -129,9 +129,13 @@ describe('Huginn Views Integration', () => {
       fireEvent.click(pokeBtn);
     }
 
-    const avatar = screen.getByRole('img', { name: /HUGINN \/\/ RECON_AI/i });
-    const emotion = avatar.getAttribute('data-emotion');
-    expect(emotion === 'angry' || emotion === 'glitch').toBe(true);
+    const avatars = screen.getAllByRole('img', { name: /Huginn/i });
+    expect(
+      avatars.some((a) => {
+        const emotion = a.getAttribute('data-emotion');
+        return emotion === 'angry' || emotion === 'glitch';
+      })
+    ).toBe(true);
     expect(HUGINN_POKE_QUOTES.some((q) => screen.queryByText(q) !== null)).toBe(true);
   });
 
@@ -144,7 +148,7 @@ describe('Huginn Views Integration', () => {
       </GameProvider>
     );
 
-    expect(screen.getByText(/ПРОДОЛЖИТЬ ОПЕРАЦИЮ/i)).toBeTruthy();
-    expect(screen.getByText(/АКТИВНЫЙ МОДУЛЬ/i)).toBeTruthy();
+    expect(screen.getByText(/Продолжить операцию/i)).toBeTruthy();
+    expect(screen.getByText(/Активный модуль/i)).toBeTruthy();
   });
 });

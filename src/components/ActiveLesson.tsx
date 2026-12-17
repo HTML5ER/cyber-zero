@@ -152,13 +152,13 @@ const SectorNodeLesson: React.FC = () => {
         setZeroEmotion('grinning');
         setZeroComment(
           parsedRes.tip ||
-          'Отличный синтаксис команды поиска SUID! Терминал принял ввод без ошибок. Двигайся к полигону.'
+          'Точный синтаксис команды поиска SUID. Терминал принял ввод без ошибок. Можно переходить к полигону.'
         );
       } else {
         sound.playError();
         setCliOutput(`bash: ${cliInput}: ${parsedRes.feedback || 'command syntax incorrect.'}`);
         setZeroEmotion('angry');
-        setZeroComment('И что ты ввел? Читай подсказку внимательнее. Синтаксис флагов критичен.');
+        setZeroComment('Проверь синтаксис и флаги команды по подсказке. Порядок и имена аргументов критичны.');
       }
       return;
     }
@@ -178,12 +178,12 @@ const SectorNodeLesson: React.FC = () => {
       setCliOutput(currentNode.microPractice.successOutput);
       setCliSuccess(true);
       setZeroEmotion('grinning');
-      setZeroComment('Отличный синтаксис команды. Терминал принял ввод без ошибок. Двигайся дальше к полигону.');
+      setZeroComment('Точный синтаксис команды. Терминал принял ввод без ошибок. Двигайся дальше к полигону.');
     } else {
       sound.playError();
-      setCliOutput(`bash: ${cliInput}: command syntax incorrect or missing target flags. Попробуйте еще раз.`);
+      setCliOutput(`bash: ${cliInput}: command syntax incorrect or missing target flags. Попробуйте ещё раз.`);
       setZeroEmotion('angry');
-      setZeroComment('И что ты ввел? Читай подсказку внимательнее. Синтаксис флагов критичен.');
+      setZeroComment('Проверь синтаксис и флаги команды по подсказке.');
     }
   };
 
@@ -198,14 +198,14 @@ const SectorNodeLesson: React.FC = () => {
         sound.playError();
         setFlagError(true);
         setZeroEmotion('angry');
-        setZeroComment('Не прокатит! "readme" — это всего лишь имя файла. Подключись по SSH к bandit.labs.overthewire.org:2220 и выполни "cat readme", чтобы извлечь настоящий 32-значный пароль!');
+        setZeroComment('Не подойдёт: «readme» — это только имя файла. Подключись по SSH к bandit.labs.overthewire.org:2220 и выполни «cat readme», чтобы извлечь 32-значный пароль.');
         return;
       }
       if (cleanInput === 'bandit0') {
         sound.playError();
         setFlagError(true);
         setZeroEmotion('glitch');
-        setZeroComment('bandit0 — это логин для входа по SSH. Зайди на сервер и прочитай секретный пароль из файла readme!');
+        setZeroComment('bandit0 — это логин для входа по SSH. Подключись к серверу и прочитай пароль из файла readme.');
         return;
       }
     }
@@ -219,8 +219,8 @@ const SectorNodeLesson: React.FC = () => {
       setZeroEmotion('grinning');
       setZeroComment(
         currentNode.externalLab.validationType === 'artifact_verification'
-          ? 'Артефакт полигона верифицирован! Доступ к проверочному квизу разблокирован.'
-          : 'Флаг полигона подтвержден! Доступ к проверочному квизу разблокирован.'
+          ? 'Артефакт полигона верифицирован. Доступ к проверочному квизу открыт.'
+          : 'Флаг полигона подтверждён. Доступ к проверочному квизу открыт.'
       );
     } else {
       sound.playError();
@@ -250,14 +250,14 @@ const SectorNodeLesson: React.FC = () => {
       sound.playSuccess();
       setQuizScore((prev) => prev + 1);
       setZeroEmotion('grinning');
-      setZeroComment('Точно в яблочко. Архитектурное понимание на уровне.');
+      setZeroComment('Верно. Архитектурное понимание подтверждено.');
     } else {
       const stillAlive = deductLife();
       setZeroEmotion('angry');
       if (!stillAlive) {
-        setZeroComment('КРИТИЧЕСКИЙ СБОЙ! 0 жизней. Система заблокирована. Иди в Блиц восстанавливать здоровье ядра.');
+        setZeroComment('Критический сбой: 0 жизней. Система заблокирована. Восстанови HP в Блиц-аркаде.');
       } else {
-        setZeroComment('Мимо! Минус жизнь (HP). Перечитай объяснение ошибки, иначе потеряешь остаток целостности.');
+        setZeroComment('Ошибка (-1 HP). Разбери объяснение перед следующим вопросом.');
       }
     }
   };
@@ -290,7 +290,7 @@ const SectorNodeLesson: React.FC = () => {
         sound.playError();
         setZeroEmotion('glitch');
         setZeroComment(
-          `ТЕСТ ПРОВАЛЕН! Точность ${percentage}% (нужно >= 50%). Вы набрали ${quizScore} из ${totalQuestions}. Доступ заблокирован — пересдайте тест.`
+          `Тест не сдан: точность ${percentage}% (требуется от 50%). Верных ответов: ${quizScore} из ${totalQuestions}. Пересдай тест.`
         );
       }
     }
@@ -424,7 +424,7 @@ const SectorNodeLesson: React.FC = () => {
     return parts.map((part, index) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return (
-          <strong key={index} className="text-[var(--accent)] font-semibold">
+          <strong key={index} className="text-[var(--text-primary)] font-semibold">
             {part.slice(2, -2)}
           </strong>
         );
@@ -433,7 +433,7 @@ const SectorNodeLesson: React.FC = () => {
         return (
           <code
             key={index}
-            className="font-mono text-[0.9em] px-1.5 py-0.5 rounded bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--accent)]"
+            className="font-mono text-[0.9em] px-1 py-0.5 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--accent)]"
           >
             {part.slice(1, -1)}
           </code>
@@ -441,7 +441,7 @@ const SectorNodeLesson: React.FC = () => {
       }
       if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
         return (
-          <em key={index} className="italic text-[var(--text-primary)]">
+          <em key={index} className="not-italic font-medium text-[var(--text-primary)]">
             {part.slice(1, -1)}
           </em>
         );
@@ -450,30 +450,31 @@ const SectorNodeLesson: React.FC = () => {
     });
   };
 
-  const stageTitles = ['1. ТЕОРИЯ', '2. CLI ПРАКТИКА', '3. CTF ПОЛИГОН', '4. КВИЗ', '5. РЕЗУЛЬТАТ'];
+  const stageTitles = ['01 Теория', '02 CLI-практика', '03 CTF-полигон', '04 Квиз', '05 Результат'];
 
   return (
-    <div ref={topLessonRef} className="space-y-6 pb-20 max-w-3xl mx-auto scroll-mt-20">
+    <div ref={topLessonRef} className="space-y-6 pb-8 max-w-4xl mx-auto scroll-mt-20">
       {/* Top Header & Progress */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <button
           type="button"
           onClick={() => setCurrentView('roadmap')}
-          className="min-h-[44px] px-2 flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] font-mono cursor-pointer shrink-0 rounded"
+          className="min-h-[44px] px-3 flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors cursor-pointer shrink-0 rounded-lg hover:bg-[var(--bg-elevated)]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> ВЕРНУТЬСЯ К КАРТЕ
+          <ArrowLeft className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <span>Вернуться к карте</span>
         </button>
 
-        <div className="flex items-center gap-1.5 text-xs font-mono font-bold overflow-x-auto max-w-full pb-1">
+        <div className="flex items-center gap-2 text-xs font-mono overflow-x-auto max-w-full pb-1 tabular-nums">
           {stageTitles.map((st, i) => (
             <span
               key={st}
-              className={`px-2.5 py-1 rounded whitespace-nowrap shrink-0 border ${
+              className={`px-3 py-1 rounded-md whitespace-nowrap shrink-0 border transition-colors ${
                 stage === i
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)] font-bold'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] border-b-2 border-b-[var(--accent)] font-medium'
                   : stage > i
-                  ? 'text-[var(--accent)] bg-[var(--accent)]/10 border-[var(--border-strong)]'
-                  : 'text-[var(--text-secondary)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
+                  ? 'text-[var(--status-success)] bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+                  : 'text-[var(--text-muted)] bg-[var(--bg-surface)] border-[var(--border-subtle)]'
               }`}
             >
               {st}
@@ -484,7 +485,7 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* Construct ZERO Interactive Banner with Auto-Scroll Anchor */}
       <div ref={guideContainerRef} className="scroll-mt-24">
-        <ConstructZero 
+        <ConstructZero
           emotion={zeroEmotion}
           customMessage={zeroComment || undefined}
           screen="lesson"
@@ -495,71 +496,71 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* STAGE 0: THEORY */}
       {stage === 0 && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 gap-3">
-            <div>
-              <span className="text-xs font-mono text-[var(--accent)] font-bold">
-                {isBossFight ? 'БОСС-РЕЙД' : currentNode.code}
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-6">
+          <div className="flex flex-wrap items-start justify-between border-b border-[var(--border-subtle)] pb-4 gap-3">
+            <div className="space-y-1">
+              <span className="text-xs font-mono text-[var(--accent)] font-medium tabular-nums">
+                {isBossFight ? 'Финальное расследование' : currentNode.code}
               </span>
-              <h2 className="text-lg font-sans font-bold text-[var(--text-primary)]">
+              <h2 className="text-xl font-sans font-medium text-[var(--text-primary)] leading-snug">
                 {isBossFight ? currentSector.bossChallenge.title : currentNode.title}
               </h2>
             </div>
             {!isBossFight && currentNode.certificationRef && (
               <div className="text-right hidden sm:block">
-                <span className="text-xs font-mono text-[var(--text-muted)] block">СЕРТИФИКАЦИЯ:</span>
-                <span className="text-xs font-mono text-[var(--status-warn)] font-bold">
+                <span className="text-xs text-[var(--text-muted)] block">Сертификация</span>
+                <span className="text-xs font-mono text-[var(--text-secondary)] font-medium tabular-nums">
                   {currentNode.certificationRef.name} ({currentNode.certificationRef.code})
                 </span>
               </div>
             )}
           </div>
 
-          <div className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)] space-y-3 whitespace-pre-wrap">
+          <div className="font-sans text-[15px] leading-relaxed text-[var(--text-secondary)] space-y-4 whitespace-pre-wrap">
             {isBossFight ? (
-              <div className="space-y-3">
-                <div className="p-3.5 bg-[var(--status-danger)]/10 border border-[var(--status-danger)]/40 rounded text-[var(--text-primary)]">
-                  <h4 className="font-mono text-xs font-bold text-[var(--status-danger)] mb-1">СВОДКА ИНЦИДЕНТА:</h4>
-                  <p className="font-sans text-[15px] leading-relaxed">
+              <div className="space-y-4">
+                <div className="p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-danger)] rounded-xl text-[var(--text-primary)] space-y-1">
+                  <h4 className="text-xs font-medium text-[var(--status-danger)]">Сводка инцидента</h4>
+                  <p className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)]">
                     {renderFormattedText(currentSector.bossChallenge.scenario)}
                   </p>
                 </div>
 
-                <div className="border border-[var(--border-subtle)] rounded bg-[var(--bg-terminal)]">
-                  <div className="bg-[var(--bg-elevated)] px-3 py-2 border-b border-[var(--border-subtle)] text-xs font-mono text-[var(--accent)] font-bold flex flex-wrap items-center justify-between gap-2">
+                <div className="border border-[var(--border-subtle)] rounded-xl bg-[var(--bg-terminal)] overflow-hidden">
+                  <div className="bg-[var(--bg-elevated)] px-4 py-2 border-b border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] font-medium flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {activeSectorId === 1
-                        ? 'ДАМП СЕТЕВОГО ТРАФИКА (PCAP / ARP / HTTP)'
+                        ? 'Дамп сетевого трафика (PCAP / ARP / HTTP)'
                         : activeSectorId === 2
-                        ? 'ЖУРНАЛ СОБЫТИЙ WINDOWS (POWERSHELL / SYSMON)'
-                        : 'СИСТЕМНЫЙ ЛОГ АТАКИ (/var/log/auth.log + audit)'}
+                        ? 'Журнал событий Windows (PowerShell / Sysmon)'
+                        : 'Системный лог атаки (/var/log/auth.log + audit)'}
                     </span>
                     {activeSectorId === 0 && (
                       <button
                         type="button"
                         onClick={() => setShowVfsTerminal(!showVfsTerminal)}
-                        className="min-h-[44px] text-xs bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)] px-3 py-1.5 rounded cursor-pointer flex items-center gap-1.5"
+                        className="min-h-[44px] text-xs bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-base)] px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-2"
                       >
-                        <span>{showVfsTerminal ? 'СКРЫТЬ VFS ТЕРМИНАЛ' : 'ОТКРЫТЬ VFS ТЕРМИНАЛ ХОСТА'}</span>
-                        {!showVfsTerminal && <ArrowRight className="w-3.5 h-3.5" />}
+                        <span>{showVfsTerminal ? 'Скрыть VFS-терминал' : 'Открыть VFS-терминал хоста'}</span>
+                        {!showVfsTerminal && <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />}
                       </button>
                     )}
                   </div>
-                  <pre className="p-3 text-xs font-mono text-[var(--text-primary)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                  <pre className="p-4 text-xs font-mono text-[var(--text-secondary)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
                     {currentSector.bossChallenge.logs}
                   </pre>
                 </div>
 
                 {/* Embedded VFS Terminal inside Boss Fight (Sector 0 Linux host) */}
                 {showVfsTerminal && activeSectorId === 0 && (
-                  <div className="border border-[var(--border-strong)] rounded bg-[var(--bg-terminal)] p-3 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono text-[var(--accent)] border-b border-[var(--border-subtle)] pb-1.5">
-                      <span>VFS TERMINAL // {vfsSession.user}@{vfsSession.hostname}:{vfsSession.cwd}</span>
-                      <span className="text-xs text-[var(--text-muted)]">LIVE SHELL</span>
+                  <div className="border border-[var(--border-strong)] rounded-xl bg-[var(--bg-terminal)] p-4 space-y-3">
+                    <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)] border-b border-[var(--border-subtle)] pb-2">
+                      <span>VFS · {vfsSession.user}@{vfsSession.hostname}:{vfsSession.cwd}</span>
+                      <span className="text-[var(--text-muted)]">Live shell</span>
                     </div>
-                    <div className="max-h-48 overflow-y-auto font-mono text-xs space-y-1">
+                    <div className="max-h-48 overflow-y-auto font-mono text-xs space-y-2">
                       {vfsLogs.map((log, i) => (
-                        <div key={i} className="space-y-0.5">
+                        <div key={i} className="space-y-1">
                           <div className="text-[var(--accent)]">
                             operator@cyberzero:{log.cwd}$ {log.cmd}
                           </div>
@@ -567,21 +568,21 @@ const SectorNodeLesson: React.FC = () => {
                         </div>
                       ))}
                     </div>
-                    <form onSubmit={handleVfsCommand} className="flex items-center gap-2 pt-1.5 border-t border-[var(--border-subtle)]">
-                      <span className="text-[var(--accent)] text-xs font-mono">$</span>
+                    <form onSubmit={handleVfsCommand} className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)] text-xs font-mono">$</span>
                       <input
                         type="text"
                         value={vfsInput}
                         onChange={(e) => setVfsInput(e.target.value)}
                         aria-label="VFS terminal command"
-                        placeholder="ls -la, cat /etc/sudoers, find / -perm -4000, crontab -l..."
-                        className="flex-1 min-h-[44px] bg-transparent text-xs font-mono text-[var(--accent)] outline-none placeholder:text-[var(--text-muted)]"
+                        placeholder="ls -la, cat /etc/sudoers, find / -perm -4000, crontab -l"
+                        className="flex-1 min-h-[44px] bg-transparent text-xs font-mono text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                       />
                       <button
                         type="submit"
-                        className="min-h-[44px] text-xs font-mono font-bold bg-[var(--accent)]/20 text-[var(--accent)] px-3 py-1.5 rounded border border-[var(--accent)] cursor-pointer"
+                        className="min-h-[44px] text-xs font-mono font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)] px-4 py-2 rounded-lg border border-[var(--border-strong)] transition-colors cursor-pointer"
                       >
-                        RUN
+                        Run
                       </button>
                     </form>
                   </div>
@@ -592,17 +593,17 @@ const SectorNodeLesson: React.FC = () => {
             )}
           </div>
 
-          <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-[var(--border-subtle)]">
             <span className="text-xs font-mono text-[var(--text-muted)]">
-              {isBossFight ? 'ФИНАЛЬНЫЙ ЭКЗАМЕН' : `ИСТОЧНИК: ${currentNode.authoritativeSource}`}
+              {isBossFight ? 'Финальный экзамен' : `Источник: ${currentNode.authoritativeSource}`}
             </span>
             <button
               type="button"
               onClick={() => setStage(isBossFight ? 3 : 1)}
-              className="min-h-[44px] flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer"
+              className="min-h-[44px] flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer active:scale-[0.98]"
             >
-              {isBossFight ? 'ПЕРЕЙТИ К ВОПРОСАМ РАССЛЕДОВАНИЯ' : 'ПЕРЕЙТИ К ПРАКТИКЕ В CLI'}
-              <ArrowRight className="w-4 h-4" />
+              <span>{isBossFight ? 'Перейти к вопросам расследования' : 'Перейти к практике в CLI'}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -610,65 +611,66 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* STAGE 1: MICRO-PRACTICE CLI */}
       {stage === 1 && !isBossFight && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-            <h3 className="text-sm font-mono font-bold text-[var(--accent)] flex items-center gap-2">
-              <TerminalIcon className="w-4 h-4" />
-              МИКРО-ПРАКТИКА В ТЕРМИНАЛЕ LINUX
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-6">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 gap-3">
+            <h3 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
+              <TerminalIcon className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <span>Микро-практика в терминале Linux</span>
             </h3>
-            <span className="text-xs text-[var(--text-muted)] font-mono">BASH_SHELL_EMU</span>
+            <span className="text-xs text-[var(--text-muted)] font-mono">Bash</span>
           </div>
 
-          <div className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded text-[15px] text-[var(--text-primary)] leading-relaxed font-sans">
-            <p className="font-mono text-xs font-bold text-[var(--accent)] mb-1">ЗАДАЧА:</p>
+          <div className="p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] rounded-xl text-[15px] text-[var(--text-primary)] leading-relaxed space-y-1">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">Задача</p>
             <p>{renderFormattedText(currentNode.microPractice.task)}</p>
           </div>
 
           {/* Interactive Shell Input */}
           <form onSubmit={handleCliSubmit} className="space-y-3">
-            <div className="bg-[var(--bg-terminal)] border border-[var(--border-strong)] rounded p-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2 font-mono text-xs">
-              <span className="text-[var(--accent)] font-bold">operator@cyberzero:~$</span>
+            <div className="bg-[var(--bg-terminal)] border border-[var(--border-strong)] rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center gap-2 font-mono text-xs">
+              <span className="text-[var(--accent)] font-medium">operator@cyberzero:~$</span>
               <input
                 type="text"
                 value={cliInput}
                 onChange={(e) => setCliInput(e.target.value)}
                 aria-label="CLI practice command"
                 placeholder={currentNode.microPractice.hint}
-                className="flex-1 min-w-[160px] min-h-[44px] bg-transparent text-[var(--accent)] outline-none font-mono placeholder:text-[var(--text-muted)]"
+                className="flex-1 min-w-[160px] min-h-[44px] bg-transparent text-[var(--text-primary)] outline-none font-mono placeholder:text-[var(--text-muted)]"
                 autoFocus
               />
               <button
                 type="submit"
-                className="min-h-[44px] bg-[var(--accent)]/20 border border-[var(--accent)] text-[var(--accent)] px-4 py-2 rounded text-xs font-bold hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-all cursor-pointer"
+                className="min-h-[44px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-xs font-medium hover:bg-[var(--bg-surface)] transition-colors cursor-pointer active:scale-[0.98]"
               >
-                ВЫПОЛНИТЬ
+                Выполнить
               </button>
             </div>
           </form>
 
           {cliOutput && (
-            <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded p-3 font-mono text-xs text-[var(--text-primary)] overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-48">
+            <div className="bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl p-4 font-mono text-xs text-[var(--text-secondary)] overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-48">
               {cliOutput}
             </div>
           )}
 
-          <div className="flex justify-between items-center pt-2 gap-2">
+          <div className="flex justify-between items-center pt-3 border-t border-[var(--border-subtle)] gap-3">
             <button
               type="button"
               onClick={() => setStage(0)}
-              className="min-h-[44px] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center gap-1.5 font-mono cursor-pointer rounded"
+              className="min-h-[44px] px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-2 transition-colors cursor-pointer rounded-lg hover:bg-[var(--bg-elevated)]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> ТЕОРИЯ
+              <ArrowLeft className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <span>Теория</span>
             </button>
 
             {cliSuccess && (
               <button
                 type="button"
                 onClick={() => setStage(2)}
-                className="min-h-[44px] flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer"
+                className="min-h-[44px] flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer active:scale-[0.98]"
               >
-                ПЕРЕЙТИ К CTF ПОЛИГОНУ
-                <ArrowRight className="w-4 h-4" />
+                <span>Перейти к CTF полигону</span>
+                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -677,21 +679,21 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* STAGE 2: EXTERNAL CTF LAB */}
       {stage === 2 && !isBossFight && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 gap-2">
-            <h3 className="text-sm font-mono font-bold text-[var(--accent)] flex items-center gap-2">
-              <KeyRound className="w-4 h-4" />
-              ОБЯЗАТЕЛЬНЫЙ ПРАКТИЧЕСКИЙ ПОЛИГОН (LAB CHALLENGE)
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between border-b border-[var(--border-subtle)] pb-4 gap-3">
+            <h3 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <span>Практический полигон</span>
             </h3>
-            <span className="text-xs font-mono bg-[var(--accent)]/20 text-[var(--accent)] border border-[var(--accent)] px-2 py-0.5 rounded font-bold">
+            <span className="text-xs font-mono bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] px-2 py-1 rounded-md font-medium">
               {currentNode.externalLab.platform}
             </span>
           </div>
 
-          <div className="space-y-3 text-[15px] leading-relaxed text-[var(--text-primary)] font-sans">
-            <div className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded">
-              <span className="font-mono text-xs font-bold text-[var(--accent)] block mb-1">
-                КОМНАТА: {currentNode.externalLab.roomName}
+          <div className="space-y-4 text-[15px] leading-relaxed text-[var(--text-primary)]">
+            <div className="p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl space-y-1">
+              <span className="font-mono text-xs font-medium text-[var(--text-secondary)] block">
+                Комната: {currentNode.externalLab.roomName}
               </span>
               <p className="text-[var(--text-primary)]">{renderFormattedText(currentNode.externalLab.objective)}</p>
             </div>
@@ -700,20 +702,20 @@ const SectorNodeLesson: React.FC = () => {
               href={currentNode.externalLab.url}
               target="_blank"
               rel="noreferrer"
-              className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--accent)]/10 border border-[var(--accent)] text-[var(--accent)] px-4 py-2.5 rounded text-xs font-mono font-bold hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-all cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--bg-base)] transition-colors cursor-pointer"
             >
-              ОТКРЫТЬ ПОЛИГОН {currentNode.externalLab.platform} В НОВОЙ ВКЛАДКЕ
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Открыть полигон {currentNode.externalLab.platform} в новой вкладке</span>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
             </a>
           </div>
 
           {/* Salted Hash Flag Verification Form */}
-          <form onSubmit={handleVerifyFlag} className="border-t border-[var(--border-subtle)] pt-3 space-y-3">
+          <form onSubmit={handleVerifyFlag} className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
             <div>
-              <label htmlFor="ctf-flag-input" className="text-xs font-mono font-bold text-[var(--accent)] block mb-1.5">
+              <label htmlFor="ctf-flag-input" className="text-xs font-medium text-[var(--text-secondary)] block mb-2">
                 {currentNode.externalLab.validationType === 'artifact_verification'
-                  ? 'ПОДТВЕРЖДАЮЩИЙ АРТЕФАКТ / ПАРОЛЬ ПОЛИГОНА:'
-                  : 'ФЛАГ ПРОХОЖДЕНИЯ ПОЛИГОНА:'}
+                  ? 'Подтверждающий артефакт или пароль полигона'
+                  : 'Флаг прохождения полигона'}
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -722,12 +724,12 @@ const SectorNodeLesson: React.FC = () => {
                   value={flagInput}
                   onChange={(e) => setFlagInput(e.target.value)}
                   placeholder={currentNode.externalLab.promptHint}
-                  className={`flex-1 min-h-[44px] bg-[var(--bg-terminal)] border rounded px-3 py-2 text-xs font-mono outline-none ${
+                  className={`flex-1 min-h-[44px] bg-[var(--bg-terminal)] border rounded-lg px-3 py-2 text-xs font-mono outline-none ${
                     flagError
                       ? 'border-[var(--status-danger)] text-[var(--status-danger)]'
                       : flagVerified
                       ? 'border-[var(--status-success)] text-[var(--status-success)]'
-                      : 'border-[var(--border-strong)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-strong)] text-[var(--text-primary)] focus:border-[var(--accent)]'
                   }`}
                   disabled={flagVerified}
                   required
@@ -735,45 +737,46 @@ const SectorNodeLesson: React.FC = () => {
                 <button
                   type="submit"
                   disabled={flagVerified}
-                  className="min-h-[44px] bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] font-medium px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shrink-0 active:scale-[0.98]"
                 >
                   {flagVerified ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>ВЕРИФИЦИРОВАНО</span>
+                      <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" strokeWidth={1.5} />
+                      <span>Верифицировано</span>
                     </>
                   ) : (
-                    'ПРОВЕРИТЬ'
+                    <span>Проверить</span>
                   )}
                 </button>
               </div>
             </div>
 
             {flagVerified && (
-              <div className="p-3 bg-[var(--status-success)]/15 border border-[var(--status-success)] text-[var(--status-success)] text-xs font-mono rounded flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Флаг успешно подтвержден криптографическим хэшем! Доступ к проверочному квизу разблокирован.</span>
+              <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-success)] text-[var(--text-primary)] text-xs rounded-lg flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--status-success)]" strokeWidth={1.5} />
+                <span>Флаг подтверждён криптографическим хэшем. Доступ к проверочному квизу открыт.</span>
               </div>
             )}
           </form>
 
-          <div className="flex justify-between items-center pt-2 gap-2">
+          <div className="flex justify-between items-center pt-3 border-t border-[var(--border-subtle)] gap-3">
             <button
               type="button"
               onClick={() => setStage(1)}
-              className="min-h-[44px] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center gap-1.5 font-mono cursor-pointer rounded"
+              className="min-h-[44px] px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-2 transition-colors cursor-pointer rounded-lg hover:bg-[var(--bg-elevated)]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> CLI ПРАКТИКА
+              <ArrowLeft className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <span>CLI-практика</span>
             </button>
 
             {flagVerified && (
               <button
                 type="button"
                 onClick={() => setStage(3)}
-                className="min-h-[44px] flex items-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer"
+                className="min-h-[44px] flex items-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer active:scale-[0.98]"
               >
-                ПЕРЕЙТИ К КВИЗУ
-                <ArrowRight className="w-4 h-4" />
+                <span>Перейти к квизу</span>
+                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -782,17 +785,17 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* STAGE 3: QUIZ */}
       {stage === 3 && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-6">
           {isOutOfLives && (
-            <div className="border-2 border-[var(--status-danger)] bg-[var(--status-danger)]/10 p-4 rounded space-y-3 font-mono">
-              <div className="flex items-start gap-2.5 text-[var(--status-danger)]">
-                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="border border-[var(--status-danger)]/40 border-l-2 border-l-[var(--status-danger)] bg-[var(--bg-elevated)] p-4 rounded-xl space-y-4">
+              <div className="flex items-start gap-3 text-[var(--status-danger)]">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-1" strokeWidth={1.5} />
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold uppercase">
-                    КРИТИЧЕСКИЙ СБОЙ: 0 HP // СИСТЕМА ЗАБЛОКИРОВАНА
+                  <h3 className="text-sm font-medium text-[var(--status-danger)]">
+                    Критический сбой: 0 HP · Система заблокирована
                   </h3>
-                  <p className="text-[15px] text-[var(--text-primary)] font-sans leading-relaxed">
-                    Ваше здоровье ядра (HP) упало до нуля. Прохождение и завершение квиза заблокировано. Восстановите HP в Блиц-Аркаде или вернитесь на главную панель.
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    Здоровье ядра (HP) упало до нуля. Прохождение и завершение квиза заблокировано. Восстановите HP в Блиц-аркаде или вернитесь на главную панель.
                   </p>
                 </div>
               </div>
@@ -800,17 +803,17 @@ const SectorNodeLesson: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentView('blitz')}
-                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--status-danger)] text-[var(--accent-ink)] text-xs font-bold hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] py-2 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
-                  <span>ВОССТАНОВИТЬ HP В БЛИЦ-АРКАДЕ</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Восстановить HP в Блиц-аркаде</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrentView('dashboard')}
-                  className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--status-danger)]/60 text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10 text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2 px-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] text-sm font-medium transition-colors cursor-pointer"
                 >
-                  ПЕРЕЙТИ НА ДАШБОРД
+                  Перейти на дашборд
                 </button>
               </div>
             </div>
@@ -822,48 +825,50 @@ const SectorNodeLesson: React.FC = () => {
               const totalQ = isBossFight ? currentSector.bossChallenge.questions.length : currentNode.quiz.length;
               const failPercentage = totalQ > 0 ? Math.round((quizScore / totalQ) * 100) : 0;
               return (
-                <div className="border-2 border-[var(--status-danger)] bg-[var(--status-danger)]/10 p-5 rounded text-center space-y-4 font-mono">
-                  <div className="w-12 h-12 rounded bg-[var(--status-danger)]/20 border border-[var(--status-danger)] flex items-center justify-center mx-auto text-[var(--status-danger)]">
-                    <AlertTriangle className="w-6 h-6" />
+                <div className="border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-danger)] bg-[var(--bg-elevated)] p-6 rounded-xl space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--status-danger)] shrink-0">
+                      <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-xs font-mono text-[var(--status-danger)] block">
+                        Доступ ограничен · низкая точность
+                      </span>
+                      <h3 className="text-base font-medium text-[var(--text-primary)] tabular-nums">
+                        Тест узла не сдан ({failPercentage}%)
+                      </h3>
+                    </div>
                   </div>
 
-                  <div>
-                    <span className="text-xs tracking-widest text-[var(--status-danger)] uppercase block font-mono">
-                      // ДОСТУП ЗАБЛОКИРОВАН: НИЗКАЯ ТОЧНОСТЬ
-                    </span>
-                    <h3 className="text-base font-bold text-[var(--status-danger)] mt-1 uppercase">
-                      ТЕСТ УЗЛА НЕ СДАН ({failPercentage}%)
-                    </h3>
-                  </div>
-
-                  <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--status-danger)]/40 rounded text-xs space-y-1.5">
-                    <p className="text-[var(--text-secondary)]">
+                  <div className="p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl text-sm space-y-2">
+                    <p className="text-[var(--text-secondary)] font-mono text-xs tabular-nums">
                       Правильных ответов:{' '}
-                      <span className="font-bold text-[var(--status-danger)]">{quizScore}</span> из{' '}
-                      <span className="font-bold text-[var(--text-primary)]">{totalQ}</span>
+                      <span className="font-medium text-[var(--status-danger)]">{quizScore}</span> из{' '}
+                      <span className="font-medium text-[var(--text-primary)]">{totalQ}</span>
                     </p>
-                    <p className="text-[15px] text-[var(--text-primary)] leading-relaxed font-sans">
-                      Для завершения узла и перехода к следующим этапам необходимо набрать не менее <strong className="text-[var(--accent)] font-semibold">50% правильных ответов</strong>. Пересдайте тест или вернитесь к теории.
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
+                      Для завершения узла и перехода к следующим этапам необходимо набрать не менее{' '}
+                      <strong className="text-[var(--text-primary)] font-medium">50% правильных ответов</strong>. Пересдайте тест или вернитесь к теории.
                     </p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
                     <button
                       type="button"
                       disabled={isOutOfLives}
                       onClick={handleRetryQuiz}
-                      className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--status-danger)]/20 hover:bg-[var(--status-danger)]/30 border border-[var(--status-danger)] text-[var(--text-primary)] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="flex-1 min-h-[44px] py-2 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
                     >
-                      <RotateCcw className="w-4 h-4" />
-                      ПЕРЕСДАТЬ ТЕСТ
+                      <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                      <span>Пересдать тест</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleBackToTheoryFromQuiz}
-                      className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] text-[var(--text-primary)] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 min-h-[44px] py-2 px-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-base)] text-[var(--text-primary)] text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <ArrowLeft className="w-4 h-4" />
-                      ПОВТОРИТЬ ТЕОРИЮ
+                      <ArrowLeft className="w-4 h-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
+                      <span>Повторить теорию</span>
                     </button>
                   </div>
                 </div>
@@ -875,7 +880,7 @@ const SectorNodeLesson: React.FC = () => {
               const currentQ = quizList[currentQuizIdx];
               if (!currentQ) {
                 return (
-                  <div className="text-xs text-[var(--text-secondary)] font-mono">
+                  <div className="text-sm text-[var(--text-secondary)]">
                     Вопросы для этого узла не найдены.
                   </div>
                 );
@@ -883,17 +888,17 @@ const SectorNodeLesson: React.FC = () => {
 
               return (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
-                    <span className="text-xs font-mono text-[var(--accent)] font-bold">
-                      ВОПРОС {currentQuizIdx + 1} ИЗ {quizList.length}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                    <span className="text-xs font-mono text-[var(--accent)] font-medium tabular-nums">
+                      Вопрос {currentQuizIdx + 1} из {quizList.length}
                     </span>
-                    <span className="text-xs font-mono text-[var(--text-muted)]">
-                      ПРОВЕРКА АРХИТЕКТУРНОГО ПОНИМАНИЯ
+                    <span className="text-xs text-[var(--text-muted)]">
+                      Проверка архитектурного понимания
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="text-[15px] sm:text-base font-semibold text-[var(--text-primary)] leading-relaxed mb-4 font-sans">
+                    <h4 className="text-base font-medium text-[var(--text-primary)] leading-relaxed mb-4">
                       {renderFormattedText(currentQ.question)}
                     </h4>
 
@@ -903,16 +908,16 @@ const SectorNodeLesson: React.FC = () => {
                         const isCorrect = idx === currentQ.correctIndex;
 
                         let btnStyle =
-                          'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)]';
+                          'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]';
                         if (quizAnswered) {
                           if (isCorrect) {
                             btnStyle =
-                              'border-[var(--status-success)] bg-[var(--status-success)]/20 text-[var(--status-success)] font-semibold';
+                              'border-[var(--border-strong)] border-l-2 border-l-[var(--status-success)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium';
                           } else if (isSelected) {
                             btnStyle =
-                              'border-[var(--status-danger)] bg-[var(--status-danger)]/20 text-[var(--status-danger)] line-through';
+                              'border-[var(--status-danger)]/50 border-l-2 border-l-[var(--status-danger)] bg-[var(--bg-elevated)] text-[var(--status-danger)] line-through';
                           } else {
-                            btnStyle = 'border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50';
+                            btnStyle = 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)] opacity-50';
                           }
                         } else if (isOutOfLives) {
                           btnStyle =
@@ -925,29 +930,39 @@ const SectorNodeLesson: React.FC = () => {
                             type="button"
                             disabled={quizAnswered || isOutOfLives}
                             onClick={() => handleSelectQuizOption(idx)}
-                            className={`w-full min-h-[46px] text-left p-3 rounded border text-[15px] leading-relaxed transition-all flex items-start gap-2.5 cursor-pointer disabled:cursor-not-allowed ${btnStyle}`}
+                            className={`w-full min-h-[44px] text-left p-3 rounded-lg border text-sm leading-relaxed transition-colors flex items-start gap-3 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98] ${btnStyle}`}
                           >
-                            <span className="font-mono text-xs text-[var(--accent)] font-bold mt-1">[{idx + 1}]</span>
-                            <span className="font-sans">{renderFormattedText(opt)}</span>
+                            <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums mt-0.5 shrink-0">
+                              [{idx + 1}]
+                            </span>
+                            <span>{renderFormattedText(opt)}</span>
                           </button>
                         );
                       })}
                     </div>
 
                     {quizAnswered && (
-                      <div className="mt-4 p-3.5 bg-[var(--bg-terminal)] border border-[var(--border-strong)] rounded text-[15px] text-[var(--text-primary)] leading-relaxed">
-                        <p className="font-mono text-xs font-bold mb-1.5 flex items-center gap-1.5">
+                      <div
+                        className={`mt-4 p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 rounded-xl text-sm leading-relaxed space-y-2 ${
+                          selectedOption === currentQ.correctIndex
+                            ? 'border-l-[var(--status-success)]'
+                            : 'border-l-[var(--status-danger)]'
+                        }`}
+                      >
+                        <p className="text-xs font-medium flex items-center gap-2">
                           {selectedOption === currentQ.correctIndex ? (
-                            <span className="text-[var(--status-success)] flex items-center gap-1.5">
-                              <CheckCircle2 className="w-4 h-4" /> ВЕРНО!
+                            <span className="text-[var(--status-success)] flex items-center gap-2">
+                              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                              <span>Верно</span>
                             </span>
                           ) : (
-                            <span className="text-[var(--status-danger)] flex items-center gap-1.5">
-                              <XCircle className="w-4 h-4" /> ОШИБКА (-1 HP)
+                            <span className="text-[var(--status-danger)] flex items-center gap-2 font-mono tabular-nums">
+                              <XCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                              <span>Ошибка (-1 HP)</span>
                             </span>
                           )}
                         </p>
-                        <p className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)]">
+                        <p className="text-[var(--text-secondary)]">
                           {renderFormattedText(currentQ.explanation)}
                         </p>
                       </div>
@@ -959,10 +974,16 @@ const SectorNodeLesson: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleNextQuizQuestion}
-                        className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-4 py-2 rounded text-xs hover:opacity-90 transition-all cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors cursor-pointer active:scale-[0.98]"
                       >
-                        {currentQuizIdx + 1 < quizList.length ? 'СЛЕДУЮЩИЙ ВОПРОС' : isBossFight ? 'СОСТАВИТЬ ИТОГОВЫЙ ОТЧЕТ' : 'ЗАВЕРШИТЬ УЗЕЛ'}
-                        <ArrowRight className="w-4 h-4" />
+                        <span>
+                          {currentQuizIdx + 1 < quizList.length
+                            ? 'Следующий вопрос'
+                            : isBossFight
+                            ? 'Составить итоговый отчёт'
+                            : 'Завершить узел'}
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                       </button>
                     </div>
                   )}
@@ -975,43 +996,43 @@ const SectorNodeLesson: React.FC = () => {
 
       {/* STAGE 4: BOSS REPORT OR VICTORY SCREEN */}
       {stage === 4 && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4">
+        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-6">
           {isBossFight && !reportSubmitted ? (
             /* Boss Incident Report Terminal with Scoring Matrix */
             <form onSubmit={handleSubmitReport} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-danger)]/30 pb-2">
-                <h3 className="text-sm font-mono font-bold text-[var(--status-danger)] flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  СОСТАВЛЕНИЕ ИТОГОВОГО ОТЧЕТА ПО ИНЦИДЕНТУ (INCIDENT REPORT)
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                <h3 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                  <span>Итоговый отчёт по инциденту</span>
                 </h3>
-                <span className="text-xs font-mono bg-[var(--status-danger)]/20 text-[var(--status-danger)] border border-[var(--status-danger)] px-2 py-0.5 rounded font-bold">
-                  ЗАЩИТА СЕКТОРА {currentSector.id}
+                <span className="text-xs font-mono tabular-nums bg-[var(--bg-elevated)] text-[var(--status-danger)] border border-[var(--border-subtle)] px-2 py-1 rounded-md font-medium">
+                  Защита Сектора {currentSector.id}
                 </span>
               </div>
 
-              <p className="font-sans text-[15px] leading-relaxed text-[var(--text-primary)]">
-                Заполните профессиональный отчет. Система оценит его по рубрике реагирования на инциденты (порог одобрения: 75%).
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Заполните отчёт по результатам расследования. Система оценит его по рубрике реагирования на инциденты (порог одобрения: 75%).
               </p>
 
               {/* 1. Executive Summary */}
               <div>
-                <label htmlFor="boss-exec-summary" className="text-xs font-mono font-bold text-[var(--accent)] block mb-1">
-                  1. EXECUTIVE SUMMARY (Резюме инцидента для руководства):
+                <label htmlFor="boss-exec-summary" className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
+                  1. Executive Summary (резюме инцидента для руководства)
                 </label>
                 <textarea
                   id="boss-exec-summary"
                   value={execSummary}
                   onChange={(e) => setExecSummary(e.target.value)}
-                  placeholder="Краткое описание атаки, скомпрометированный сервер и масштаб угрозы..."
+                  placeholder="Краткое описание атаки, скомпрометированный сервер и масштаб угрозы"
                   rows={2}
-                  className={`w-full bg-[var(--bg-terminal)] border rounded p-2.5 text-sm font-sans text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] ${
+                  className={`w-full bg-[var(--bg-terminal)] border rounded-lg p-3 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] ${
                     reportEvaluation?.sectionFeedback.executiveSummary ? 'border-[var(--status-danger)]' : 'border-[var(--border-strong)]'
                   }`}
                   required
                 />
                 {reportEvaluation?.sectionFeedback.executiveSummary && (
-                  <p className="text-xs text-[var(--status-danger)] mt-1 font-mono flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-xs text-[var(--status-danger)] mt-1 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     <span>{reportEvaluation.sectionFeedback.executiveSummary}</span>
                   </p>
                 )}
@@ -1019,23 +1040,23 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 2. Timeline and IoCs */}
               <div>
-                <label htmlFor="boss-timeline-iocs" className="text-xs font-mono font-bold text-[var(--accent)] block mb-1">
-                  2. TIMELINE & IOCS (Хронология и индикаторы компрометации):
+                <label htmlFor="boss-timeline-iocs" className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
+                  2. Timeline &amp; IoCs (хронология и индикаторы компрометации)
                 </label>
                 <textarea
                   id="boss-timeline-iocs"
                   value={timelineIocs}
                   onChange={(e) => setTimelineIocs(e.target.value)}
-                  placeholder="Внешний IP-адрес атакующего, время входа, скомпрометированный аккаунт, путь к бинарнику с правами SUID..."
+                  placeholder="Внешний IP-адрес атакующего, время входа, скомпрометированный аккаунт, путь к бинарнику SUID"
                   rows={2}
-                  className={`w-full bg-[var(--bg-terminal)] border rounded p-2.5 text-sm font-sans text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] ${
+                  className={`w-full bg-[var(--bg-terminal)] border rounded-lg p-3 text-xs font-mono text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] ${
                     reportEvaluation?.sectionFeedback.timelineIoCs ? 'border-[var(--status-danger)]' : 'border-[var(--border-strong)]'
                   }`}
                   required
                 />
                 {reportEvaluation?.sectionFeedback.timelineIoCs && (
-                  <p className="text-xs text-[var(--status-danger)] mt-1 font-mono flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-xs text-[var(--status-danger)] mt-1 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     <span>{reportEvaluation.sectionFeedback.timelineIoCs}</span>
                   </p>
                 )}
@@ -1043,23 +1064,23 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 3. Root Cause Analysis */}
               <div>
-                <label htmlFor="boss-root-cause" className="text-xs font-mono font-bold text-[var(--accent)] block mb-1">
-                  3. ROOT CAUSE ANALYSIS (Техническая первопричина взлома):
+                <label htmlFor="boss-root-cause" className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
+                  3. Root Cause Analysis (техническая первопричина взлома)
                 </label>
                 <textarea
                   id="boss-root-cause"
                   value={rootCause}
                   onChange={(e) => setRootCause(e.target.value)}
-                  placeholder="Вектор первоначального проникновения через SSH и механизм повышения привилегий через sudo find / GTFOBins..."
+                  placeholder="Вектор первоначального проникновения через SSH и механизм повышения привилегий"
                   rows={2}
-                  className={`w-full bg-[var(--bg-terminal)] border rounded p-2.5 text-sm font-sans text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] ${
+                  className={`w-full bg-[var(--bg-terminal)] border rounded-lg p-3 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] ${
                     reportEvaluation?.sectionFeedback.rootCauseAnalysis ? 'border-[var(--status-danger)]' : 'border-[var(--border-strong)]'
                   }`}
                   required
                 />
                 {reportEvaluation?.sectionFeedback.rootCauseAnalysis && (
-                  <p className="text-xs text-[var(--status-danger)] mt-1 font-mono flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-xs text-[var(--status-danger)] mt-1 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     <span>{reportEvaluation.sectionFeedback.rootCauseAnalysis}</span>
                   </p>
                 )}
@@ -1067,71 +1088,71 @@ const SectorNodeLesson: React.FC = () => {
 
               {/* 4. Remediation Plan */}
               <div>
-                <label htmlFor="boss-remediation" className="text-xs font-mono font-bold text-[var(--accent)] block mb-1">
-                  4. REMEDIATION & HARDENING (План устранения и защиты):
+                <label htmlFor="boss-remediation" className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
+                  4. Remediation &amp; Hardening (план устранения и защиты)
                 </label>
                 <textarea
                   id="boss-remediation"
                   value={remediation}
                   onChange={(e) => setRemediation(e.target.value)}
-                  placeholder="Конкретные действия: ротация SSH-ключей, очистка /etc/sudoers, удаление SUID-бита / бинарника..."
+                  placeholder="Конкретные действия: ротация SSH-ключей, очистка /etc/sudoers, снятие SUID-бита"
                   rows={2}
-                  className={`w-full bg-[var(--bg-terminal)] border rounded p-2.5 text-sm font-sans text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] ${
+                  className={`w-full bg-[var(--bg-terminal)] border rounded-lg p-3 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] ${
                     reportEvaluation?.sectionFeedback.remediationPlan ? 'border-[var(--status-danger)]' : 'border-[var(--border-strong)]'
                   }`}
                   required
                 />
                 {reportEvaluation?.sectionFeedback.remediationPlan && (
-                  <p className="text-xs text-[var(--status-danger)] mt-1 font-mono flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-xs text-[var(--status-danger)] mt-1 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     <span>{reportEvaluation.sectionFeedback.remediationPlan}</span>
                   </p>
                 )}
               </div>
 
               {reportEvaluation && reportEvaluation.status === 'REJECTED' && (
-                <div className="p-3 bg-[var(--status-danger)]/20 border border-[var(--status-danger)] text-[var(--status-danger)] text-xs rounded font-mono">
-                  [СТАТУС: REJECTED // ОЦЕНКА: {reportEvaluation.percentage}%] Отчет отклонен. Исправьте замечания выше.
+                <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--status-danger)] text-[var(--status-danger)] text-xs rounded-lg font-mono tabular-nums">
+                  Отклонено · оценка {reportEvaluation.percentage}%. Исправьте замечания выше.
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={isSubmittingReport || reportSubmitted}
-                className="w-full min-h-[44px] bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold py-2.5 rounded text-xs hover:opacity-90 transition-all cursor-pointer uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium py-3 rounded-lg text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
               >
-                {isSubmittingReport ? 'ОТПРАВКА ОТЧЕТА...' : 'ЗАЩИТИТЬ ОТЧЕТ И СДАТЬ БОСС-РЕЙД (+300 XP)'}
+                {isSubmittingReport ? 'Отправка отчёта' : 'Защитить отчёт и завершить сектор (+300 XP)'}
               </button>
             </form>
           ) : (
             /* Standard Victory / Completion Screen */
             <div className="text-center py-6 space-y-4">
-              <div className="w-16 h-16 bg-[var(--accent)]/20 border-2 border-[var(--accent)] text-[var(--accent)] rounded flex items-center justify-center mx-auto shadow-[0_0_25px_var(--accent-glow)]">
-                <CheckCircle2 className="w-10 h-10" />
+              <div className="w-12 h-12 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--status-success)] rounded-xl flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
               </div>
 
-              <h2 className="text-xl font-sans font-bold text-[var(--text-primary)]">
-                {isBossFight ? `БОСС-РЕЙД СЕКТОРА ${currentSector.id} УСПЕШНО ЗАВЕРШЕН!` : 'УЗЕЛ ОБУЧЕНИЯ УСПЕШНО ОСВОЕН!'}
+              <h2 className="text-xl font-medium text-[var(--text-primary)]">
+                {isBossFight ? `Босс-рейд Сектора ${currentSector.id} завершён` : 'Узел обучения успешно освоен'}
               </h2>
 
-              <p className="font-sans text-[15px] text-[var(--text-primary)] max-w-md mx-auto leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
                 {isBossFight
-                  ? `Отчет об инциденте принят в реестр портфолио. Сектор ${currentSector.id} полностью закрыт! Получено звание и допуск к следующему эшелону.`
+                  ? `Отчёт об инциденте принят в реестр портфолио. Сектор ${currentSector.id} закрыт, получен допуск к следующему эшелону.`
                   : 'Вы освоили теоретическую базу, сдали микро-практику в CLI, подтвердили флаг на внешнем полигоне и ответили на проверочные вопросы.'}
               </p>
 
-              <div className="inline-flex items-center gap-2 bg-[var(--accent)]/10 border border-[var(--border-strong)] px-4 py-2 rounded text-xs font-mono text-[var(--accent)] font-bold">
-                <span>+{isBossFight ? 300 : 150} XP НАЧИСЛЕНО // СТРЕЙК ОБНОВЛЕН</span>
-                <Flame className="w-4 h-4 text-[var(--status-warn)]" />
+              <div className="inline-flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-4 py-2 rounded-lg text-xs font-mono tabular-nums text-[var(--text-primary)] font-medium">
+                <span>+{isBossFight ? 300 : 150} XP начислено · Стрейк обновлён</span>
+                <Flame className="w-4 h-4 text-[var(--status-warn)]" strokeWidth={1.5} />
               </div>
 
               <div className="pt-4 flex justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => setCurrentView('roadmap')}
-                  className="min-h-[44px] bg-[var(--accent)] text-[var(--accent-ink)] font-mono font-bold px-6 py-2.5 rounded text-xs hover:opacity-90 transition-all cursor-pointer uppercase tracking-wider"
+                  className="min-h-[44px] bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-6 py-2 rounded-lg text-sm transition-colors cursor-pointer active:scale-[0.98]"
                 >
-                  ВЕРНУТЬСЯ К КАРТЕ СЕТИ
+                  Вернуться к карте сети
                 </button>
               </div>
             </div>

@@ -1,88 +1,103 @@
-# CYBER//ZERO — Style Reference
+# CYBERZERO v2 — Obsidian Instrument Design Reference
+
+## Direction
+
+- **Product:** Практический русскоязычный тренажёр и рабочая станция по кибербезопасности для начинающих и джуниор-специалистов: модульное обучение, разбор SIEM-логов и VFS-инцидентов, блиц-сборка CLI и квалификационное досье.
+- **Character:** Точный, собранный, полевой (exact, composed, field-ready).
+- **World:** Ночная смена SOC и швейцарский промышленный полевой прибор: матовый графит и обсидиан корпусов, спокойные тонкие границы, алебастровые главные кнопки и один сдержанный медный сигнальный акцент вместо кислотного неона.
+- **Moments:** (1) Живой инструментарий расследования — поток SIEM-логов, VFS-терминал и технические схемы (`CyberVisualScene` blueprints); (2) Ворон-разведчик HUGINN (`HuginnAvatar`) как скульптурный обсидианово-графитовый объект и сплит-шкала специализации Red / Blue / Purple в досье.
+- **Signature:** Моноширинные координатные индексы и клавиши-кейкапы (`01`–`05`, `M01`, `L0`, `Tab`) + тонкий вертикальный маркер `2px` слева у активных операционных карточек и выбранных пунктов навигации.
+
+---
 
 ## Tokens — Colors
 
-Semantic CSS custom properties are defined in `src/index.css` on `:root` / `.theme-matrix` (default), `.theme-amber`, and `.theme-cyan`.
+Semantic CSS custom properties are defined in `src/index.css` on `:root` / `.theme-matrix` (default **Обсидиан** / `OBS`), `.theme-amber` (**Охра** / `OCH`), and `.theme-cyan` (**Кобальт** / `COB`). Surfaces stay calm, ultra-low-saturation dark graphite; color lives in one disciplined accent and real semantic states.
 
 ### Surface & Text Neutrals
 
-| Role | Token | Matrix (`.theme-matrix`) | Amber (`.theme-amber`) | Cyan (`.theme-cyan`) | Where it's used |
+| Role | Token | Обсидиан (`.theme-matrix`, default) | Охра (`.theme-amber`) | Кобальт (`.theme-cyan`) | Where it's used |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Page background | `--bg-base` | `#060a08` | `#0a0805` | `#05090c` | `<body>` and root wrapper in `src/App.tsx` |
-| Card / panel surface | `--bg-surface` | `#0b120e` | `#120e08` | `#0a1116` | Sticky header, mobile bottom bar, cards, panels |
-| Elevated surface | `--bg-elevated` | `#111c16` | `#1c150c` | `#101b22` | Hover states, nested tiles, active list items |
-| Terminal / code well | `--bg-terminal` | `#040705` | `#060503` | `#030608` | Footer, scrollbar track, CLI/log blocks |
-| Subtle border | `--border-subtle` | `rgba(0, 230, 118, 0.18)` | `rgba(255, 176, 0, 0.2)` | `rgba(0, 216, 245, 0.2)` | Dividers, inactive card borders, nav borders |
-| Strong border | `--border-strong` | `rgba(0, 230, 118, 0.42)` | `rgba(255, 176, 0, 0.45)` | `rgba(0, 216, 245, 0.45)` | Active cards, buttons, badges, inputs |
-| Primary text | `--text-primary` | `#e6f1eb` | `#f5efe6` | `#e6f4f8` | Headings, body copy, primary values |
-| Secondary text | `--text-secondary` | `#9bb5a8` | `#c2b299` | `#9bb8c4` | Supporting labels, inactive nav items (WCAG AA >= 4.5:1) |
-| Muted text | `--text-muted` | `#718f80` | `#8f7f67` | `#6f8d99` | Footer metadata, timestamps, hints |
+| Deepest rail / code well | `--bg-rail` / `--bg-terminal` | `#0c0d0f` | `#0e0d0b` | `#0a0c10` | Desktop left rail, footer, CLI/log wells |
+| Page background | `--bg-base` | `#111214` | `#141310` | `#0f1218` | `<body>` and root wrapper in `src/App.tsx` |
+| Card / panel surface | `--bg-surface` | `#17191d` | `#1b1916` | `#151922` | Cards, mobile top/bottom bars, panels |
+| Elevated surface | `--bg-elevated` | `#202329` | `#25221d` | `#1e2431` | Active rows, secondary buttons, inputs, nested tiles |
+| Subtle hairline | `--border-subtle` | `rgba(242, 244, 247, 0.08)` | `rgba(242, 237, 228, 0.08)` | `rgba(238, 242, 248, 0.08)` | Card borders, dividers, inactive controls |
+| Strong hairline | `--border-strong` | `rgba(242, 244, 247, 0.16)` | `rgba(242, 237, 228, 0.16)` | `rgba(238, 242, 248, 0.16)` | Focused inputs, active containers, secondary CTAs |
+| Primary text | `--text-primary` | `#f2f4f7` | `#f2ede4` | `#eef2f8` | Headings, body copy, primary values, primary button fill |
+| Secondary text | `--text-secondary` | `#9ca3af` | `#a8a093` | `#98a2b3` | Descriptions, inactive nav labels |
+| Muted text & icons | `--text-muted` | `#727885` | `#7d766b` | `#707a8c` | Meta, coordinates (`01`–`05`), default icon color |
 
-### Accent & Status
+### Accent & Toned Semantic Status
 
-| Role | Token | Matrix | Amber | Cyan | Where it's used |
+| Role | Token | Обсидиан | Охра | Кобальт | Meaning |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Primary accent | `--accent` | `#00e676` | `#ffb000` | `#00d8f5` | Active tab, primary CTAs, XP badge, focus ring |
-| Accent RGB | `--accent-rgb` | `0, 230, 118` | `255, 176, 0` | `0, 216, 245` | Opacity-alpha tints via `rgba(var(--accent-rgb), ...)` |
-| Bright accent | `--accent-bright` | `#69f0ae` | `#ffd166` | `#6be8fa` | Hover state on filled accent CTAs |
-| Dim accent | `--accent-dim` | `#006633` | `#7a5200` | `#006b7a` | Scrollbar thumb |
-| Ink on accent | `--accent-ink` | `#04110a` | `#04110a` | `#04110a` | Text/icon color inside filled `--accent` CTAs and `::selection` |
-| Danger | `--status-danger` | `#ff4d6d` | `#ff4d6d` | `#ff4d6d` | HP (`lives`), muted sound icon, error states |
-| Warning | `--status-warn` | `#ffb020` | `#ffb020` | `#ffb020` | Daily streak badge, caution alerts |
-| Info | `--status-info` | `#38bdf8` | `#38bdf8` | `#38bdf8` | Informational callouts |
-| Success | `--status-success` | `#22c55e` | `#22c55e` | `#22c55e` | Completed nodes, passed checks |
+| Primary accent | `--accent` | `#ea8846` | `#d9a441` | `#5296f0` | Active nav `2px` bar, progress fill, focus ring, key metric |
+| Accent RGB | `--accent-rgb` | `234, 136, 70` | `217, 164, 65` | `82, 150, 240` | Alpha tints (`rgba(var(--accent-rgb), ...)`) |
+| Bright accent | `--accent-bright` | `#f29f66` | `#e6b963` | `#74aef5` | Subtle hover highlight on accent elements |
+| Dim accent | `--accent-dim` | `#5c351b` | `#574118` | `#1d3c66` | Low-contrast accent fills |
+| Ink on accent | `--accent-ink` | `#111214` | `#141008` | `#0a1019` | Text/icon color inside accent fills and `::selection` |
+| Success | `--status-success` | `#3fb984` | `#3fb984` | `#3fb984` | Passed checks, completed lessons/cases |
+| Danger | `--status-danger` | `#e05555` | `#e05555` | `#e05555` | Critical HP (`<= 2`), errors, Red Team track |
+| Warning | `--status-warn` | `#d9a441` | `#d9a441` | `#d9a441` | Caution states, Purple track |
+| Info | `--status-info` | `#5296f0` | `#5296f0` | `#5296f0` | Informational callouts, Blue Team track |
 
-## Tokens — Typography
+---
 
-Fonts are loaded in `index.html` (with Cyrillic support) and mapped in `src/index.css` via `@theme`:
+## Tokens — Typography (Cyrillic-native)
 
-- **UI Sans (`--font-sans` / `font-sans`)**: `'IBM Plex Sans', system-ui, -apple-system, sans-serif` (weights `400`, `500`, `600`, `700`). Default body font for prose, descriptions, and UI labels.
-- **Terminal Mono (`--font-mono` / `font-mono`)**: `'JetBrains Mono', ui-monospace, monospace` (weights `400`, `500`, `600`, `700`). Used for brand header, stats (`HP`, `Streak`, `XP`), CLI labs, logs, IoCs, and code snippets.
+Loaded via Google Fonts in `index.html` and mapped in `src/index.css`:
 
-### Type Scale
+- **UI & Prose (`--font-sans` / `font-sans`):** `'IBM Plex Sans', system-ui, -apple-system, sans-serif` — weights `400`, `500`, `600`.
+- **Coordinates, Figures & Code (`--font-mono` / `font-mono`):** `'JetBrains Mono', ui-monospace, monospace` — weights `400`, `500`.
 
-- **Page / Section Heading**: `text-base` (`16px`) to `text-lg` (`18px`), `font-bold`, `leading-snug`.
-- **Body / Prose**: `text-sm` (`14px`) to `text-xs` (`12px`), `font-sans`, `leading-relaxed`.
-- **Labels, Badges & Nav**: `text-xs` (`12px`) minimum for all interactive labels, status pills, and navigation items (`font-medium` or `font-bold`).
-- **ASCII Art Only**: `text-[7px]`–`text-[10px]` `leading-tight` `font-mono` (decorative, hidden on mobile).
+### Rules & Scale
 
-## Tokens — Spacing & Shapes
+- **Weights:** `400` (regular) and `500` (medium) across UI chrome; `600` (semibold) sparingly for logo wordmark or key callouts. No `700`/`font-bold` headings.
+- **Case:** Sentence case everywhere in navigation, headings, buttons, badges, and labels (preserve genuine technical acronyms like `SIEM`, `VFS`, `CLI`, `IoC`, `CIA`, `XP`, `HP`, `SEC-0`, `M01`, `L0`). No `uppercase tracking-wider/widest`.
+- **Figures:** Always apply `tabular-nums` to XP, HP, timers, counts, and percentages.
+- **No italic in UI:** Style semantic `<em>` tags inside lesson prose with `not-italic font-medium text-[var(--text-primary)]`.
+- **Scale:**
+  - Meta / keycaps / mono indices: `12px` (`text-xs`), `leading-4`
+  - Captions / secondary copy: `13px–14px` (`text-[13px]` / `text-sm`), `leading-5`
+  - Body / nav / buttons: `14px–15px` (`text-sm` / `text-[15px]`), `leading-relaxed` for prose
+  - Card / section title: `16px–18px` (`text-base` / `text-lg`), `font-medium`
+  - Page title: `24px–28px` (`text-2xl`), `font-medium`, `tracking-[-0.015em]`
+  - Hero figures: `28px–32px`, `font-medium font-mono tabular-nums`
 
-- **Spacing steps**: `4px` (`gap-1`, `p-1`), `8px` (`gap-2`, `p-2`), `12px` (`px-3`, `gap-3`), `16px` (`p-4`, `space-y-4`), `24px` (`p-6`, `space-y-6`).
-- **Corner radius**: Single radius personality — `rounded` (`4px`) for cards, buttons, badges, and inputs (`rounded-full` only for tiny status dots).
-- **Borders**: `1px` solid (`border` with `--border-subtle` or `--border-strong`); `2px` bottom/top active indicator on navigation tabs.
-- **Focus & Motion**: Global `*:focus-visible` uses `outline: 2px solid var(--accent); outline-offset: 2px;`. `@media (prefers-reduced-motion: reduce)` disables all animations and transitions.
-- **CRT Effects**: Full-screen light CRT monitor pass (`pointer-events: none`, `aria-hidden="true"`): `.crt-overlay` renders crisp `3px` scanlines (`rgba(0, 0, 0, 0.22)`), micro RGB aperture grille, and subtle `crt-flicker`; `.crt-scanbeam` glides a soft theme-tinted refresh beam (disabled under `prefers-reduced-motion`); `.crt-vignette` adds radial edge depth and subtle `var(--accent-rgb)` glass sheen (lighter on `< 768px` mobile).
+---
 
-## Components
+## Tokens — Spacing, Nested Radii, Icons & Motion
 
-- **Top Header (`src/components/Header.tsx`)**: Sticky `bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)]`. Mobile single-row `h-12`, desktop `md:py-2`. Brand button + HP + Streak + Rank (desktop) + XP + Sound + Theme toggles. Interactive buttons have `min-w-[36px] min-h-[36px]`.
-- **Desktop Navigation**: `hidden md:flex` horizontal tab bar inside `<header>`, `border-t border-[var(--border-subtle)]`, `aria-current="page"` on active tab.
-- **Mobile Bottom Tab Bar**: `fixed bottom-0 inset-x-0 z-40 md:hidden bg-[var(--bg-surface)]/95 backdrop-blur border-t border-[var(--border-subtle)] safe-area-bottom`. 5 equal columns (`Status`, `Map`, `Cases`, `Blitz`, `Dossier`), `lucide-react` icons, `12px` (`text-xs`) labels, `min-h-[52px]` tap targets, `aria-current="page"`.
-- **Cards**: `bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-4` (or `p-5`). Hover/active cards step up to `border-[var(--border-strong)]` or `bg-[var(--bg-elevated)]`.
-- **Primary CTA**: Filled `bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-bright)] font-bold rounded`.
-- **Secondary / Quiet Button**: `border border-[var(--border-strong)] text-[var(--accent)] hover:bg-[var(--accent)]/15 rounded`.
-- **Icons**: `lucide-react` only (no UI emojis).
+- **4px Grid:** Strictly multiples of `4px` (`4, 8, 12, 16, 20, 24, 32` — `gap-1/2/3/4/6`, `p-3/4/5/6`, `space-y-4/6`). Touch targets `>= 44px` (`min-h-[44px]`), mobile bottom tab bar `min-h-[56px]`.
+- **Nested Radii:**
+  - Outer panels (`p-5` / `p-6`): `rounded-2xl` (`16px`, `--radius-panel`)
+  - Compact cards (`p-4`): `rounded-xl` (`12px`, `--radius-card`)
+  - Buttons, inputs, nav rows, inner cards: `rounded-lg` (`8px`, `--radius-control`)
+  - Keycaps, mono indices, tags: `rounded-md` (`6px`, `--radius-chip`)
+  - Status dots (`6px–8px`): `rounded-full`
+- **Icons:** `lucide-react` exclusively, `w-4 h-4` (`16px`) or `w-[18px] h-[18px]` in primary rail nav, `strokeWidth={1.5}`, aligned in a fixed icon slot (`w-5`), taking `--text-muted` / `--text-secondary` (or `--accent` strictly on active nav). Zero UI emojis, zero `<Sparkles>`, zero decorative flanking icons.
+- **Buttons:**
+  - **Primary CTA (max 1 per view):** Alabaster fill `bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium rounded-lg active:scale-[0.98]`.
+  - **Secondary CTA:** `bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-lg`.
+  - **Ghost / Quiet link:** `text-[var(--text-secondary)] hover:text-[var(--text-primary)]`.
+- **Depth & Motion:**
+  - Depth on dark comes from surface steps (`--bg-rail` -> `--bg-base` -> `--bg-surface` -> `--bg-elevated`) and hairlines. Zero CRT scanlines/flicker/vignettes, zero colored shadows (`shadow-[0_0_*]`), zero `.text-glow-*` / `.box-glow-*`.
+  - Single easing curve: `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`. Durations: `150ms` hover/press, `200ms` popover, `300ms` view entrance (`.view-enter`). Never use `transition-all`, `animate-pulse`, `animate-ping`, `animate-spin` on decorative chrome, or `hover:scale`.
+  - Global `*:focus-visible` uses `outline: 2px solid var(--accent); outline-offset: 2px;`. `@media (prefers-reduced-motion: reduce)` disables all animations and transitions.
 
-## Layout
+---
 
-- **Container**: Centered `max-w-4xl mx-auto` (`896px`).
-- **Main Content Padding**: `px-3 sm:px-4 pt-4 sm:pt-6 pb-24 md:pb-8` (`pb-24` on mobile prevents the fixed Bottom Tab Bar from covering content).
-- **Breakpoints**: Mobile-first (`390x844` Telegram Mini App viewport), `sm:` (`640px`), `md:` (`768px` switches from mobile bottom bar to desktop top nav bar and enables `.crt-vignette`).
+## Layout Architecture
+
+- **Desktop (`lg:` >= 1024px):** Full-viewport flex shell (`min-h-screen lg:flex`). Fixed `248px` left navigation rail (`<aside>` inside `Header.tsx`, `bg-[var(--bg-rail)] border-r border-[var(--border-subtle)]`) + fluid main content column (`flex-1 min-w-0 flex flex-col`) capped at `max-w-[1160px] mx-auto px-6 lg:px-8 py-6 lg:py-8`, with a quiet single-line footer pinned at column bottom.
+- **Mobile / Telegram Mini App (`< lg`, tested at `390x844`):** Sticky `52px` top bar (`bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)]`) + fixed `56px` bottom 5-tab bar (`safe-area-bottom`), with `pb-24 lg:pb-8` bottom clearance on `<main>`.
+
+---
 
 ## Do's and Don'ts
 
-- **Do** use semantic CSS variables (`var(--bg-surface)`, `var(--text-primary)`, `var(--accent)`, etc.) for all colors.
-- **Do** use `font-sans` for Russian prose/explanations and `font-mono` for terminal commands, logs, IoCs, and numeric counters.
-- **Do** keep all interactive targets at least `36px` (header controls) or `52px` (bottom tab bar) and all UI labels at least `12px` (`text-xs`).
-- **Don't** hardcode `#00ff66`, `#caffd8`, `#020804`, or `#00170a` in new or edited components.
-- **Don't** use UI emojis in place of `lucide-react` icons.
-- **Don't** add heavy opaque scanlines or harsh flashing that reduce text readability (especially on mobile viewports `< 768px`).
-
-## Agent Prompt Guide
-
-Read `DESIGN.md` before changing any UI. Use the semantic CSS variables from `src/index.css` (`--bg-base`, `--bg-surface`, `--bg-elevated`, `--border-subtle`, `--border-strong`, `--text-primary`, `--text-secondary`, `--accent`, `--accent-ink`, `--status-*`) so Matrix, Amber, and Cyan themes stay consistent with zero green leaks. Keep `rounded` (4px) corners, `IBM Plex Sans` for UI copy, `JetBrains Mono` for terminal/code, `lucide-react` icons, and `pb-24 md:pb-8` clearance for the mobile bottom tab bar.
-
-## Open questions
-
-None — both the legacy `#00ff66` token migration and sub-12px typography standardization are complete. All components, interactive labs, and SVG blueprints now use semantic CSS custom properties (`var(--...)`) with zero legacy CSS override blocks in `src/index.css`.
+- **Do** use semantic CSS variables (`var(--bg-rail)`, `var(--bg-base)`, `var(--bg-surface)`, `var(--bg-elevated)`, `var(--border-subtle)`, `var(--border-strong)`, `var(--text-primary)`, `var(--text-secondary)`, `var(--text-muted)`, `var(--accent)`, `var(--status-*)`).
+- **Do** use Alabaster (`bg-[var(--text-primary)] text-[var(--bg-base)]`) for the single primary CTA per view and reserve `--accent` for the active `2px` bar, progress fills, focus rings, and one key metric.
+- **Do** write calm, exact Russian in sentence case with proper pluralization (`1 день / 2 дня / 5 дней`) and `tabular-nums` on all numbers.
+- **Don't** re-introduce CRT scanlines, screen flicker, neon green `#00ff66`/`#00e676`, Tailwind `purple-*`, `shadow-[0_0_*]` glows, `transition-all`, `animate-pulse`, `font-bold`, `uppercase tracking-wider`, or exclamation marks in UI chrome.

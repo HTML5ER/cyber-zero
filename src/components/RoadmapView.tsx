@@ -154,49 +154,6 @@ export const RoadmapView: React.FC = () => {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Sector theme accent helpers
-  const sectorAccentText =
-    activeSectorId === 2
-      ? 'text-[var(--status-warn)]'
-      : activeSectorId === 1
-      ? 'text-[var(--status-info)]'
-      : 'text-[var(--accent)]';
-
-  const sectorAccentBorder =
-    activeSectorId === 2
-      ? 'border-[var(--status-warn)]'
-      : activeSectorId === 1
-      ? 'border-[var(--status-info)]'
-      : 'border-[var(--accent)]';
-
-  const sectorAccentBg =
-    activeSectorId === 2
-      ? 'bg-[var(--status-warn)]'
-      : activeSectorId === 1
-      ? 'bg-[var(--status-info)]'
-      : 'bg-[var(--accent)]';
-
-  const sectorAccentBorder40 =
-    activeSectorId === 2
-      ? 'border-[var(--status-warn)]/40'
-      : activeSectorId === 1
-      ? 'border-[var(--status-info)]/40'
-      : 'border-[var(--accent)]/40';
-
-  const sectorAccentBorder50 =
-    activeSectorId === 2
-      ? 'border-[var(--status-warn)]/50'
-      : activeSectorId === 1
-      ? 'border-[var(--status-info)]/50'
-      : 'border-[var(--accent)]/50';
-
-  const sectorAccentBg50 =
-    activeSectorId === 2
-      ? 'bg-[var(--status-warn)]/50'
-      : activeSectorId === 1
-      ? 'bg-[var(--status-info)]/50'
-      : 'bg-[var(--accent)]/50';
-
   const isCurrentSectorUnlocked =
     activeSectorId === 0
       ? true
@@ -221,23 +178,27 @@ export const RoadmapView: React.FC = () => {
     else setSelectedModuleNum(num);
   };
 
+  const completedInActiveModule = activeModuleData
+    ? activeModuleData.lessons.filter((l) => user.completedNodes.includes(l.lessonId)).length
+    : 0;
+
   return (
-    <div className="space-y-5 pb-16">
-      {/* Sector Switcher Bar with Arrow Controls & Wheel Support */}
-      <div className="relative flex items-center gap-1.5 border-b border-[var(--border-subtle)] pb-2.5">
+    <div className="space-y-6">
+      {/* Quiet Sector Tabs Bar */}
+      <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3">
         <button
           type="button"
           onClick={() => scrollTabs('left')}
           aria-label="Прокрутить секторы влево"
           title="Прокрутить влево"
-          className="min-h-[44px] min-w-[44px] p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"
+          className="min-h-[44px] min-w-[44px] p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150 shrink-0 cursor-pointer"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
         </button>
 
         <div
           ref={tabsContainerRef}
-          className="flex-1 flex items-center gap-2 overflow-x-auto scroll-smooth py-1 px-1 select-none"
+          className="flex-1 flex items-center gap-2 overflow-x-auto scroll-smooth py-1 select-none"
           style={{ scrollbarWidth: 'thin' }}
         >
           {SECTORS_DATA.map((sector) => {
@@ -251,29 +212,34 @@ export const RoadmapView: React.FC = () => {
                 ? !isSector1Complete
                 : !isSector2Complete;
 
-            const activeClasses =
-              sector.id === 2
-                ? 'bg-[var(--status-warn)]/15 border-[var(--status-warn)] text-[var(--status-warn)]'
-                : sector.id === 1
-                ? 'bg-[var(--status-info)]/15 border-[var(--status-info)] text-[var(--status-info)]'
-                : 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent)]';
-
             return (
               <button
                 type="button"
                 key={sector.id}
                 onClick={() => handleSelectSector(sector.id)}
-                className={`min-h-[44px] flex items-center gap-2 px-3 py-2 rounded text-xs font-mono font-bold whitespace-nowrap transition-colors border flex-shrink-0 cursor-pointer ${
+                className={`relative min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-sans font-medium whitespace-nowrap transition-colors duration-150 border shrink-0 cursor-pointer ${
                   isActive
-                    ? activeClasses
+                    ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : isLocked
-                    ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                    ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                     : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {isLocked && <Lock className="w-3.5 h-3.5 flex-shrink-0" />}
-                <span>{sector.code}</span>
-                <span>{sector.title.split('(')[0]}</span>
+                {isLocked && <Lock className="w-4 h-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />}
+                <span
+                  className={`font-mono text-xs whitespace-nowrap shrink-0 tabular-nums ${
+                    isActive ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {sector.code}
+                </span>
+                <span>{sector.title.split('(')[0].trim()}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[var(--accent)]"
+                  />
+                )}
               </button>
             );
           })}
@@ -284,77 +250,81 @@ export const RoadmapView: React.FC = () => {
           onClick={() => scrollTabs('right')}
           aria-label="Прокрутить секторы вправо"
           title="Прокрутить вправо"
-          className="min-h-[44px] min-w-[44px] p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--accent)] flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"
+          className="min-h-[44px] min-w-[44px] p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150 shrink-0 cursor-pointer"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
         </button>
       </div>
 
       {/* Sector Overview Header */}
-      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 rounded">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5 mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${sectorAccentBorder} bg-[var(--bg-terminal)] ${sectorAccentText}`}>
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:p-6 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="font-mono text-xs font-medium px-2 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)] whitespace-nowrap shrink-0 tabular-nums">
               {currentSector.code}
             </span>
-            <h2 className="font-sans text-base sm:text-lg font-bold text-[var(--text-primary)]">
+            <h2 className="font-sans text-lg lg:text-xl font-semibold text-[var(--text-primary)] leading-snug">
               {currentSector.title}
             </h2>
           </div>
-          <div className={`text-xs font-mono font-bold ${sectorAccentText}`}>
+
+          <div className="text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap shrink-0">
             {activeSectorId === 0
-              ? `ПРОГРЕСС: ${completedSector0Count} / 5 МОДУЛЕЙ`
+              ? `Прогресс: ${completedSector0Count} / 5 модулей`
               : activeSectorId === 1
-              ? `ПРОГРЕСС: ${completedSector1Count} / 5 МОДУЛЕЙ`
+              ? `Прогресс: ${completedSector1Count} / 5 модулей`
               : activeSectorId === 2
               ? isSector1Complete
-                ? `ПРОГРЕСС: ${completedSector2Count} / 5 МОДУЛЕЙ`
-                : 'СТАТУС: ЗАБЛОКИРОВАНО'
+                ? `Прогресс: ${completedSector2Count} / 5 модулей`
+                : 'Статус: заблокировано'
               : isSector2Complete
-              ? 'СТАТУС: ДОСТУП ОТКРЫТ // СКОРО'
-              : 'СТАТУС: ЗАБЛОКИРОВАНО'}
+              ? 'Статус: доступ открыт · скоро'
+              : 'Статус: заблокировано'}
           </div>
         </div>
-        <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed">
+
+        <p className="font-sans text-sm text-[var(--text-secondary)] leading-relaxed max-w-3xl">
           {currentSector.description}
         </p>
-      </div>
+      </section>
 
-      {/* Modular Course Card (Sectors 0, 1, 2) */}
+      {/* Modular Course Workspace (Sectors 0, 1, 2) */}
       {activeSectorId <= 2 && activeModuleData && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-3.5">
+        <div className="space-y-6">
           {/* Gating / Unlock Banner for Sectors 1 and 2 */}
           {activeSectorId > 0 && (
             isCurrentSectorUnlocked ? (
-              <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono p-2.5 rounded bg-[var(--bg-terminal)] border ${sectorAccentBorder40} ${sectorAccentText}`}>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                  <span className="font-bold">
+              <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--status-success)]" />
+                <div className="flex items-center gap-2 text-xs font-sans font-medium text-[var(--text-primary)]">
+                  <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" strokeWidth={1.5} />
+                  <span>
                     {activeSectorId === 1
-                      ? 'ДОСТУП РАЗБЛОКИРОВАН // СЕКТОР 1: СЕТЕВЫЕ ТЕХНОЛОГИИ'
-                      : 'ДОСТУП РАЗБЛОКИРОВАН // СЕКТОР 2: ИНСТРУМЕНТЫ ВЗЛОМА И ФОРЕНЗИКА'}
+                      ? 'Доступ разблокирован · Сектор 1: Сетевые технологии'
+                      : 'Доступ разблокирован · Сектор 2: Инструменты взлома и форензика'}
                   </span>
                 </div>
-                <span className="text-xs bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border-subtle)] self-start sm:self-auto">
+                <span className="text-xs font-sans text-[var(--text-secondary)] whitespace-nowrap shrink-0">
                   {activeSectorId === 1
-                    ? 'ДОСТУП ПОЛУЧЕН: Сектор 0 успешно зачищен'
-                    : 'ДОСТУП ПОЛУЧЕН: Сектор 1 успешно зачищен'}
+                    ? 'Доступ получен: Сектор 0 успешно зачищен'
+                    : 'Доступ получен: Сектор 1 успешно зачищен'}
                 </span>
               </div>
             ) : (
-              <div className="border border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 p-3 rounded text-center space-y-1.5">
-                <div className="flex items-center justify-center gap-1.5 text-xs text-[var(--status-warn)] font-bold font-mono">
-                  <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+              <div className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2">
+                <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--status-warn)]" />
+                <div className="flex items-center gap-2 text-xs font-sans font-medium text-[var(--status-warn)]">
+                  <Lock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>
                     {activeSectorId === 1
-                      ? 'ТРЕБУЕТСЯ: Завершить аттестацию по всем модулям Сектора 0 (Fundamental IT Skills)'
-                      : 'ТРЕБУЕТСЯ: Завершить аттестацию по всем модулям Сектора 1 (Networking & Traffic Analysis)'}
+                      ? 'Требуется: завершить аттестацию по всем модулям Сектора 0 (Fundamental IT Skills)'
+                      : 'Требуется: завершить аттестацию по всем модулям Сектора 1 (Networking & Traffic Analysis)'}
                   </span>
                 </div>
-                <p className="font-sans text-xs text-[var(--text-secondary)]">
+                <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed">
                   {activeSectorId === 1
-                    ? 'Ознакомься со структурой модулей M06..M10 ниже. Запуск уроков и сдача экзаменов откроется после сдачи M05.'
-                    : 'Ознакомься со структурой модулей M11..M15 ниже. Запуск уроков и сдача экзаменов откроется после сдачи M10.'}
+                    ? 'Ознакомьтесь со структурой модулей M06–M10 ниже. Запуск уроков и сдача экзаменов откроются после прохождения M05.'
+                    : 'Ознакомьтесь со структурой модулей M11–M15 ниже. Запуск уроков и сдача экзаменов откроются после прохождения M10.'}
                 </p>
               </div>
             )
@@ -362,220 +332,260 @@ export const RoadmapView: React.FC = () => {
 
           {/* Specialization Selector in Sector 2 */}
           {activeSectorId === 2 && (
-            <div className="space-y-2">
-              <TrackSelectorCard
-                mode={isSector1Complete && selectedTrack === 'core' ? 'fork_prompt' : 'switcher'}
-                selectedTrack={selectedTrack}
-                isSec1Done={isSector1Complete}
-                affinityHint={affinityHint}
-                onSelectTrack={handleTrackSwitch}
-              />
-            </div>
+            <TrackSelectorCard
+              mode={isSector1Complete && selectedTrack === 'core' ? 'fork_prompt' : 'switcher'}
+              selectedTrack={selectedTrack}
+              isSec1Done={isSector1Complete}
+              affinityHint={affinityHint}
+              onSelectTrack={handleTrackSwitch}
+            />
           )}
 
-          {/* Compact Mobile Touch Selector (M01..M05 / M06..M10 / M11..M15) */}
-          <div className="grid grid-cols-5 gap-1.5 pb-2.5 border-b border-[var(--border-subtle)]">
-            {(SECTOR_MODULE_SLOTS[activeSectorId] || []).map((slot) => {
-              const mod = currentSectorModules.find((m) => m.moduleNumber === slot.num);
-              if (!mod) return null;
-              const isSelected = currentSelectedNum === slot.num;
-              const isExamDone = isModuleComplete(mod);
-              const modTrack = getModuleTrack(mod);
-              const isInSelectedTrack = activeSectorId !== 2 || isModuleInTrack(mod, selectedTrack);
-              const trackTagLabel = !isInSelectedTrack
-                ? 'ДОП.'
-                : modTrack === 'blue'
-                ? 'BLUE'
-                : modTrack === 'red'
-                ? 'RED'
-                : 'SHARED';
+          {/* Full-Width Desktop 4/8 Module Rail + Active Passport */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Module Rail (5-col compact on mobile, vertical precision list on lg+) */}
+            <div className="lg:col-span-4 grid grid-cols-5 lg:grid-cols-1 gap-2">
+              {(SECTOR_MODULE_SLOTS[activeSectorId] || []).map((slot) => {
+                const mod = currentSectorModules.find((m) => m.moduleNumber === slot.num);
+                if (!mod) return null;
+                const isSelected = currentSelectedNum === slot.num;
+                const isExamDone = isModuleComplete(mod);
+                const modTrack = getModuleTrack(mod);
+                const isInSelectedTrack = activeSectorId !== 2 || isModuleInTrack(mod, selectedTrack);
+                const trackTagLabel = !isInSelectedTrack
+                  ? 'Доп.'
+                  : modTrack === 'blue'
+                  ? 'Blue'
+                  : modTrack === 'red'
+                  ? 'Red'
+                  : 'Shared';
 
-              return (
-                <button
-                  key={slot.num}
-                  type="button"
-                  onClick={() => handleSelectModule(slot.num)}
-                  className={`min-h-[48px] rounded p-1.5 flex flex-col items-center justify-center transition-colors cursor-pointer border ${
-                    isSelected
-                      ? `${sectorAccentBg} text-[var(--accent-ink)] ${sectorAccentBorder} font-bold`
-                      : isExamDone
-                      ? `bg-[var(--bg-elevated)] ${sectorAccentBorder50} ${sectorAccentText}`
-                      : !isInSelectedTrack
-                      ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]'
-                      : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono text-xs font-bold">{slot.code}</span>
-                    {isExamDone && (
-                      <CheckCircle2 className={`w-3.5 h-3.5 ${isSelected ? 'text-[var(--accent-ink)]' : sectorAccentText}`} />
+                const trackColorClass = !isInSelectedTrack
+                  ? 'text-[var(--text-muted)]'
+                  : modTrack === 'blue'
+                  ? 'text-[var(--status-info)]'
+                  : modTrack === 'red'
+                  ? 'text-[var(--status-danger)]'
+                  : 'text-[var(--status-warn)]';
+
+                return (
+                  <button
+                    key={slot.num}
+                    type="button"
+                    onClick={() => handleSelectModule(slot.num)}
+                    className={`relative overflow-hidden min-h-[48px] rounded-xl p-2 lg:px-4 lg:py-3 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-3 transition-colors duration-150 cursor-pointer border text-center lg:text-left ${
+                      isSelected
+                        ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                        : isExamDone
+                        ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                        : !isInSelectedTrack
+                        ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-[2px] bg-[var(--accent)]"
+                      />
                     )}
-                  </div>
-                  {activeSectorId === 2 && (
-                    <span
-                      className={`text-xs font-mono leading-tight ${
-                        isSelected
-                          ? 'text-[var(--accent-ink)]'
-                          : !isInSelectedTrack
-                          ? 'text-[var(--text-muted)]'
-                          : modTrack === 'blue'
-                          ? 'text-[var(--status-info)]'
-                          : modTrack === 'red'
-                          ? 'text-[var(--status-danger)]'
-                          : 'text-[var(--status-warn)]'
-                      }`}
-                    >
-                      {trackTagLabel}
-                    </span>
-                  )}
-                  <span className="text-xs font-mono leading-tight">
-                    {isExamDone ? 'СДАН' : 'АКТИВ'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
 
-          {/* Module Passport Card Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className={`p-2 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] ${sectorAccentText}`}>
-                <BookOpen className="w-4 h-4" />
-              </span>
-              <div>
-                <span className={`text-xs font-mono font-bold uppercase tracking-wider block ${sectorAccentText}`}>
-                  {activeSectorId === 0
-                    ? `ФЛАГМАНСКИЙ МОДУЛЬ ${activeModuleData.moduleNumber} // СЕКТОР 0 (CORE FUNDAMENTALS)`
-                    : activeSectorId === 1
-                    ? `МОДУЛЬ ${activeModuleData.moduleNumber} // СЕКТОР 1 (NETWORKING)`
-                    : `ФЛАГМАНСКИЙ МОДУЛЬ ${activeModuleData.moduleNumber} // СЕКТОР 2 (HACKING TOOLS & DFIR)`}
-                </span>
-                <h3 className="font-sans text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  {activeModuleData.title}
-                </h3>
-              </div>
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 min-w-0">
+                      <span
+                        className={`font-mono text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${
+                          isSelected ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {slot.code}
+                      </span>
+                      <span className="hidden lg:inline font-sans text-sm font-medium truncate">
+                        {slot.title}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-2 shrink-0">
+                      {activeSectorId === 2 && (
+                        <span className={`text-xs font-mono leading-tight whitespace-nowrap ${trackColorClass}`}>
+                          {trackTagLabel}
+                        </span>
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-sans leading-tight whitespace-nowrap ${
+                          isExamDone ? 'text-[var(--status-success)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {isExamDone && (
+                          <CheckCircle2 className="hidden lg:inline w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        )}
+                        <span>{isExamDone ? 'Сдан' : 'Актив'}</span>
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            <button
-              type="button"
-              disabled={!isCurrentSectorUnlocked}
-              onClick={() => {
-                const incompleteLesson = activeModuleData.lessons.find((l) => !user.completedNodes.includes(l.lessonId));
-                if (incompleteLesson) {
-                  handleOpenModularLesson(incompleteLesson.lessonId);
-                } else {
-                  handleOpenModularLesson(`module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`);
-                }
-              }}
-              className={`min-h-[44px] flex items-center justify-center gap-1.5 font-mono font-bold px-3.5 py-2 rounded text-xs transition-opacity self-start sm:self-auto ${
-                isCurrentSectorUnlocked
-                  ? `${sectorAccentBg} text-[var(--accent-ink)] hover:opacity-90 cursor-pointer`
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed opacity-60'
-              }`}
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              {activeModuleData.lessons.some((l) => user.completedNodes.includes(l.lessonId))
-                ? `ПРОДОЛЖИТЬ МОДУЛЬ ${activeModuleData.moduleNumber}`
-                : `ОТКРЫТЬ МОДУЛЬ ${activeModuleData.moduleNumber}`}
-            </button>
-          </div>
+            {/* Active Module Passport Card (2px left accent signature bar) */}
+            <section className="lg:col-span-8 relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:p-6 space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--accent)]" />
 
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] font-sans leading-relaxed">
-            {activeModuleData.subtitle}
-          </p>
+              {/* Module Header */}
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] shrink-0">
+                    <BookOpen className="w-4 h-4" strokeWidth={1.5} />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <span className="text-xs font-mono text-[var(--text-secondary)] block">
+                      {activeSectorId === 0
+                        ? `Модуль ${activeModuleData.moduleNumber} · Сектор 0 (Core Fundamentals)`
+                        : activeSectorId === 1
+                        ? `Модуль ${activeModuleData.moduleNumber} · Сектор 1 (Networking)`
+                        : `Модуль ${activeModuleData.moduleNumber} · Сектор 2 (Hacking Tools & DFIR)`}
+                    </span>
+                    <h3 className="font-sans text-lg font-semibold text-[var(--text-primary)] leading-snug">
+                      {activeModuleData.title}
+                    </h3>
+                  </div>
+                </div>
 
-          {/* Module Metrics Row */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-secondary)] bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--border-subtle)]">
-            <span className="bg-[var(--bg-elevated)] px-2 py-1 rounded border border-[var(--border-subtle)] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              {activeModuleData.estimatedMinutes} МИН
-            </span>
-            <span className="bg-[var(--bg-elevated)] px-2 py-1 rounded border border-[var(--border-subtle)]">
-              УРОКОВ: {activeModuleData.lessons.filter((l) => user.completedNodes.includes(l.lessonId)).length} / {activeModuleData.lessons.length}
-            </span>
-            <span className="bg-[var(--bg-elevated)] px-2 py-1 rounded border border-[var(--border-subtle)] flex items-center gap-1">
-              АТТЕСТАЦИЯ:
-              {isModuleComplete(activeModuleData) ? (
-                <span className={`${sectorAccentText} font-bold ml-1`}>СДАНА (+XP)</span>
-              ) : (
-                <span className="text-[var(--text-secondary)] ml-1">ТРЕБУЕТСЯ</span>
-              )}
-            </span>
-          </div>
-
-          {/* Lessons List Chips */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {activeModuleData.lessons.map((lesson) => {
-              const isLessonDone = user.completedNodes.includes(lesson.lessonId);
-              return (
                 <button
-                  key={lesson.lessonId}
                   type="button"
                   disabled={!isCurrentSectorUnlocked}
-                  onClick={() => handleOpenModularLesson(lesson.lessonId)}
-                  className={`min-h-[44px] p-2.5 rounded border text-left flex items-center justify-between text-xs transition-colors ${
-                    !isCurrentSectorUnlocked
-                      ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
-                      : isLessonDone
-                      ? `bg-[var(--bg-elevated)] ${sectorAccentBorder50} ${sectorAccentText} cursor-pointer`
-                      : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer'
+                  onClick={() => {
+                    const incompleteLesson = activeModuleData.lessons.find(
+                      (l) => !user.completedNodes.includes(l.lessonId)
+                    );
+                    if (incompleteLesson) {
+                      handleOpenModularLesson(incompleteLesson.lessonId);
+                    } else {
+                      handleOpenModularLesson(
+                        `module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`
+                      );
+                    }
+                  }}
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 font-sans font-medium px-4 py-2 rounded-lg text-sm transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 self-start sm:self-auto ${
+                    isCurrentSectorUnlocked
+                      ? 'bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white cursor-pointer'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed opacity-60'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0 pr-2 font-sans font-medium">
-                    {isLessonDone ? (
-                      <CheckCircle2 className={`w-4 h-4 ${sectorAccentText} flex-shrink-0`} />
-                    ) : (
-                      <span className={`w-2 h-2 rounded-full ${sectorAccentBg50} flex-shrink-0`} />
-                    )}
-                    <span className="truncate">{lesson.title}</span>
-                  </div>
-                  <span className="text-xs text-[var(--text-secondary)] font-mono flex-shrink-0">
-                    {lesson.screens.length} экр.
+                  <Play className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>
+                    {activeModuleData.lessons.some((l) => user.completedNodes.includes(l.lessonId))
+                      ? `Продолжить модуль ${activeModuleData.moduleNumber}`
+                      : `Открыть модуль ${activeModuleData.moduleNumber}`}
                   </span>
                 </button>
-              );
-            })}
-
-            {/* Exam Chip */}
-            <button
-              type="button"
-              disabled={!isCurrentSectorUnlocked}
-              onClick={() =>
-                handleOpenModularLesson(`module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`)
-              }
-              className={`min-h-[44px] p-2.5 rounded border text-left flex items-center justify-between text-xs transition-colors ${
-                !isCurrentSectorUnlocked
-                  ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
-                  : isModuleComplete(activeModuleData)
-                  ? 'bg-[var(--bg-elevated)] border-[var(--status-info)]/50 text-[var(--status-info)] cursor-pointer'
-                  : 'bg-[var(--bg-terminal)] border-[var(--status-info)]/30 text-[var(--status-info)] hover:bg-[var(--status-info)]/10 cursor-pointer'
-              }`}
-            >
-              <div className="flex items-center gap-2 font-sans font-bold">
-                <Award className="w-4 h-4 text-[var(--status-info)] flex-shrink-0" />
-                <span>Финальный экзамен модуля</span>
               </div>
-              <span className="text-xs font-mono bg-[var(--status-info)]/10 px-2 py-0.5 rounded border border-[var(--status-info)]/30 text-[var(--status-info)] flex-shrink-0">
-                {activeModuleData.quiz.length} вопр. (+{activeModuleData.examXp || 250} XP)
-              </span>
-            </button>
+
+              <p className="text-sm text-[var(--text-secondary)] font-sans leading-relaxed">
+                {activeModuleData.subtitle}
+              </p>
+
+              {/* Module Metrics Strip */}
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-[var(--text-secondary)] bg-[var(--bg-terminal)] px-4 py-3 rounded-xl border border-[var(--border-subtle)]">
+                <span className="inline-flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+                  {activeModuleData.estimatedMinutes} мин
+                </span>
+                <span className="text-[var(--border-strong)]" aria-hidden="true">|</span>
+                <span>
+                  Уроков: {completedInActiveModule} / {activeModuleData.lessons.length}
+                </span>
+                <span className="text-[var(--border-strong)]" aria-hidden="true">|</span>
+                <span className="inline-flex items-center gap-1">
+                  Аттестация:
+                  {isModuleComplete(activeModuleData) ? (
+                    <span className="text-[var(--status-success)] font-medium ml-1">Сдана (+XP)</span>
+                  ) : (
+                    <span className="text-[var(--text-muted)] ml-1">Требуется</span>
+                  )}
+                </span>
+              </div>
+
+              {/* Lessons List + Exam Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {activeModuleData.lessons.map((lesson) => {
+                  const isLessonDone = user.completedNodes.includes(lesson.lessonId);
+                  return (
+                    <button
+                      key={lesson.lessonId}
+                      type="button"
+                      disabled={!isCurrentSectorUnlocked}
+                      onClick={() => handleOpenModularLesson(lesson.lessonId)}
+                      className={`min-h-[44px] p-3 rounded-lg border text-left flex items-center justify-between gap-3 text-xs transition-colors duration-150 ${
+                        !isCurrentSectorUnlocked
+                          ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
+                          : isLessonDone
+                          ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] cursor-pointer'
+                          : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] cursor-pointer'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 font-sans font-medium">
+                        {isLessonDone ? (
+                          <CheckCircle2
+                            className="w-4 h-4 text-[var(--status-success)] shrink-0"
+                            strokeWidth={1.5}
+                          />
+                        ) : (
+                          <span className="w-2 h-2 rounded-full bg-[var(--border-strong)] shrink-0" />
+                        )}
+                        <span className="truncate">{lesson.title}</span>
+                      </div>
+                      <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums shrink-0 whitespace-nowrap">
+                        {lesson.screens.length} экр.
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {/* Final Exam Row */}
+                <button
+                  type="button"
+                  disabled={!isCurrentSectorUnlocked}
+                  onClick={() =>
+                    handleOpenModularLesson(
+                      `module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`
+                    )
+                  }
+                  className={`sm:col-span-2 min-h-[44px] p-3 rounded-lg border text-left flex flex-wrap items-center justify-between gap-3 text-xs transition-colors duration-150 ${
+                    !isCurrentSectorUnlocked
+                      ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
+                      : isModuleComplete(activeModuleData)
+                      ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] cursor-pointer'
+                      : 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-sans font-medium">
+                    <Award className="w-4 h-4 text-[var(--accent)] shrink-0" strokeWidth={1.5} />
+                    <span>Финальный экзамен модуля</span>
+                  </div>
+                  <span className="text-xs font-mono tabular-nums px-2 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shrink-0 whitespace-nowrap">
+                    {activeModuleData.quiz.length} вопр. · +{activeModuleData.examXp || 250} XP
+                  </span>
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       )}
 
       {/* Sector Boss Raid Card (SEC-0, SEC-1, SEC-2) */}
       {activeSectorId <= 2 && currentSector.bossChallenge && (
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 rounded space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2 rounded bg-[var(--status-danger)]/15 border border-[var(--status-danger)]/30 text-[var(--status-danger)]">
-                <ShieldAlert className="w-4 h-4" />
+        <section className="relative overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:p-6 rounded-2xl space-y-4">
+          <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--status-danger)]" />
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <span className="p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--status-danger)] shrink-0">
+                <ShieldAlert className="w-4 h-4" strokeWidth={1.5} />
               </span>
-              <div>
-                <span className="text-xs font-mono font-bold text-[var(--status-danger)] uppercase tracking-wider block">
-                  ФИНАЛЬНЫЙ БОСС-РЕЙД СЕКТОРА {activeSectorId}
+              <div className="min-w-0 space-y-1">
+                <span className="text-xs font-mono text-[var(--status-danger)] block">
+                  Финальный босс-рейд сектора {activeSectorId}
                 </span>
-                <h3 className="font-sans text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                <h3 className="font-sans text-base lg:text-lg font-semibold text-[var(--text-primary)]">
                   {currentSector.bossChallenge.title}
                 </h3>
               </div>
@@ -585,65 +595,69 @@ export const RoadmapView: React.FC = () => {
               type="button"
               disabled={!isCurrentSectorUnlocked}
               onClick={() => handleStartBossRaid(activeSectorId)}
-              className={`min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded text-xs font-mono font-bold transition-opacity ${
+              className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-sans font-medium transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 self-start sm:self-auto ${
                 !isCurrentSectorUnlocked
                   ? 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed opacity-60'
-                  : 'bg-[var(--status-danger)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer'
+                  : 'bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--status-danger)] cursor-pointer'
               }`}
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              {user.completedNodes.includes(`boss_fight_${activeSectorId}`)
-                ? `ПОВТОРИТЬ БОСС-РЕЙД СЕКТОРА ${activeSectorId}`
-                : `ЗАПУСТИТЬ БОСС-РЕЙД СЕКТОРА ${activeSectorId}`}
+              <Play className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>
+                {user.completedNodes.includes(`boss_fight_${activeSectorId}`)
+                  ? `Повторить босс-рейд сектора ${activeSectorId}`
+                  : `Запустить босс-рейд сектора ${activeSectorId}`}
+              </span>
             </button>
           </div>
 
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] font-sans leading-relaxed">
+          <p className="text-sm text-[var(--text-secondary)] font-sans leading-relaxed max-w-3xl">
             {currentSector.bossChallenge.scenario}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--border-subtle)]">
-            <span className="bg-[var(--status-danger)]/10 text-[var(--status-danger)] px-2 py-0.5 rounded border border-[var(--status-danger)]/30 font-bold">
-              РЕЙД-ИНЦИДЕНТ: +300 XP
-            </span>
-            <span className="text-[var(--text-secondary)]">
-              ВОПРОСОВ: {currentSector.bossChallenge.questions.length} + ИТОГОВЫЙ ОТЧЕТ (INCIDENT REPORT)
-            </span>
-            <span className="ml-auto">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums bg-[var(--bg-terminal)] px-4 py-3 rounded-xl border border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-center gap-3 text-[var(--text-secondary)]">
+              <span className="text-[var(--text-primary)] font-medium">Рейд-инцидент · +300 XP</span>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">|</span>
+              <span>
+                Вопросов: {currentSector.bossChallenge.questions.length} + итоговый отчёт
+              </span>
+            </div>
+            <span>
               {user.completedNodes.includes(`boss_fight_${activeSectorId}`) ? (
-                <span className="text-[var(--status-success)] font-bold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> РЕЙД СДАН
+                <span className="text-[var(--status-success)] font-medium inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  Рейд сдан
                 </span>
               ) : (
-                <span className="text-[var(--status-warn)] font-bold">НЕ ЗАВЕРШЕНО</span>
+                <span className="text-[var(--text-muted)]">Не завершено</span>
               )}
             </span>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Higher Sectors Placeholder (SEC-3, SEC-4) */}
       {activeSectorId > 2 && (
-        <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 rounded text-center space-y-3 max-w-xl mx-auto my-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded bg-[var(--bg-terminal)] border border-[var(--border-strong)] text-[var(--accent)]">
+        <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 rounded-2xl text-center space-y-4 max-w-xl mx-auto">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)]">
             {isSector2Complete ? (
-              <CheckCircle2 className="w-6 h-6 text-[var(--accent)]" />
+              <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" strokeWidth={1.5} />
             ) : (
-              <Lock className="w-6 h-6" />
+              <Lock className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.5} />
             )}
           </div>
-          <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase font-mono">
-            {currentSector.title} // {isSector2Complete ? 'ДОСТУП РАЗБЛОКИРОВАН' : 'ЗАБЛОКИРОВАНО'}
+          <h3 className="text-base font-semibold text-[var(--text-primary)] font-sans">
+            {currentSector.title} · {isSector2Complete ? 'Доступ разблокирован' : 'Заблокировано'}
           </h3>
-          <p className="font-sans text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+          <p className="font-sans text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             {currentSector.description}
           </p>
-          <div className="text-xs font-mono text-[var(--accent)] bg-[var(--bg-terminal)] py-2 px-3 rounded inline-block border border-[var(--border-subtle)]">
+          <div className="text-xs font-sans text-[var(--text-secondary)] bg-[var(--bg-terminal)] py-3 px-4 rounded-xl inline-block border border-[var(--border-subtle)]">
             {isSector2Complete
-              ? 'ДОСТУП ПОЛУЧЕН: Сектор 2 успешно зачищен. Лаборатории следующего сектора находятся в подготовке.'
-              : 'ТРЕБУЕТСЯ: Завершить аттестацию по всем модулям Сектора 2 (Hacking Tools & DFIR)'}
+              ? 'Доступ получен: Сектор 2 успешно зачищен. Лаборатории следующего сектора находятся в подготовке.'
+              : 'Требуется: завершить аттестацию по всем модулям Сектора 2 (Hacking Tools & DFIR)'}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

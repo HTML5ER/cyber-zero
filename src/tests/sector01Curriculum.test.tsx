@@ -433,7 +433,7 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
       );
 
       expect(screen.getByText(/RED VS BLUE AFFINITY/i)).toBeDefined();
-      expect(screen.getByText(/RED OPS \/\/ OFFENSIVE/i)).toBeDefined();
+      expect(screen.getByText(/Red Ops · Offensive/i)).toBeDefined();
       expect(screen.getByText(/Уклон в атаку и разведку \(Red Team Affinity\)/i)).toBeDefined();
     });
 
@@ -478,7 +478,7 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
       fireEvent.click(sec1Tab);
 
       expect(screen.getByText(/ТРЕБУЕТСЯ: Завершить аттестацию по всем модулям Сектора 0/i)).toBeDefined();
-      expect(screen.getByText(/МОДУЛЬ 6 \/\/ СЕКТОР 1/i)).toBeDefined();
+      expect(screen.getByText(/Модуль 6 · Сектор 1/i)).toBeDefined();
       expect(screen.getByRole('button', { name: /M06/i })).toBeDefined();
     });
 
@@ -506,7 +506,7 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
       const sec1Tab = screen.getByRole('button', { name: /SEC-1/i });
       fireEvent.click(sec1Tab);
 
-      expect(screen.getByText(/ДОСТУП РАЗБЛОКИРОВАН \/\/ СЕКТОР 1: СЕТЕВЫЕ ТЕХНОЛОГИИ/i)).toBeDefined();
+      expect(screen.getByText(/Доступ разблокирован · Сектор 1: Сетевые технологии/i)).toBeDefined();
       expect(screen.getByText(/ДОСТУП ПОЛУЧЕН: Сектор 0 успешно зачищен/i)).toBeDefined();
       expect(screen.getByText(/ПРОГРЕСС: 0 \/ 5 МОДУЛЕЙ/i)).toBeDefined();
 
@@ -620,7 +620,7 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
       );
 
       // Blitz menu is displayed
-      expect(screen.getByText(/БЛИЦ-ТЕРМИНАЛ \/\/ МИНИ-ИГРЫ НА СКОРОСТЬ/i)).toBeDefined();
+      expect(screen.getByText(/Блиц-терминал: мини-игры на скорость/i)).toBeDefined();
       expect(screen.getByText('CLI Speed Assembly')).toBeDefined();
       expect(screen.getByText('Cyber Blitz Sprint')).toBeDefined();
     });
@@ -644,7 +644,7 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
         </GameProvider>
       );
 
-      expect(screen.getByText(/БЛИЦ-ТЕРМИНАЛ \/\/ МИНИ-ИГРЫ НА СКОРОСТЬ/i)).toBeDefined();
+      expect(screen.getByText(/Блиц-терминал: мини-игры на скорость/i)).toBeDefined();
     });
   });
 

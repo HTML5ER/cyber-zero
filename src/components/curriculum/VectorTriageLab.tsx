@@ -58,15 +58,12 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
     if (optimal) {
       sound.playSuccess();
       setScore((s) => s + 1);
-      onZeroReact?.(
-        'grinning',
-        `Тактически выверенное решение! Матрица рисков и последствий оценена безупречно.`
-      );
+      onZeroReact?.('grinning', 'Выверенное решение. Риски и последствия оценены точно.');
     } else {
       sound.playError();
       onZeroReact?.(
         'angry',
-        `Критический просчет! Побочный ущерб сервису или неполная ликвидация вектора атаки.`
+        'Неоптимальный выбор. Возможен побочный ущерб сервису или неполное устранение вектора атаки.'
       );
     }
   };
@@ -95,67 +92,86 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
     const passed = percentage >= 50;
 
     return (
-      <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 rounded space-y-4 text-center font-mono">
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 rounded-2xl space-y-4 text-center">
         <div
-          className={`w-12 h-12 mx-auto rounded ${
-            passed
-              ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--accent)]'
-              : 'bg-[var(--status-danger)]/15 border-[var(--status-danger)] text-[var(--status-danger)]'
-          } border flex items-center justify-center`}
+          className={`w-12 h-12 mx-auto rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center ${
+            passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+          }`}
         >
-          {passed ? <Award className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
+          {passed ? (
+            <Award className="w-4 h-4" strokeWidth={1.5} />
+          ) : (
+            <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
+          )}
         </div>
-        <div>
-          <span className="text-xs text-[var(--accent)] tracking-widest uppercase block">
-            // VECTOR TRIAGE LAB SUMMARY
+        <div className="space-y-1">
+          <span className="text-xs font-mono text-[var(--text-muted)] block">
+            Итоги тактического триажа
           </span>
-          <h3 className="text-base font-bold text-[var(--text-primary)] uppercase tracking-wider mt-1">
-            {passed ? 'ТАКТИЧЕСКИЙ ТРИАЖ УСПЕШНО ЗАВЕРШЕН' : 'АТТЕСТАЦИЯ НЕ СДАНА (МЕНЕЕ 50%)'}
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            {passed ? 'Тактический триаж завершён' : 'Аттестация не сдана (менее 50%)'}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)] font-sans mt-1">
+          <p className="text-sm text-[var(--text-secondary)]">
             Оптимальных решений принято:{' '}
-            <span className={`font-mono font-bold ${passed ? 'text-[var(--accent)]' : 'text-[var(--status-danger)]'}`}>
+            <span
+              className={`font-mono tabular-nums font-medium ${
+                passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+              }`}
+            >
               {score}
             </span>{' '}
-            из <span className="font-mono">{interactive.scenarios.length} ({percentage}%)</span>
+            из{' '}
+            <span className="font-mono tabular-nums">
+              {interactive.scenarios.length} ({percentage}%)
+            </span>
           </p>
         </div>
 
-        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs font-sans text-[var(--text-primary)] leading-relaxed">
+        <div
+          className={`p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl text-xs sm:text-sm leading-relaxed ${
+            passed
+              ? 'text-[var(--text-primary)]'
+              : 'border-l-2 border-l-[var(--status-danger)] text-[var(--status-danger)]'
+          }`}
+        >
           {passed ? (
             percentage >= 80 ? (
               <p>
-                Блестящее стратегическое мышление! Ты точно балансируешь между эффективностью эксплойта и отказоустойчивостью инфраструктуры.
+                Точный баланс между эффективностью действий и отказоустойчивостью инфраструктуры.
               </p>
             ) : (
               <p>
-                Зачет получен! Большинство решений верны, но помни: в реальном аудите главное правило — не уронить прод-сервера заказчика.
+                Зачёт получен. Большинство решений верны; в аудите критично не нарушать работу продуктивных серверов.
               </p>
             )
           ) : (
-            <p className="text-[var(--status-danger)]">
-              Порог не пройден (требуется {'>='} 50%). Для перехода дальше повтори тренажер и примени методику приоритизации рисков и векторов атаки.
+            <p>
+              Порог не пройден (требуется не менее 50%). Для перехода дальше повторите тренажёр с опорой на приоритизацию рисков и векторов атаки.
             </p>
           )}
         </div>
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             type="button"
             onClick={handleRestart}
-            className="flex-1 min-h-[44px] py-2.5 px-3 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className={`${
+              passed
+                ? 'flex-1 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                : 'w-full bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white'
+            } min-h-[44px] py-2 px-4 rounded-lg text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            ПОВТОРИТЬ ТРИАЖ
+            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+            Повторить триаж
           </button>
           {passed && (
             <button
               type="button"
               onClick={onComplete}
-              className="flex-1 min-h-[44px] py-2.5 px-3 rounded bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold hover:bg-[var(--accent-bright)] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+              className="flex-1 min-h-[44px] py-2 px-4 rounded-lg bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white text-sm font-medium transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
             >
-              ПРОДОЛЖИТЬ
-              <ArrowRight className="w-3.5 h-3.5" />
+              Продолжить
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>
@@ -166,63 +182,65 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
   const isRed = currentScenario.affinityTag === 'red';
 
   return (
-    <div className="border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5 rounded space-y-4 font-mono">
+    <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6 rounded-2xl space-y-4">
       {/* Top Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-center gap-2 min-w-0">
           {isRed ? (
-            <Crosshair className="w-4 h-4 text-[var(--status-danger)]" />
+            <Crosshair className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
           ) : (
-            <ShieldAlert className="w-4 h-4 text-[var(--accent)]" />
+            <ShieldAlert className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
           )}
-          <span className="text-xs font-bold text-[var(--text-primary)] tracking-wider uppercase">
+          <span className="text-sm font-medium text-[var(--text-primary)] truncate">
             {interactive.title}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-xs font-bold px-2 py-0.5 rounded border ${
-              isRed
-                ? 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/40 text-[var(--status-danger)]'
-                : 'bg-[var(--accent)]/10 border-[var(--border-strong)] text-[var(--accent)]'
-            }`}
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 text-xs font-mono px-2 py-1 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isRed ? 'bg-[var(--status-danger)]' : 'bg-[var(--status-info)]'
+              }`}
+            />
             {currentScenario.roleBadge}
           </span>
-          <span className="text-xs text-[var(--accent)] bg-[var(--bg-terminal)] px-2 py-0.5 rounded border border-[var(--border-subtle)] font-bold">
-            СЦЕНАРИЙ {currentScenarioIdx + 1} / {interactive.scenarios.length}
+          <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)] bg-[var(--bg-terminal)] px-2 py-1 rounded-md border border-[var(--border-subtle)]">
+            Сценарий {currentScenarioIdx + 1} / {interactive.scenarios.length}
           </span>
         </div>
       </div>
 
       {/* Scenario Briefing & Context */}
       <div className="space-y-2">
-        <h4 className="text-sm font-bold text-[var(--text-primary)] font-sans">{currentScenario.title}</h4>
-        <div className="p-3 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded text-xs text-[var(--text-primary)] font-sans leading-relaxed">
+        <h4 className="text-sm sm:text-base font-medium text-[var(--text-primary)]">
+          {currentScenario.title}
+        </h4>
+        <div className="p-4 bg-[var(--bg-terminal)] border border-[var(--border-subtle)] rounded-xl text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
           {currentScenario.context}
         </div>
       </div>
 
       {/* Options Stack */}
-      <div className="space-y-2.5">
-        <span className="text-xs text-[var(--text-secondary)] font-bold uppercase tracking-wider block">
-          ВЫБЕРИТЕ ТАКТИЧЕСКИЙ ВЕКТОР ДЕЙСТВИЙ:
+      <div className="space-y-3">
+        <span className="text-xs font-medium text-[var(--text-secondary)] block">
+          Выберите тактический вектор действий
         </span>
 
-        {shuffledOptions.map((option) => {
+        {shuffledOptions.map((option, idx) => {
           const isSelected = selectedOptionId === option.optionId;
 
-          let btnBorder = 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-terminal)]';
+          let cardClass =
+            'border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] cursor-pointer active:scale-[0.98]';
           if (isAnswered) {
             if (option.isOptimal) {
-              btnBorder = 'border-[var(--status-success)] bg-[var(--status-success)]/15';
+              cardClass =
+                'border-[var(--border-strong)] border-l-2 border-l-[var(--status-success)] bg-[var(--bg-elevated)]';
             } else if (isSelected && !option.isOptimal) {
-              btnBorder = 'border-[var(--status-danger)] bg-[var(--status-danger)]/15';
+              cardClass =
+                'border-[var(--border-strong)] border-l-2 border-l-[var(--status-danger)] bg-[var(--bg-elevated)]';
             } else {
-              btnBorder = 'border-[var(--border-subtle)] bg-[var(--bg-base)] opacity-50';
+              cardClass = 'border-[var(--border-subtle)] bg-[var(--bg-base)] opacity-50';
             }
-          } else if (isSelected) {
-            btnBorder = 'border-[var(--accent)] bg-[var(--bg-elevated)]';
           }
 
           return (
@@ -237,23 +255,23 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
                   handleSelectOption(option.optionId);
                 }
               }}
-              className={`p-3.5 rounded border transition-all text-left space-y-2 ${btnBorder} ${
-                !isAnswered ? 'cursor-pointer hover:bg-[var(--bg-elevated)]' : ''
-              }`}
+              className={`min-h-[44px] p-4 rounded-xl border transition-colors text-left space-y-3 ${cardClass}`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[var(--accent)] flex-shrink-0" />
-                  <span className="text-xs sm:text-sm font-sans font-bold text-[var(--text-primary)]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span className="text-xs font-mono tabular-nums px-2 py-1 rounded-md bg-[var(--bg-terminal)] border border-[var(--border-subtle)] text-[var(--text-muted)] shrink-0">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="text-xs sm:text-sm font-medium text-[var(--text-primary)] leading-relaxed">
                     {option.label}
                   </span>
                 </div>
                 {isAnswered && (
                   <span
-                    className={`text-xs font-mono px-2 py-0.5 rounded border font-bold flex-shrink-0 ${
+                    className={`text-xs font-mono px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-terminal)] shrink-0 ${
                       option.isOptimal
-                        ? 'border-[var(--status-success)]/50 bg-[var(--status-success)]/10 text-[var(--status-success)]'
-                        : 'border-[var(--status-danger)]/50 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
+                        ? 'text-[var(--status-success)]'
+                        : 'text-[var(--status-danger)]'
                     }`}
                   >
                     {option.metricsBadge}
@@ -263,16 +281,21 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
 
               {/* Revealed Details after selection */}
               {isAnswered && isSelected && (
-                <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2 text-xs">
+                <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
                   {/* Consequence Log */}
-                  <div className="bg-[var(--bg-terminal)] p-2.5 rounded border border-[var(--border-subtle)] font-mono text-xs">
-                    <div className="flex items-center gap-1.5 text-[var(--text-muted)] text-xs mb-1 font-bold">
-                      <Activity className="w-3.5 h-3.5 text-[var(--accent)]" />
-                      <span>ЛОГ ПОСЛЕДСТВИЙ НА СЕРВЕРЕ:</span>
+                  <div className="bg-[var(--bg-terminal)] p-3 rounded-lg border border-[var(--border-subtle)] space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                      <Activity
+                        className="w-4 h-4 text-[var(--text-muted)] shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span>Лог последствий на сервере</span>
                     </div>
                     <pre
-                      className={`whitespace-pre-wrap leading-relaxed ${
-                        option.isOptimal ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
+                      className={`text-xs font-mono whitespace-pre-wrap leading-relaxed ${
+                        option.isOptimal
+                          ? 'text-[var(--status-success)]'
+                          : 'text-[var(--status-danger)]'
                       }`}
                     >
                       {option.consequenceLog}
@@ -280,11 +303,13 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
                   </div>
 
                   {/* Explanation */}
-                  <div className="p-2.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] font-sans leading-relaxed">
-                    <span className="text-xs font-mono text-[var(--text-muted)] block uppercase font-bold mb-0.5">
-                      МЕТОДИЧЕСКИЙ АНАЛИЗ РЕШЕНИЯ:
+                  <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
+                    <span className="text-xs font-medium text-[var(--text-muted)] block">
+                      Методический анализ решения
                     </span>
-                    <p>{option.explanation}</p>
+                    <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+                      {option.explanation}
+                    </p>
                   </div>
                 </div>
               )}
@@ -299,17 +324,17 @@ export const VectorTriageLab: React.FC<VectorTriageLabProps> = ({
           <button
             type="button"
             onClick={handleNextScenario}
-            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--accent-ink)] font-bold px-5 py-2.5 rounded text-xs hover:bg-[var(--accent-bright)] transition-all cursor-pointer shadow-[0_0_12px_var(--accent-glow)]"
+            className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-base)] hover:bg-white font-medium px-5 py-2 rounded-lg text-sm transition-colors active:scale-[0.98] cursor-pointer"
           >
             {currentScenarioIdx + 1 < interactive.scenarios.length ? (
               <>
-                СЛЕДУЮЩИЙ СЦЕНАРИЙ
-                <ArrowRight className="w-4 h-4" />
+                Следующий сценарий
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </>
             ) : (
               <>
-                РЕЗУЛЬТАТЫ ТРИАЖА
-                <Award className="w-4 h-4" />
+                Результаты триажа
+                <Award className="w-4 h-4" strokeWidth={1.5} />
               </>
             )}
           </button>

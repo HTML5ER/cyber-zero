@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error('[CYBER//ZERO ErrorBoundary] Uncaught render error:', error, errorInfo);
+    console.error('[CYBERZERO ErrorBoundary] Uncaught render error:', error, errorInfo);
     this.setState({ errorInfo });
   }
 
@@ -71,35 +71,42 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-[var(--bg-base)] text-[var(--status-danger)] font-mono flex items-center justify-center p-4 selection:bg-[var(--status-danger)] selection:text-[var(--accent-ink)]">
-          <div className="max-w-xl w-full border-2 border-[var(--status-danger)] bg-[var(--bg-surface)] shadow-lg p-6 rounded relative">
+        <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans flex items-center justify-center p-6 selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+          <div className="max-w-xl w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 relative overflow-hidden">
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-6 bottom-6 w-0.5 rounded-full bg-[var(--status-danger)]"
+            />
+
             {/* Header */}
-            <div className="flex items-center gap-3 border-b border-[var(--status-danger)]/40 pb-3 mb-4">
-              <AlertTriangle className="w-6 h-6 text-[var(--status-danger)] animate-pulse" />
-              <div>
-                <h1 className="text-sm sm:text-base font-bold tracking-wider text-[var(--status-danger)]">
-                  СИСТЕМНЫЙ СБОЙ // КРИТИЧЕСКАЯ ОШИБКА ЯДРА
+            <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] pb-4 mb-4">
+              <div className="w-9 h-9 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4 text-[var(--status-danger)]" strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base font-medium text-[var(--text-primary)] leading-snug">
+                  Системный сбой // Критическая ошибка ядра
                 </h1>
-                <p className="text-xs text-[var(--status-danger)]/80 uppercase">
+                <p className="text-xs font-mono text-[var(--status-danger)] mt-1">
                   KERNEL_PANIC: RENDER_FAULT_DETECTED
                 </p>
               </div>
             </div>
 
             {/* Error Message */}
-            <div className="space-y-3 mb-6">
-              <p className="text-xs text-[var(--text-primary)] font-sans leading-relaxed">
-                Произошел непредвиденный сбой в подсистеме визуализации кибердеки. Сессия изолирована во избежание повреждения данных пользователя.
+            <div className="space-y-4 mb-6">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                Произошёл непредвиденный сбой интерфейса. Текущая сессия изолирована, чтобы сохранить прогресс без повреждений.
               </p>
 
               {this.state.error && (
-                <div className="bg-[var(--bg-terminal)] border border-[var(--status-danger)]/40 p-3 rounded text-xs font-mono overflow-x-auto text-[var(--text-secondary)] max-h-48">
-                  <span className="text-[var(--status-danger)] font-bold block mb-1">
-                    ERR_TRACE:
+                <div className="bg-[var(--bg-rail)] border border-[var(--border-subtle)] p-4 rounded-xl text-xs font-mono overflow-x-auto text-[var(--text-secondary)] max-h-48">
+                  <span className="text-[var(--text-muted)] block mb-2">
+                    Диагностика ошибки
                   </span>
-                  <code>{this.state.error.toString()}</code>
+                  <code className="text-[var(--text-primary)]">{this.state.error.toString()}</code>
                   {this.state.errorInfo?.componentStack && (
-                    <pre className="text-xs text-[var(--status-danger)]/80 mt-2 whitespace-pre-wrap">
+                    <pre className="text-xs text-[var(--text-muted)] mt-2 whitespace-pre-wrap">
                       {this.state.errorInfo.componentStack.slice(0, 500)}
                     </pre>
                   )}
@@ -108,21 +115,21 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-end pt-2 border-t border-[var(--status-danger)]/20">
+            <div className="flex flex-col sm:flex-row gap-3 justify-end pt-4 border-t border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={this.handleResetAndReload}
-                className="flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--status-danger)]/60 text-[var(--text-secondary)] rounded text-xs font-mono font-bold hover:bg-[var(--status-danger)]/15 hover:text-[var(--status-danger)] transition-all cursor-pointer"
+                className="flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg text-sm font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] active:scale-[0.98] transition-colors duration-150 cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <span>Сбросить локальные данные и перезагрузить</span>
               </button>
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[var(--status-danger)]/15 border border-[var(--status-danger)] text-[var(--status-danger)] rounded text-xs font-mono font-bold hover:bg-[var(--status-danger)] hover:text-[var(--accent-ink)] transition-all cursor-pointer"
+                className="flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-base)] rounded-lg text-sm font-medium hover:bg-white active:scale-[0.98] transition-colors duration-150 cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <span>Перезапустить</span>
               </button>
             </div>
