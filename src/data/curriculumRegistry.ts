@@ -22,6 +22,11 @@ import { MODULE_R20_DATA } from './moduleR20Data';
 import { MODULE_B16_DATA } from './moduleB16Data';
 import { MODULE_B17_DATA } from './moduleB17Data';
 import { MODULE_B18_DATA } from './moduleB18Data';
+import { MODULE_P21_DATA } from './moduleP21Data';
+import { MODULE_P22_DATA } from './moduleP22Data';
+import { MODULE_P23_DATA } from './moduleP23Data';
+import { MODULE_P24_DATA } from './moduleP24Data';
+import { MODULE_P25_DATA } from './moduleP25Data';
 
 /**
  * Sector 0 Modules (M01..M05: Fundamental IT Skills)
@@ -79,7 +84,13 @@ export const SECTOR_4_MODULES_LIST: CurriculumModule[] = [
 /**
  * Sector 5 Modules (Purple AppSec, Cloud & Career: P21..P25)
  */
-export const SECTOR_5_MODULES_LIST: CurriculumModule[] = [];
+export const SECTOR_5_MODULES_LIST: CurriculumModule[] = [
+  MODULE_P21_DATA,
+  MODULE_P22_DATA,
+  MODULE_P23_DATA,
+  MODULE_P24_DATA,
+  MODULE_P25_DATA
+];
 
 /**
  * Universal Registry of CYBER//ZERO Curriculum Modules.

@@ -83,12 +83,13 @@
 - `R20` *(готово)* Web Recon (ffuf/прокси) и OWASP API Security Top 10
 - **Финал ветки:** Red Boss Raid *(готово)* (цепочка Web → Host → AD → отчёт пентестера) + `externalLab`: PortSwigger Web Security Academy.
 
-#### 🟣 Ветка PURPLE / AppSec, Cloud & Career *(v2 — 3-я опция или следующий шаг после Blue/Red)*
-- `P21` *(план)* Прикладная криптография и PKI/TLS
-- `P22` *(план)* Secure Coding и поиск уязвимостей в коде (Code Review)
-- `P23` *(план)* DevSecOps: безопасность Docker, Kubernetes, CI/CD и Cloud IAM
-- `P24` *(план)* GRC на практике: NIST CSF, ISO 27001, управление рисками
-- `P25` *(план)* Сборка портфолио из кейсов, резюме и подготовка к джун-собеседованию
+#### 🟣 Ветка PURPLE / AppSec, Cloud & Career *(готово — 3-я опция или следующий шаг после Blue/Red)*
+- `P21` *(готово)* Прикладная криптография и PKI/TLS
+- `P22` *(готово)* Secure Coding и поиск уязвимостей в коде (Code Review)
+- `P23` *(готово)* DevSecOps: безопасность Docker, Kubernetes, CI/CD и Cloud IAM
+- `P24` *(готово)* GRC на практике: NIST CSF, ISO 27001, управление рисками
+- `P25` *(готово)* Сборка портфолио из кейсов, резюме и подготовка к джун-собеседованию
+- **Финал ветки:** Purple Master Boss Raid *(готово)* (сквозной аудит: код API → CI/CD → Cloud IAM/S3 → GRC-отчёт).
 
 ---
 
@@ -124,7 +125,7 @@
 - [x] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча). *(Реализован `src/components/curriculum/HttpInspectLab.tsx`, динамические сектора `SEC-3`..`SEC-5`, lossless-сжатие `CloudStorage <= 3900 B`, чанки `curriculum-red/blue/purple` и первые 2+4+2 unit-тестов).*
 - [x] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Реализованы все 5 модулей `R16`–`R20`, Red Boss Raid `boss_fight_3` с рубрикой отчёта и автотесты сектора 3).*
 - [x] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud). *(Реализованы все 3 модуля `B16`–`B18`, Blue Boss Raid `boss_fight_4` с рубрикой отчёта и автотесты сектора 4).*
-- [ ] Запустить ветку Purple / AppSec & Career (`P21`–`P25`) и итоговый комплексный Boss Raid.
+- [x] Запустить ветку Purple / AppSec & Career (`P21`–`P25`) и итоговый комплексный Boss Raid. *(Реализованы все 5 модулей `P21`–`P25`, итоговый Purple Boss Raid `boss_fight_5` с рубрикой отчёта и автотесты сектора 5).*
 
 ### Этап 4 — Бэкенд и виральность *(только при 200+ активных пользователях)*
 - [ ] Лёгкий бэкенд (Supabase или Cloudflare Workers + D1) с обязательной серверной HMAC-SHA256 проверкой `Telegram.WebApp.initData`.

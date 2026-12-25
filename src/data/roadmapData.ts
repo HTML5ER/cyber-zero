@@ -935,10 +935,96 @@ src=10.30.100.25 dst=198.51.100.91 dst_host=cdn-fin-sync.example method=PUT byte
     color: 'var(--status-warn)',
     track: 'purple',
     bossChallenge: {
-      title: 'БОСС-РЕЙД СЕКТОРА 5 (Purple Master): Сквозной аудит кода, облака и рисков',
-      scenario: 'Итоговая аттестация: локализация уязвимостей в коде API, закрытие мисконфигураций CI/CD и облачного IAM, оценка рисков и план исправления.',
-      logs: '',
-      questions: [],
+      title: 'БОСС-РЕЙД СЕКТОРА 5 (Purple Master): Сквозной аудит кода, CI/CD, облака и рисков',
+      scenario:
+        'Итоговая комплексная аттестация Purple Team: в финтех-сервисе FinPay произошла цепочка компрометации от уязвимого кода API и пайплайна GitHub Actions до публичного S3-бакета и избыточной роли Cloud IAM. Проанализируйте артефакты, ответьте на 5 контрольных вопросов и сдайте итоговый отчёт со сдерживанием, патчами и оценкой рисков.',
+      logs: `[CODE REVIEW // src/services/ordersRepo.ts]
+14: const JWT_SECRET = process.env.JWT_SECRET || "finpay-dev-secret";
+28: const sql = \`SELECT id, amount FROM orders WHERE tenant_id = $1 ORDER BY \${req.query.sort} DESC\`;
+
+[CI/CD AUDIT // .github/workflows/release.yml]
+on: [pull_request_target]
+permissions: write-all
+steps:
+  - uses: actions/checkout@main
+  - run: echo "PR: \${{ github.event.pull_request.title }}"
+[CI-LOG 14:08:11 UTC] Actor: ext-fork-user -> Exfiltrated OIDC/AWS_ACCESS_KEY_ID via PR #412 -> workflow_job=release
+
+[CLOUDTRAIL // AWS Account 123456789012]
+14:11:04 UTC | Principal: role/ci-deploy-admin (Action: "*", Resource: "*") | Event: PutBucketPolicy
+14:11:05 UTC | Target: arn:aws:s3:::finpay-prod-backups | Policy: {"Principal":"*","Action":"s3:GetObject"}
+14:14:22 UTC | SourceIP: 203.0.113.77 | Event: GetObject | Key: dumps/customers_2026.sql.gz (480 MB)
+
+[GRC / COMPLIANCE CONTEXT]
+Данные в dumps/customers_2026.sql.gz содержат персональные данные клиентов (152-ФЗ / GDPR).
+Целевое RTO сервиса: 4 часа. Последняя проверка прав IAM проводилась 14 месяцев назад.`,
+      questions: [
+        {
+          id: 'boss5_q1',
+          question: 'Какие две критические ошибки в коде `ordersRepo.ts` необходимо устранить на уровне AppSec?',
+          options: [
+            'Отсутствие комментариев и использование TypeScript вместо JavaScript',
+            'Захардкоженный фоллбэк-секрет JWT_SECRET и подстановка req.query.sort в SQL ORDER BY без белого списка столбцов',
+            'Использование плейсхолдера $1 для tenant_id и сортировка DESC',
+            'Недостаточно длинное имя переменной sql'
+          ],
+          correctIndex: 1,
+          explanation: 'Дефолтный секрет в коде (CWE-798) и невалидированный идентификатор в ORDER BY (CWE-89) требуют fail-closed загрузки ключа из KMS и allowlist-маппинга столбцов.',
+          topicTags: ['secure-coding', 'cryptography', 'sqli']
+        },
+        {
+          id: 'boss5_q2',
+          question: 'Какая комбинация ошибок в `.github/workflows/release.yml` позволила внешнему контрибьютору украсть облачный ключ через PR #412?',
+          options: [
+            'Использование Ubuntu вместо macOS раннера',
+            'Триггер pull_request_target + permissions: write-all + Script Injection через прямую подстановку ${{ github.event.pull_request.title }} в run:',
+            'Наличие шага actions/checkout в workflow',
+            'Отсутствие кэширования npm'
+          ],
+          correctIndex: 1,
+          explanation: 'pull_request_target запускается с секретами базового репозитория, а прямая подстановка заголовка PR в run: позволяет выполнить произвольный код в раннере.',
+          topicTags: ['cicd', 'supply-chain', 'script-injection']
+        },
+        {
+          id: 'boss5_q3',
+          question: 'Что позволило скомпрометированной роли `ci-deploy-admin` открыть бакет `finpay-prod-backups` всему интернету?',
+          options: [
+            'Шифрование бакета через SSE-KMS',
+            'Политика IAM с wildcard-правами ("Action": "*", "Resource": "*") и отсутствие Account-level Block Public Access на S3',
+            'Использование протокола TLS 1.3',
+            'Включённый аудит CloudTrail'
+          ],
+          correctIndex: 1,
+          explanation: 'Избыточная роль ci-deploy-admin смогла выполнить PutBucketPolicy с Principal: "*", а отсутствие Block Public Access позволило публичное чтение бэкапа с IP 203.0.113.77.',
+          topicTags: ['cloud-iam', 's3', 'least-privilege']
+        },
+        {
+          id: 'boss5_q4',
+          question: 'Какие первоочередные шаги Containment необходимо выполнить сразу после обнаружения выгрузки `customers_2026.sql.gz`?',
+          options: [
+            'Удалить логи CloudTrail и переименовать репозиторий',
+            'Немедленно отозвать/деактивировать ключи и сессии ci-deploy-admin, закрыть публичный доступ к finpay-prod-backups (Block Public Access), заблокировать 203.0.113.77 и отключить уязвимый workflow release.yml',
+            'Подождать планового аудита ISO 27001 через полгода',
+            'Сменить только фон сайта FinPay'
+          ],
+          correctIndex: 1,
+          explanation: 'Сдерживание останавливает активную утечку (S3 + отзыв IAM-кредов + отключение CI-вектора) при полном сохранении логов CloudTrail для расследования.',
+          topicTags: ['containment', 'cloud-ir', 'nist-800-61']
+        },
+        {
+          id: 'boss5_q5',
+          question: 'Какой системный пакет мер (AppSec + DevSecOps + GRC) закроет повторение инцидента и выполнит требования комплаенса?',
+          options: [
+            'Убрать дефолтный JWT_SECRET (KMS/ES256) и закрыть ORDER BY allowlist; перевести CI на OIDC + permissions: read + env + SHA-pin + Semgrep/Trivy; урезать IAM и включить S3 Block Public Access; уведомить регулятора по ПДн (152-ФЗ/GDPR) и внедрить регулярный пересмотр прав (ISO 27001)',
+            'Ограничиться сменой пароля одного разработчика',
+            'Полностью отключить GitHub Actions и пересылать код по почте',
+            'Оформить бессрочное принятие риска (Risk Acceptance) на публичный S3-бакет'
+          ],
+          correctIndex: 0,
+          explanation: 'Зрелый ответ Purple Team закрывает все уровни: код (AppSec), пайплайн и облако (DevSecOps), а также регуляторное уведомление и процессный аудит прав (GRC).',
+          topicTags: ['purple-team', 'devsecops', 'grc']
+        }
+      ],
       requiredReport: true
     },
     nodes: []

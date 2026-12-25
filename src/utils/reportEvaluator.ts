@@ -957,6 +957,66 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       minRootMatches: 2,
       genericHint: 'Укажите минимум 2 меры по NIST SP 800-61: EDR-изоляция хостов с сохранением RAM, блокировка C2 IP/домена, отзыв/ротация УЗ, удаление задачи планировщика, добавление Sigma-правила и микросегментация.'
     }
+  },
+
+  // Sector 5 Boss Fight (Purple Master): End-to-End AppSec + CI/CD + Cloud IAM + GRC
+  boss_fight_5: {
+    caseId: 'boss_fight_5',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'инцидент', 'компромет', 'утечк', 'эксфильтрац', 'облак', 'ci/cd', 'github', 's3', 'пдн', 'клиент', 'finpay', 'аудит'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне укажите минимум 2 ключевых IoC: IP эксфильтрации (203.0.113.77), бакет/файл (finpay-prod-backups / customers_2026.sql.gz), роль IAM (ci-deploy-admin), PR/актора (ext-fork-user / release.yml) или файл кода (ordersRepo.ts).',
+      iocChecks: [
+        {
+          description: 'IP-адрес эксфильтрации или актор CI/CD',
+          acceptedHashes: [
+            hashWithSalt('203.0.113.77'),
+            hashWithSalt('ext-fork-user')
+          ]
+        },
+        {
+          description: 'Скомпрометированная облачная роль или workflow',
+          acceptedHashes: [
+            hashWithSalt('ci-deploy-admin'),
+            hashWithSalt('release.yml')
+          ]
+        },
+        {
+          description: 'Затронутый S3-бакет или утекший дамп БД',
+          acceptedHashes: [
+            hashWithSalt('finpay-prod-backups'),
+            hashWithSalt('customers_2026.sql.gz')
+          ]
+        },
+        {
+          description: 'Уязвимый файл исходного кода API',
+          acceptedHashes: [
+            hashWithSalt('ordersRepo.ts'),
+            hashWithSalt('finpay-dev-secret')
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'pull_request_target', 'script injection', 'инъекц', 'wildcard', 'iam', 's3', 'public', 'jwt', 'order by', 'permissions', 'write-all'
+      ],
+      genericHint: 'Первопричина должна описывать цепочку: уязвимый код (дефолтный JWT_SECRET и ORDER BY), Script Injection в pull_request_target с write-all, избыточная роль IAM (wildcard) и открытый S3-бакет.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'отзыв', 'ротац', 'oidc', 'block public', 'iam', 'allowlist', 'бел', 'kms', 'semgrep', 'trivy', 'уведом', '152-фз', 'gdpr', 'iso'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 комплексные меры (AppSec + DevSecOps + GRC): отзыв/ротация IAM-ключей и S3 Block Public Access, OIDC и permissions: read в CI, allowlist для ORDER BY и KMS для JWT, уведомление по ПДн (152-ФЗ/GDPR) и пересмотр прав по ISO 27001.'
+    }
   }
 };
 
