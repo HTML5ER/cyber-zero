@@ -894,6 +894,69 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       minRootMatches: 2,
       genericHint: 'Укажите минимум 2 системные меры: параметризованные запросы и проверка tenantId, IMDSv2 и блокировка приватных IP для SSRF, снятие SUID с find, перевод сервисной УЗ на gMSA/AES и ротация токенов.'
     }
+  },
+
+  // Sector 4 Boss Fight (Blue Team): APT Containment & NIST SP 800-61 IR
+  boss_fight_4: {
+    caseId: 'boss_fight_4',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'инцидент', 'компромет', 'эксфильтрац', 'утечк', 'apt', 'фишинг', 'сдерживан', 'хост', 'сервер', 'compromis'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне укажите минимум 2 ключевых IoC: C2 IP (198.51.100.91) или домен (cdn-fin-sync.example), заражённые хосты (WS-FIN-08 / FS-CORP-02), файл (sync_agent.exe / finance_q4_archive.7z) или УЗ (svc_backup_fin).',
+      iocChecks: [
+        {
+          description: 'Инфраструктура C2 (IP или домен)',
+          acceptedHashes: [
+            hashWithSalt('198.51.100.91'), // 198.51.100.91
+            hashWithSalt('cdn-fin-sync.example')
+          ]
+        },
+        {
+          description: 'Затронутый хост или рабочая станция',
+          acceptedHashes: [
+            hashWithSalt('WS-FIN-08'), // WS-FIN-08
+            hashWithSalt('FS-CORP-02'),
+            hashWithSalt('10.30.12.18')
+          ]
+        },
+        {
+          description: 'Артефакт закрепления или эксфильтрации',
+          acceptedHashes: [
+            hashWithSalt('sync_agent.exe'), // sync_agent.exe
+            hashWithSalt('finance_q4_archive.7z'),
+            hashWithSalt('invoice_q4.hta')
+          ]
+        },
+        {
+          description: 'Скомпрометированная учётная запись или процесс',
+          acceptedHashes: [
+            hashWithSalt('svc_backup_fin'), // svc_backup_fin
+            hashWithSalt('mshta.exe'),
+            hashWithSalt('m.sokolova')
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'фишинг', 'excel', 'mshta', 'маяк', 'beacon', 'c2', 'латеральн', 'перемещен', 'schtasks', 'закреплен', 'эксфильтрац'
+      ],
+      genericHint: 'Первопричина должна описывать цепочку: фишинг Excel -> mshta.exe, C2-маяк к cdn-fin-sync.example, боковое перемещение под svc_backup_fin, закрепление через schtasks и выгрузку архива.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'изол', 'edr', 'блокиров', 'отзыв', 'ротац', 'удал', 'schtasks', 'sigma', 'сегментац', 'zero trust', 'сдерживан', 'парол'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 меры по NIST SP 800-61: EDR-изоляция хостов с сохранением RAM, блокировка C2 IP/домена, отзыв/ротация УЗ, удаление задачи планировщика, добавление Sigma-правила и микросегментация.'
+    }
   }
 };
 

@@ -19,6 +19,9 @@ import { MODULE_R17_DATA } from './moduleR17Data';
 import { MODULE_R18_DATA } from './moduleR18Data';
 import { MODULE_R19_DATA } from './moduleR19Data';
 import { MODULE_R20_DATA } from './moduleR20Data';
+import { MODULE_B16_DATA } from './moduleB16Data';
+import { MODULE_B17_DATA } from './moduleB17Data';
+import { MODULE_B18_DATA } from './moduleB18Data';
 
 /**
  * Sector 0 Modules (M01..M05: Fundamental IT Skills)
@@ -67,7 +70,11 @@ export const SECTOR_3_MODULES_LIST: CurriculumModule[] = [
 /**
  * Sector 4 Modules (Blue Defense: B16..B18)
  */
-export const SECTOR_4_MODULES_LIST: CurriculumModule[] = [];
+export const SECTOR_4_MODULES_LIST: CurriculumModule[] = [
+  MODULE_B16_DATA,
+  MODULE_B17_DATA,
+  MODULE_B18_DATA
+];
 
 /**
  * Sector 5 Modules (Purple AppSec, Cloud & Career: P21..P25)

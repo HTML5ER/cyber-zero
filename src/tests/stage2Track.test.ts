@@ -14,6 +14,7 @@ import {
   CURRICULUM_MODULES_MAP,
   SECTOR_0_MODULES_LIST,
   SECTOR_1_MODULES_LIST,
+  SECTOR_4_MODULES_LIST,
   SPECIALIZATION_TRACKS,
   MODULE_TRACK_MAP,
   getModuleTrack,
@@ -251,8 +252,12 @@ describe('Stage 2 Specialization Track State & Registry', () => {
       expect(getNextRecommendedNode(afterM12, 'core').module.moduleNumber).toBe(13);
       expect(getNextRecommendedNode(afterM12, 'purple').module.moduleNumber).toBe(13);
 
-      // After M15 on blue track: isTrackCompleted=true and softly recommends M13
-      const afterBlueTrack = [...afterM12, MODULE_15_DATA.moduleId];
+      // After M15 on blue track: routes into SEC-4 Blue branch (B16)
+      const afterM15 = [...afterM12, MODULE_15_DATA.moduleId];
+      expect(getNextRecommendedNode(afterM15, 'blue').module.moduleId).toBe('mod_b16');
+
+      // After completing all Blue track modules (M15 + SEC-4 B16..B18): isTrackCompleted=true and softly recommends M13
+      const afterBlueTrack = [...afterM15, ...SECTOR_4_MODULES_LIST.map((m) => m.moduleId)];
       const blueAfterTrack = getNextRecommendedNode(afterBlueTrack, 'blue');
       expect(blueAfterTrack.module.moduleNumber).toBe(13);
       expect(blueAfterTrack.isTrackCompleted).toBe(true);

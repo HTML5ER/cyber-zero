@@ -66,10 +66,10 @@
 - `M11` *(shared, готово)* Внутренности Linux, Bash, права/SUID/Capabilities, `auditd`, харденинг по CIS
 - `M12` *(shared, готово)* Внутренности Windows, PowerShell, NTFS, системные процессы, защита AD
 - `M15` *(готово)* Форензика (DFIR), Windows Event Logs / Sysmon, SIEM, MITRE ATT&CK, NIST IR
-- `B16` *(план)* Threat Hunting и правила детекта (Sigma, YARA, базовый поиск по логам)
-- `B17` *(план)* Плейбуки реагирования на инциденты (NIST SP 800-61: Containment, Eradication, Recovery)
-- `B18` *(план)* Харденинг инфраструктуры (CIS Benchmarks, Zero Trust) и защита контейнеров/облака
-- **Финал ветки:** Blue Boss Raid (расследование и сдерживание APT + отчёт) + `externalLab`: CyberDefenders / LetsDefend (бесплатные кейсы).
+- `B16` *(готово)* Threat Hunting и правила детекта (Sigma, YARA, базовый поиск по логам)
+- `B17` *(готово)* Плейбуки реагирования на инциденты (NIST SP 800-61: Containment, Eradication, Recovery)
+- `B18` *(готово)* Харденинг инфраструктуры (CIS Benchmarks, Zero Trust) и защита контейнеров/облака
+- **Финал ветки:** Blue Boss Raid *(готово)* (расследование и сдерживание APT + отчёт) + `externalLab`: CyberDefenders / LetsDefend (бесплатные кейсы).
 
 #### 🔴 Ветка RED TEAM — Penetration Tester / Offensive & Web
 - `M11` *(shared, готово)* Внутренности Linux, Bash и эскалация привилегий (SUID, cron, Capabilities)
@@ -123,7 +123,7 @@
 ### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(текущий фокус)*
 - [x] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча). *(Реализован `src/components/curriculum/HttpInspectLab.tsx`, динамические сектора `SEC-3`..`SEC-5`, lossless-сжатие `CloudStorage <= 3900 B`, чанки `curriculum-red/blue/purple` и первые 2+4+2 unit-тестов).*
 - [x] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Реализованы все 5 модулей `R16`–`R20`, Red Boss Raid `boss_fight_3` с рубрикой отчёта и автотесты сектора 3).*
-- [ ] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud).
+- [x] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud). *(Реализованы все 3 модуля `B16`–`B18`, Blue Boss Raid `boss_fight_4` с рубрикой отчёта и автотесты сектора 4).*
 - [ ] Запустить ветку Purple / AppSec & Career (`P21`–`P25`) и итоговый комплексный Boss Raid.
 
 ### Этап 4 — Бэкенд и виральность *(только при 200+ активных пользователях)*
