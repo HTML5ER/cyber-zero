@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+telegram-bot-template/.env
+telegram-bot-template/.env.*
+!telegram-bot-template/.env.example
+
+# Dependencies & build artifacts
+node_modules/
+telegram-bot-template/node_modules/
+dist/
+dist-ssr/
+.vite/
+.vitest-cache/
+*.tsbuildinfo
+
+# Lockfiles, media, and runtime data
+package-lock.json
+telegram-bot-template/package-lock.json
+*.mp4
+telegram-bot-template/ref-stats.json
+repomix-output.*

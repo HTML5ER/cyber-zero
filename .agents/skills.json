@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "path": "/home/yamamoto/.gemini/skills-library",
+      "include_only": [
+        "react-patterns",
+        "typescript-expert",
+        "testing-patterns"
+      ]
+    }
+  ]
+}
