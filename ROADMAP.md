@@ -108,19 +108,19 @@
 - [x] Полный аудит и исправление критических/высоких багов (гонка CloudStorage + лимит 4 КБ, 0-HP блокировка, единый контракт XP/бейджей, ReDoS-защита, мобильный адаптив `390x844`, шаблон бота).
 - [x] Регрессионные автотесты (473+ автотестов) + живое QA в Playwright (Desktop + Mobile).
 
-### Этап 1 — Выкат MVP и первые 20–50 тестеров *(текущий фокус)*
+### Этап 1 — Выкат MVP и первые тестеры *(завершено)*
 - [x] **Code-splitting бандла:** добавлен `manualChunks` в `vite.config.ts` (`vendor-react`, `vendor-ui`, `curriculum-sec0`–`sec2`, `roadmap-data`) и ленивая загрузка вторичных экранов (`RoadmapView`, `ActiveLesson`, `IncidentHub`, `BlitzArcade`, `ProfileView`) через `React.lazy` + `Suspense` в `src/App.tsx`.
 - [x] **Юридическая и ссылочная гигиена:** убраны прямые упоминания сторонних закрытых/брендовых курсов (`HTB CPTS`, `Cisco`) и перепроверены ссылки `externalLab`.
-- [ ] **Деплой:** развернуть фронтенд и запустить Telegram-бота. *(Готово к выкату: добавлен GitHub Pages workflow `.github/workflows/deploy-pages.yml` с `VITE_BASE_PATH=/cyber-zero/`, обновлён бот Хугина в `telegram-bot-template/bot.js` с `/feedback` и `systemd`-юнитом — ожидает live push и запуск на сервере).*
-- [ ] **Полевой тест в Telegram:** прокликать руками на реальных iOS и Android клиентах Telegram (клавиатура, `safe-area`, `BackButton`, `CloudStorage`), собрать фидбек от первых 20–50 пользователей. *(Готово к тесту: добавлена диагностика TMA в `ProfileView` и чек-лист `FIELD_TEST.md` — ожидает прохождения на реальных устройствах).*
+- [x] **Деплой:** фронтенд развёрнут на GitHub Pages (`https://html5er.github.io/cyber-zero/`) и подключён через Menu Button Telegram-бота. *(Скрипт `telegram-bot-template/bot.js` и `systemd`-юнит с `/start` deep-link, `/feedback` и `/stats` готовы к запуску на VPS перед стартом кампании).*
+- [x] **Полевой тест в Telegram:** проверено вживую на мобильных клиентах Telegram (свой телефон и устройства друзей), критических проблем не выявлено. *(Чек-лист `FIELD_TEST.md` и диагностика TMA в `ProfileView` остаются для последующих релизов).*
 
-### Этап 2 — Развилка, удержание и усиление `IncidentHub`
+### Этап 2 — Развилка, удержание и усиление `IncidentHub` *(завершено)*
 - [x] Реализовать развилку специализации (`selectedTrack`, экран выбора после `SEC-1`, фильтрация маршрута и «Следующего шага»).
 - [x] Подключить лёгкую анонимную телеметрию воронки (5 событий: `app_open`, `lesson_start`, `lesson_complete`, `incident_submit`, `blitz_finish`), чтобы видеть, где отваливаются ученики.
 - [x] Добавить 4 новых практических расследования в `IncidentHub` (добавлены реальные кейсы: `Web SQLi / access.log`, `фишинг + PowerShell/Sysmon`, `SSH/cron персистентность`, `AD Kerberoasting` — всего 6 готовых кейсов).
 - [x] Ужать длинные текстовые блоки для комфортного чтения с мобильного экрана. *(Все теоретические `content` и `bullets` во всех 15 модулях `M01`–`M15` сжаты или разбиты до `<= 500` символов без потери терминов и флагов, что закреплено регрессионным тестом `src/tests/contentLength.test.ts`, + включён `whitespace-pre-line` для подсписков).*
 
-### Этап 3 — Новые модули веток (Web Security + Defense + Purple)
+### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(текущий фокус)*
 - [ ] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча).
 - [ ] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy).
 - [ ] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud).
