@@ -1173,7 +1173,7 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
   // =========================================================================
   describe('Unified Curriculum Registry (curriculumRegistry.ts)', () => {
     it('contains registered modules in CURRICULUM_MODULES_LIST', () => {
-      expect(CURRICULUM_MODULES_LIST.length).toBe(15);
+      expect(CURRICULUM_MODULES_LIST.length).toBeGreaterThanOrEqual(16);
       expect(CURRICULUM_MODULES_LIST[0].moduleId).toBe('mod_01_need_for_cybersecurity');
       expect(CURRICULUM_MODULES_LIST[1].moduleId).toBe('mod_02_attacks_concepts_techniques');
       expect(CURRICULUM_MODULES_LIST[2].moduleId).toBe('mod_03_protecting_data_and_privacy');
@@ -1394,15 +1394,8 @@ describe('Curriculum Module 1 (Fundamental IT Skills: Need for Cybersecurity)', 
       expect(m11Action.targetNodeId).toBe('les_11_1');
       expect(m11Action.isAllCompleted).toBe(false);
 
-      // 11. All 15 Modules completed -> all completed flag
-      const allDone = [
-        ...allTenDone,
-        'mod_11_linux_internals_bash_and_hardening',
-        'mod_12_windows_internals_powershell_and_ad',
-        'mod_13_shells_payloads_metasploit_and_transfers',
-        'mod_14_password_attacks_cracking_and_lateral_auth',
-        'mod_15_dfir_siem_event_logs_and_mitre_attack'
-      ];
+      // 11. All registered modules completed -> all completed flag
+      const allDone = CURRICULUM_MODULES_LIST.map((m) => m.moduleId);
       const finishAction = getNextIncompleteCurriculumAction(allDone);
       expect(finishAction.isAllCompleted).toBe(true);
       expect(finishAction.label).toContain('КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН');

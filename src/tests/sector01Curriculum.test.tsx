@@ -47,10 +47,10 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
   // 1. DATA INTEGRITY: MODULES 06..10
   // =========================================================================
   describe('Sector 1 Modules Data Integrity (M06..M10)', () => {
-    it('contains exactly 5 modules in Sector 1 and 15 total in CURRICULUM_MODULES_LIST', () => {
+    it('contains exactly 5 modules in Sector 1 and all registered modules in CURRICULUM_MODULES_LIST', () => {
       expect(SECTOR_0_MODULES_LIST.length).toBe(5);
       expect(SECTOR_1_MODULES_LIST.length).toBe(5);
-      expect(CURRICULUM_MODULES_LIST.length).toBe(15);
+      expect(CURRICULUM_MODULES_LIST.length).toBeGreaterThanOrEqual(16);
     });
 
     const sector1Modules = [
@@ -245,15 +245,8 @@ describe('Sector 1 Curriculum & Interactive Labs Integration (sector01Curriculum
       expect(actionM11.targetNodeId).toBe('les_11_1');
       expect(actionM11.isAllCompleted).toBe(false);
 
-      const allFifteenDone = [
-        ...allTenDone,
-        'mod_11_linux_internals_bash_and_hardening',
-        'mod_12_windows_internals_powershell_and_ad',
-        'mod_13_shells_payloads_metasploit_and_transfers',
-        'mod_14_password_attacks_cracking_and_lateral_auth',
-        'mod_15_dfir_siem_event_logs_and_mitre_attack'
-      ];
-      const finishAction = getNextIncompleteCurriculumAction(allFifteenDone);
+      const allRegisteredDone = CURRICULUM_MODULES_LIST.map((m) => m.moduleId);
+      const finishAction = getNextIncompleteCurriculumAction(allRegisteredDone);
       expect(finishAction.isAllCompleted).toBe(true);
       expect(finishAction.label).toContain('КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН');
     });

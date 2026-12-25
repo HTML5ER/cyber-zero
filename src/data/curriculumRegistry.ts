@@ -14,6 +14,7 @@ import { MODULE_12_DATA } from './module12Data';
 import { MODULE_13_DATA } from './module13Data';
 import { MODULE_14_DATA } from './module14Data';
 import { MODULE_15_DATA } from './module15Data';
+import { MODULE_R16_DATA } from './moduleR16Data';
 
 /**
  * Sector 0 Modules (M01..M05: Fundamental IT Skills)
@@ -49,13 +50,33 @@ export const SECTOR_2_MODULES_LIST: CurriculumModule[] = [
 ];
 
 /**
- * Universal Registry of CYBER//ZERO Curriculum Modules (M01..M15).
+ * Sector 3 Modules (Red Web Security: R16..R20)
+ */
+export const SECTOR_3_MODULES_LIST: CurriculumModule[] = [
+  MODULE_R16_DATA
+];
+
+/**
+ * Sector 4 Modules (Blue Defense: B16..B18)
+ */
+export const SECTOR_4_MODULES_LIST: CurriculumModule[] = [];
+
+/**
+ * Sector 5 Modules (Purple AppSec, Cloud & Career: P21..P25)
+ */
+export const SECTOR_5_MODULES_LIST: CurriculumModule[] = [];
+
+/**
+ * Universal Registry of CYBER//ZERO Curriculum Modules.
  * Fully dynamic architecture without hardcoded module if/else checks.
  */
 export const CURRICULUM_MODULES_LIST: CurriculumModule[] = [
   ...SECTOR_0_MODULES_LIST,
   ...SECTOR_1_MODULES_LIST,
-  ...SECTOR_2_MODULES_LIST
+  ...SECTOR_2_MODULES_LIST,
+  ...SECTOR_3_MODULES_LIST,
+  ...SECTOR_4_MODULES_LIST,
+  ...SECTOR_5_MODULES_LIST
 ];
 
 export const CURRICULUM_MODULES_MAP: Record<string, CurriculumModule> = Object.fromEntries(
@@ -96,6 +117,18 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
     }
   }
 
+  // 1b. Alphanumeric branch quiz aliases (e.g. mod_r16_quiz, module_r16_quiz, mod_b16_quiz, mod_p21_quiz)
+  const branchQuizMatch = nodeId.match(/^(?:mod|module)_([rbp]\d+)_quiz$/i);
+  if (branchQuizMatch) {
+    const code = branchQuizMatch[1].toUpperCase();
+    const matchedModule = CURRICULUM_MODULES_LIST.find(
+      (m) => (m.moduleCode || '').toUpperCase() === code || m.moduleId === `mod_${code.toLowerCase()}`
+    );
+    if (matchedModule) {
+      return { module: matchedModule, mode: 'quiz' };
+    }
+  }
+
   // 2. Direct module ID match
   if (CURRICULUM_MODULES_MAP[nodeId]) {
     const mod = CURRICULUM_MODULES_MAP[nodeId];
@@ -118,7 +151,23 @@ export function resolveModuleByNodeId(nodeId?: string | null): ResolvedCurriculu
     }
   }
 
-  // 4. Dynamic module/lesson prefix matching (e.g. les_1_*, les_6_*, les_10_*, mod_01_*, mod_10_*)
+  // 4. Dynamic module/lesson prefix matching (e.g. les_1_*, les_r16_*, mod_01_*, mod_r16)
+  const branchPrefixMatch = nodeId.match(/^(?:les|mod)_([rbp]\d+)/i);
+  if (branchPrefixMatch) {
+    const code = branchPrefixMatch[1].toUpperCase();
+    const matchedModule = CURRICULUM_MODULES_LIST.find(
+      (m) => (m.moduleCode || '').toUpperCase() === code || m.moduleId === `mod_${code.toLowerCase()}`
+    );
+    if (matchedModule) {
+      const exactLesson = matchedModule.lessons.find((l) => l.lessonId === nodeId);
+      return {
+        module: matchedModule,
+        mode: 'lesson',
+        lessonId: exactLesson ? exactLesson.lessonId : matchedModule.lessons[0]?.lessonId
+      };
+    }
+  }
+
   const prefixMatch = nodeId.match(/^(?:les|mod)_0*(\d+)/);
   if (prefixMatch) {
     const modNum = parseInt(prefixMatch[1], 10);
@@ -193,23 +242,36 @@ export const MODULE_TRACK_MAP: Record<number, ModuleTrack> = {
   15: 'blue'
 };
 
+export function getModuleCode(mod: Pick<CurriculumModule, 'moduleNumber' | 'moduleCode'>): string {
+  return mod.moduleCode ?? `M${String(mod.moduleNumber).padStart(2, '0')}`;
+}
+
+export function getModuleQuizNodeId(mod: Pick<CurriculumModule, 'moduleNumber' | 'moduleCode'>): string {
+  if (mod.moduleCode) {
+    return `mod_${mod.moduleCode.toLowerCase()}_quiz`;
+  }
+  return `module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`;
+}
+
 export function getModuleTrack(mod: Pick<CurriculumModule, 'moduleNumber' | 'track'>): ModuleTrack {
   return mod.track ?? MODULE_TRACK_MAP[mod.moduleNumber] ?? 'core';
 }
 
 export function isModuleCompleted(
-  mod: Pick<CurriculumModule, 'moduleId' | 'moduleNumber'>,
+  mod: Pick<CurriculumModule, 'moduleId' | 'moduleNumber' | 'moduleCode'>,
   completedNodes: string[] = []
 ): boolean {
   const pad = String(mod.moduleNumber).padStart(2, '0');
   const raw = String(mod.moduleNumber);
+  const codeLower = mod.moduleCode?.toLowerCase();
   return (
     completedNodes.includes(mod.moduleId) ||
     completedNodes.includes(`module_${pad}_quiz`) ||
     completedNodes.includes(`module_${raw}_quiz`) ||
     completedNodes.includes(`module_quiz_${pad}`) ||
     completedNodes.includes(`module_quiz_${raw}`) ||
-    completedNodes.includes(`module_0${mod.moduleNumber}_quiz`)
+    completedNodes.includes(`module_0${mod.moduleNumber}_quiz`) ||
+    (codeLower ? completedNodes.includes(`mod_${codeLower}_quiz`) || completedNodes.includes(`module_${codeLower}_quiz`) : false)
   );
 }
 
@@ -236,8 +298,15 @@ export function isModuleInTrack(
 const SECTOR_MODULES_BY_ID: Record<number, CurriculumModule[]> = {
   0: SECTOR_0_MODULES_LIST,
   1: SECTOR_1_MODULES_LIST,
-  2: SECTOR_2_MODULES_LIST
+  2: SECTOR_2_MODULES_LIST,
+  3: SECTOR_3_MODULES_LIST,
+  4: SECTOR_4_MODULES_LIST,
+  5: SECTOR_5_MODULES_LIST
 };
+
+export function getModulesBySectorId(sectorId: number): CurriculumModule[] {
+  return SECTOR_MODULES_BY_ID[sectorId] ?? [];
+}
 
 export function getModulesForTrack(
   track: SpecializationTrack = 'core',
@@ -281,10 +350,11 @@ function buildModuleNextAction(
     };
   }
 
+  const displayLabel = mod.moduleCode ?? String(mod.moduleNumber);
   return {
     module: mod,
-    targetNodeId: `module_${String(mod.moduleNumber).padStart(2, '0')}_quiz`,
-    label: `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${mod.moduleNumber} (${mod.quiz.length} ВОПРОСОВ)`,
+    targetNodeId: getModuleQuizNodeId(mod),
+    label: `ФИНАЛЬНЫЙ ЭКЗАМЕН МОДУЛЯ ${displayLabel} (${mod.quiz.length} ВОПРОСОВ)`,
     isAllCompleted: false,
     isTrackCompleted
   };
@@ -292,7 +362,7 @@ function buildModuleNextAction(
 
 /**
  * Determines the next recommended curriculum action for the user (used on Dashboard).
- * Always completes SEC-0 and SEC-1 first, then prioritizes the user's selectedTrack in SEC-2.
+ * Always completes SEC-0 and SEC-1 first, then prioritizes the user's selectedTrack across SEC-2..SEC-5.
  */
 export function getNextRecommendedNode(
   completedNodes: string[] = [],
@@ -305,18 +375,18 @@ export function getNextRecommendedNode(
     }
   }
 
-  const primarySec2Modules = getModulesForTrack(selectedTrack, {
-    sectorId: 2,
-    includeOtherTracks: false
-  });
-  const isTrackDone = primarySec2Modules.every((mod) => isModuleCompleted(mod, completedNodes));
+  const advancedModules = [
+    ...SECTOR_2_MODULES_LIST,
+    ...SECTOR_3_MODULES_LIST,
+    ...SECTOR_4_MODULES_LIST,
+    ...SECTOR_5_MODULES_LIST
+  ];
 
-  const orderedSec2Modules = getModulesForTrack(selectedTrack, {
-    sectorId: 2,
-    includeOtherTracks: true
-  });
+  const primaryAdvanced = advancedModules.filter((mod) => isModuleInTrack(mod, selectedTrack));
+  const isTrackDone = primaryAdvanced.every((mod) => isModuleCompleted(mod, completedNodes));
+  const secondaryAdvanced = advancedModules.filter((mod) => !isModuleInTrack(mod, selectedTrack));
 
-  for (const mod of orderedSec2Modules) {
+  for (const mod of [...primaryAdvanced, ...secondaryAdvanced]) {
     if (!isModuleCompleted(mod, completedNodes)) {
       return buildModuleNextAction(mod, completedNodes, isTrackDone);
     }
@@ -326,7 +396,7 @@ export function getNextRecommendedNode(
   const lastModule = CURRICULUM_MODULES_LIST[CURRICULUM_MODULES_LIST.length - 1];
   return {
     module: lastModule,
-    targetNodeId: `module_${String(lastModule.moduleNumber).padStart(2, '0')}_quiz`,
+    targetNodeId: getModuleQuizNodeId(lastModule),
     label: 'КУРС ПОЛНОСТЬЮ ЗАВЕРШЁН!',
     isAllCompleted: true,
     isTrackCompleted: true

@@ -3,7 +3,10 @@ import { useGame } from '../context/useGame';
 import { SECTORS_DATA } from '../data/roadmapData';
 import {
   CURRICULUM_MODULES_LIST,
+  getModuleCode,
+  getModuleQuizNodeId,
   getModuleTrack,
+  getModulesBySectorId,
   getModulesForTrack,
   isModuleCompleted,
   isModuleInTrack,
@@ -21,31 +24,43 @@ import {
   BookOpen,
   Award,
   ShieldAlert,
-  Clock
+  Clock,
+  ExternalLink
 } from 'lucide-react';
 
-const SECTOR_MODULE_SLOTS: Record<number, { num: number; code: string; title: string }[]> = {
-  0: [
-    { num: 1, code: 'M01', title: 'Основы ИБ' },
-    { num: 2, code: 'M02', title: 'Атаки и техники' },
-    { num: 3, code: 'M03', title: 'Защита данных' },
-    { num: 4, code: 'M04', title: 'Защита организации' },
-    { num: 5, code: 'M05', title: 'Право и карьера' }
-  ],
-  1: [
-    { num: 6, code: 'M06', title: 'Архитектура сетей' },
-    { num: 7, code: 'M07', title: 'IP, CIDR, ARP' },
-    { num: 8, code: 'M08', title: 'Протоколы и DNS' },
-    { num: 9, code: 'M09', title: 'Nmap и разведка' },
-    { num: 10, code: 'M10', title: 'Трафик и пивотинг' }
-  ],
-  2: [
-    { num: 11, code: 'M11', title: 'Linux Privesc' },
-    { num: 12, code: 'M12', title: 'Windows & AD' },
-    { num: 13, code: 'M13', title: 'Shells & Metasploit' },
-    { num: 14, code: 'M14', title: 'Passwords & PtH' },
-    { num: 15, code: 'M15', title: 'DFIR & MITRE' }
-  ]
+const LEGACY_SHORT_TITLES: Record<number, string> = {
+  1: 'Основы ИБ',
+  2: 'Атаки и техники',
+  3: 'Защита данных',
+  4: 'Защита организации',
+  5: 'Право и карьера',
+  6: 'Архитектура сетей',
+  7: 'IP, CIDR, ARP',
+  8: 'Протоколы и DNS',
+  9: 'Nmap и разведка',
+  10: 'Трафик и пивотинг',
+  11: 'Linux Privesc',
+  12: 'Windows & AD',
+  13: 'Shells & Metasploit',
+  14: 'Passwords & PtH',
+  15: 'DFIR & MITRE'
+};
+
+const SECTOR_UNLOCK_BANNER_MAP: Record<number, string> = {
+  1: 'Сектор 1: Сетевые технологии',
+  2: 'Сектор 2: Инструменты взлома и форензика',
+  3: 'Сектор 3: Red Web Security (R16–R20)',
+  4: 'Сектор 4: Blue Defense (B16–B18)',
+  5: 'Сектор 5: Purple AppSec & Career (P21–P25)'
+};
+
+const SECTOR_SUBTITLE_MAP: Record<number, string> = {
+  0: 'Сектор 0 (Core Fundamentals)',
+  1: 'Сектор 1 (Networking)',
+  2: 'Сектор 2 (Hacking Tools & DFIR)',
+  3: 'Сектор 3 (Red Web Security)',
+  4: 'Сектор 4 (Blue Defense)',
+  5: 'Сектор 5 (Purple AppSec & Career)'
 };
 
 export const RoadmapView: React.FC = () => {
@@ -56,32 +71,27 @@ export const RoadmapView: React.FC = () => {
   const isModuleComplete = (mod: { moduleId: string; moduleNumber: number }) =>
     isModuleCompleted(mod, user.completedNodes);
 
-  const sector0Modules = CURRICULUM_MODULES_LIST.filter((m) => (m.sectorId ?? 0) === 0);
-  const sector1Modules = CURRICULUM_MODULES_LIST.filter((m) => m.sectorId === 1);
-  const sector2Modules = CURRICULUM_MODULES_LIST.filter((m) => m.sectorId === 2);
+  const sector0Modules = getModulesBySectorId(0);
+  const currentSectorModules = getModulesBySectorId(activeSectorId);
 
   const isSector0Complete = sector0Modules.every((m) => isModuleComplete(m));
   const isSector1Complete = isSec1Completed(user.completedNodes);
-  const isSector2Complete = sector2Modules.length > 0 && sector2Modules.every((m) => isModuleComplete(m));
 
-  const completedSector0Count = sector0Modules.filter((m) => isModuleComplete(m)).length;
-  const completedSector1Count = sector1Modules.filter((m) => isModuleComplete(m)).length;
-  const completedSector2Count = sector2Modules.filter((m) => isModuleComplete(m)).length;
+  const completedInCurrentSector = currentSectorModules.filter((m) => isModuleComplete(m)).length;
 
-  const [selectedModuleNum, setSelectedModuleNum] = useState<number>(() => {
-    const activeMod = sector0Modules.find((m) => !isModuleComplete(m));
-    return activeMod ? activeMod.moduleNumber : (sector0Modules[0]?.moduleNumber || 1);
-  });
-
-  const [selectedSector1ModuleNum, setSelectedSector1ModuleNum] = useState<number>(() => {
-    const activeMod = sector1Modules.find((m) => !isModuleComplete(m));
-    return activeMod ? activeMod.moduleNumber : (sector1Modules[0]?.moduleNumber || 6);
-  });
-
-  const [selectedSector2ModuleNum, setSelectedSector2ModuleNum] = useState<number>(() => {
-    const orderedSec2 = getModulesForTrack(selectedTrack, { sectorId: 2, includeOtherTracks: true });
-    const activeMod = orderedSec2.find((m) => !isModuleComplete(m));
-    return activeMod ? activeMod.moduleNumber : (orderedSec2[0]?.moduleNumber || 11);
+  const [selectedModuleBySector, setSelectedModuleBySector] = useState<Record<number, number>>(() => {
+    const initial: Record<number, number> = {};
+    for (const sector of SECTORS_DATA) {
+      const mods =
+        sector.id === 2
+          ? getModulesForTrack(selectedTrack, { sectorId: 2, includeOtherTracks: true })
+          : getModulesBySectorId(sector.id);
+      const activeMod = mods.find((m) => !isModuleComplete(m)) || mods[0];
+      if (activeMod) {
+        initial[sector.id] = activeMod.moduleNumber;
+      }
+    }
+    return initial;
   });
 
   const handleTrackSwitch = (track: SpecializationTrack) => {
@@ -89,7 +99,7 @@ export const RoadmapView: React.FC = () => {
     const orderedSec2 = getModulesForTrack(track, { sectorId: 2, includeOtherTracks: true });
     const nextMod = orderedSec2.find((m) => !isModuleComplete(m)) || orderedSec2[0];
     if (nextMod) {
-      setSelectedSector2ModuleNum(nextMod.moduleNumber);
+      setSelectedModuleBySector((prev) => ({ ...prev, 2: nextMod.moduleNumber }));
     }
   };
 
@@ -101,11 +111,12 @@ export const RoadmapView: React.FC = () => {
       : null
     : null;
 
-  const activeModuleData = activeSectorId === 2
-    ? (sector2Modules.find((m) => m.moduleNumber === selectedSector2ModuleNum) || sector2Modules[0])
-    : activeSectorId === 1
-    ? (sector1Modules.find((m) => m.moduleNumber === selectedSector1ModuleNum) || sector1Modules[0])
-    : (sector0Modules.find((m) => m.moduleNumber === selectedModuleNum) || sector0Modules[0]);
+  const currentSelectedNum =
+    selectedModuleBySector[activeSectorId] ?? currentSectorModules[0]?.moduleNumber ?? 1;
+
+  const activeModuleData =
+    currentSectorModules.find((m) => m.moduleNumber === currentSelectedNum) ||
+    currentSectorModules[0];
 
   const currentSector = SECTORS_DATA.find((s) => s.id === activeSectorId) || SECTORS_DATA[0];
 
@@ -125,6 +136,7 @@ export const RoadmapView: React.FC = () => {
     sound.playBeep(1150, 0.05);
     const targetMod = CURRICULUM_MODULES_LIST.find((m) =>
       m.lessons.some((l) => l.lessonId === lessonId) ||
+      getModuleQuizNodeId(m) === lessonId ||
       `module_${String(m.moduleNumber).padStart(2, '0')}_quiz` === lessonId ||
       `module_0${m.moduleNumber}_quiz` === lessonId
     );
@@ -154,28 +166,17 @@ export const RoadmapView: React.FC = () => {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const isCurrentSectorUnlocked =
-    activeSectorId === 0
-      ? true
-      : activeSectorId === 1
-      ? isSector0Complete
-      : isSector1Complete;
+  const isSectorUnlocked = (sectorId: number): boolean => {
+    if (sectorId === 0) return true;
+    if (sectorId === 1) return isSector0Complete;
+    return isSector1Complete;
+  };
 
-  const currentSectorModules =
-    activeSectorId === 2 ? sector2Modules : activeSectorId === 1 ? sector1Modules : sector0Modules;
-
-  const currentSelectedNum =
-    activeSectorId === 2
-      ? selectedSector2ModuleNum
-      : activeSectorId === 1
-      ? selectedSector1ModuleNum
-      : selectedModuleNum;
+  const isCurrentSectorUnlocked = isSectorUnlocked(activeSectorId);
 
   const handleSelectModule = (num: number) => {
     sound.playBeep(980, 0.03);
-    if (activeSectorId === 2) setSelectedSector2ModuleNum(num);
-    else if (activeSectorId === 1) setSelectedSector1ModuleNum(num);
-    else setSelectedModuleNum(num);
+    setSelectedModuleBySector((prev) => ({ ...prev, [activeSectorId]: num }));
   };
 
   const completedInActiveModule = activeModuleData
@@ -203,14 +204,7 @@ export const RoadmapView: React.FC = () => {
         >
           {SECTORS_DATA.map((sector) => {
             const isActive = sector.id === activeSectorId;
-            const isLocked =
-              sector.id === 0
-                ? false
-                : sector.id === 1
-                ? !isSector0Complete
-                : sector.id === 2
-                ? !isSector1Complete
-                : !isSector2Complete;
+            const isLocked = !isSectorUnlocked(sector.id);
 
             return (
               <button
@@ -269,15 +263,11 @@ export const RoadmapView: React.FC = () => {
           </div>
 
           <div className="text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap shrink-0">
-            {activeSectorId === 0
-              ? `Прогресс: ${completedSector0Count} / 5 модулей`
-              : activeSectorId === 1
-              ? `Прогресс: ${completedSector1Count} / 5 модулей`
-              : activeSectorId === 2
-              ? isSector1Complete
-                ? `Прогресс: ${completedSector2Count} / 5 модулей`
+            {currentSectorModules.length > 0
+              ? isCurrentSectorUnlocked
+                ? `Прогресс: ${completedInCurrentSector} / ${currentSectorModules.length} модулей`
                 : 'Статус: заблокировано'
-              : isSector2Complete
+              : isCurrentSectorUnlocked
               ? 'Статус: доступ открыт · скоро'
               : 'Статус: заблокировано'}
           </div>
@@ -288,10 +278,10 @@ export const RoadmapView: React.FC = () => {
         </p>
       </section>
 
-      {/* Modular Course Workspace (Sectors 0, 1, 2) */}
-      {activeSectorId <= 2 && activeModuleData && (
+      {/* Modular Course Workspace (any sector with published modules) */}
+      {currentSectorModules.length > 0 && activeModuleData && (
         <div className="space-y-6">
-          {/* Gating / Unlock Banner for Sectors 1 and 2 */}
+          {/* Gating / Unlock Banner for Sectors >= 1 */}
           {activeSectorId > 0 && (
             isCurrentSectorUnlocked ? (
               <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
@@ -299,9 +289,7 @@ export const RoadmapView: React.FC = () => {
                 <div className="flex items-center gap-2 text-xs font-sans font-medium text-[var(--text-primary)]">
                   <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" strokeWidth={1.5} />
                   <span>
-                    {activeSectorId === 1
-                      ? 'Доступ разблокирован · Сектор 1: Сетевые технологии'
-                      : 'Доступ разблокирован · Сектор 2: Инструменты взлома и форензика'}
+                    Доступ разблокирован · {SECTOR_UNLOCK_BANNER_MAP[activeSectorId] || currentSector.code}
                   </span>
                 </div>
                 <span className="text-xs font-sans text-[var(--text-secondary)] whitespace-nowrap shrink-0">
@@ -324,7 +312,7 @@ export const RoadmapView: React.FC = () => {
                 <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed">
                   {activeSectorId === 1
                     ? 'Ознакомьтесь со структурой модулей M06–M10 ниже. Запуск уроков и сдача экзаменов откроются после прохождения M05.'
-                    : 'Ознакомьтесь со структурой модулей M11–M15 ниже. Запуск уроков и сдача экзаменов откроются после прохождения M10.'}
+                    : 'Ознакомьтесь со структурой модулей ветки ниже. Запуск уроков и сдача экзаменов откроются после прохождения M10.'}
                 </p>
               </div>
             )
@@ -343,12 +331,12 @@ export const RoadmapView: React.FC = () => {
 
           {/* Full-Width Desktop 4/8 Module Rail + Active Passport */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Module Rail (5-col compact on mobile, vertical precision list on lg+) */}
-            <div className="lg:col-span-4 grid grid-cols-5 lg:grid-cols-1 gap-2">
-              {(SECTOR_MODULE_SLOTS[activeSectorId] || []).map((slot) => {
-                const mod = currentSectorModules.find((m) => m.moduleNumber === slot.num);
-                if (!mod) return null;
-                const isSelected = currentSelectedNum === slot.num;
+            {/* Module Rail */}
+            <div className={`lg:col-span-4 grid ${currentSectorModules.length >= 5 ? 'grid-cols-5' : currentSectorModules.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} lg:grid-cols-1 gap-2`}>
+              {currentSectorModules.map((mod) => {
+                const modCode = getModuleCode(mod);
+                const slotTitle = mod.shortTitle || LEGACY_SHORT_TITLES[mod.moduleNumber] || mod.title;
+                const isSelected = currentSelectedNum === mod.moduleNumber;
                 const isExamDone = isModuleComplete(mod);
                 const modTrack = getModuleTrack(mod);
                 const isInSelectedTrack = activeSectorId !== 2 || isModuleInTrack(mod, selectedTrack);
@@ -370,9 +358,9 @@ export const RoadmapView: React.FC = () => {
 
                 return (
                   <button
-                    key={slot.num}
+                    key={mod.moduleId}
                     type="button"
-                    onClick={() => handleSelectModule(slot.num)}
+                    onClick={() => handleSelectModule(mod.moduleNumber)}
                     className={`relative overflow-hidden min-h-[48px] rounded-xl p-2 lg:px-4 lg:py-3 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-3 transition-colors duration-150 cursor-pointer border text-center lg:text-left ${
                       isSelected
                         ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
@@ -396,10 +384,10 @@ export const RoadmapView: React.FC = () => {
                           isSelected ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
                         }`}
                       >
-                        {slot.code}
+                        {modCode}
                       </span>
                       <span className="hidden lg:inline font-sans text-sm font-medium truncate">
-                        {slot.title}
+                        {slotTitle}
                       </span>
                     </div>
 
@@ -437,11 +425,7 @@ export const RoadmapView: React.FC = () => {
                   </span>
                   <div className="min-w-0 space-y-1">
                     <span className="text-xs font-mono text-[var(--text-secondary)] block">
-                      {activeSectorId === 0
-                        ? `Модуль ${activeModuleData.moduleNumber} · Сектор 0 (Core Fundamentals)`
-                        : activeSectorId === 1
-                        ? `Модуль ${activeModuleData.moduleNumber} · Сектор 1 (Networking)`
-                        : `Модуль ${activeModuleData.moduleNumber} · Сектор 2 (Hacking Tools & DFIR)`}
+                      Модуль {activeModuleData.moduleCode ?? activeModuleData.moduleNumber} · {SECTOR_SUBTITLE_MAP[activeSectorId] || currentSector.code}
                     </span>
                     <h3 className="font-sans text-lg font-semibold text-[var(--text-primary)] leading-snug">
                       {activeModuleData.title}
@@ -459,9 +443,7 @@ export const RoadmapView: React.FC = () => {
                     if (incompleteLesson) {
                       handleOpenModularLesson(incompleteLesson.lessonId);
                     } else {
-                      handleOpenModularLesson(
-                        `module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`
-                      );
+                      handleOpenModularLesson(getModuleQuizNodeId(activeModuleData));
                     }
                   }}
                   className={`min-h-[44px] inline-flex items-center justify-center gap-2 font-sans font-medium px-4 py-2 rounded-lg text-sm transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 self-start sm:self-auto ${
@@ -473,8 +455,8 @@ export const RoadmapView: React.FC = () => {
                   <Play className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>
                     {activeModuleData.lessons.some((l) => user.completedNodes.includes(l.lessonId))
-                      ? `Продолжить модуль ${activeModuleData.moduleNumber}`
-                      : `Открыть модуль ${activeModuleData.moduleNumber}`}
+                      ? `Продолжить модуль ${activeModuleData.moduleCode ?? activeModuleData.moduleNumber}`
+                      : `Открыть модуль ${activeModuleData.moduleCode ?? activeModuleData.moduleNumber}`}
                   </span>
                 </button>
               </div>
@@ -544,11 +526,7 @@ export const RoadmapView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!isCurrentSectorUnlocked}
-                  onClick={() =>
-                    handleOpenModularLesson(
-                      `module_${String(activeModuleData.moduleNumber).padStart(2, '0')}_quiz`
-                    )
-                  }
+                  onClick={() => handleOpenModularLesson(getModuleQuizNodeId(activeModuleData))}
                   className={`sm:col-span-2 min-h-[44px] p-3 rounded-lg border text-left flex flex-wrap items-center justify-between gap-3 text-xs transition-colors duration-150 ${
                     !isCurrentSectorUnlocked
                       ? 'bg-[var(--bg-terminal)] border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
@@ -566,13 +544,38 @@ export const RoadmapView: React.FC = () => {
                   </span>
                 </button>
               </div>
+
+              {activeModuleData.externalLab && (
+                <div className="p-4 rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-xs font-mono text-[var(--accent)] block">
+                      Внешний полигон · {activeModuleData.externalLab.platform}
+                    </span>
+                    <p className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                      {activeModuleData.externalLab.title}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      {activeModuleData.externalLab.objective}
+                    </p>
+                  </div>
+                  <a
+                    href={activeModuleData.externalLab.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Открыть лабу</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  </a>
+                </div>
+              )}
             </section>
           </div>
         </div>
       )}
 
-      {/* Sector Boss Raid Card (SEC-0, SEC-1, SEC-2) */}
-      {activeSectorId <= 2 && currentSector.bossChallenge && (
+      {/* Sector Boss Raid Card (any sector with populated bossChallenge questions) */}
+      {currentSector.bossChallenge && currentSector.bossChallenge.questions.length > 0 && (
         <section className="relative overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:p-6 rounded-2xl space-y-4">
           <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--status-danger)]" />
 
@@ -636,26 +639,26 @@ export const RoadmapView: React.FC = () => {
         </section>
       )}
 
-      {/* Higher Sectors Placeholder (SEC-3, SEC-4) */}
-      {activeSectorId > 2 && (
+      {/* Upcoming Sectors Placeholder (when sector has no published modules yet) */}
+      {currentSectorModules.length === 0 && (
         <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 rounded-2xl text-center space-y-4 max-w-xl mx-auto">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-secondary)]">
-            {isSector2Complete ? (
+            {isCurrentSectorUnlocked ? (
               <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" strokeWidth={1.5} />
             ) : (
               <Lock className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.5} />
             )}
           </div>
           <h3 className="text-base font-semibold text-[var(--text-primary)] font-sans">
-            {currentSector.title} · {isSector2Complete ? 'Доступ разблокирован' : 'Заблокировано'}
+            {currentSector.title} · {isCurrentSectorUnlocked ? 'Доступ разблокирован' : 'Заблокировано'}
           </h3>
           <p className="font-sans text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             {currentSector.description}
           </p>
           <div className="text-xs font-sans text-[var(--text-secondary)] bg-[var(--bg-terminal)] py-3 px-4 rounded-xl inline-block border border-[var(--border-subtle)]">
-            {isSector2Complete
-              ? 'Доступ получен: Сектор 2 успешно зачищен. Лаборатории следующего сектора находятся в подготовке.'
-              : 'Требуется: завершить аттестацию по всем модулям Сектора 2 (Hacking Tools & DFIR)'}
+            {isCurrentSectorUnlocked
+              ? 'Доступ получен: базовое ядро пройдено. Модули этой ветки находятся в подготовке.'
+              : 'Требуется: завершить аттестацию по всем модулям Сектора 1 (Networking & Traffic Analysis)'}
           </div>
         </section>
       )}

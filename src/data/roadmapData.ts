@@ -731,13 +731,13 @@ ProcessName: C:\\Windows\\System32\\wevtutil.exe (CommandLine: wevtutil cl Secur
   {
     id: 3,
     code: 'SEC-3',
-    title: 'КРИПТОГРАФИЯ И СТАНДАРТЫ (Crypto & Governance)',
-    description: 'Симметричное и асимметричное шифрование (AES, RSA), хэширование и соль, PKI и сертификаты X.509, фреймворки NIST CSF, ISO 27001, CIS Benchmarks.',
-    color: '#aa3bff',
-    track: 'purple',
+    title: 'RED TEAM: WEB SECURITY (R16–R20)',
+    description: 'Наступательная веб-безопасность по OWASP Top 10 и API Top 10: HTTP/TLS, сессии и JWT, IDOR, SQLi, XSS/CSRF/CORS/CSP, SSRF/LFI и Web Recon.',
+    color: 'var(--status-danger)',
+    track: 'red',
     bossChallenge: {
-      title: 'БОСС-РЕЙД СЕКТОРА 3: Аудит соответствия инфраструктуры стандарту CIS Benchmark',
-      scenario: 'Проведение комплаенс-проверки конфигурации криптографических протоколов и политик безопасности.',
+      title: 'БОСС-РЕЙД СЕКТОРА 3 (Red Team): Цепочка Web → Host → AD',
+      scenario: 'Проведите сквозное расследование и оценку эксплуатации цепочки от уязвимого веб-API до компрометации узла и Active Directory.',
       logs: '',
       questions: [],
       requiredReport: true
@@ -747,13 +747,29 @@ ProcessName: C:\\Windows\\System32\\wevtutil.exe (CommandLine: wevtutil cl Secur
   {
     id: 4,
     code: 'SEC-4',
-    title: 'ЭШЕЛОНИРОВАННАЯ ЗАЩИТА И ОБЛАКА (Hardening & Cloud)',
-    description: 'Концепция Zero Trust, сегментация сетей, WAF, EDR/SIEM/SOAR, безопасность сред AWS/GCP/Azure, IAM политики и защита облачных хранилищ S3.',
-    color: '#ff3366',
+    title: 'BLUE TEAM: THREAT HUNTING & DEFENSE (B16–B18)',
+    description: 'Правила детекта Sigma и YARA, плейбуки реагирования NIST SP 800-61 (Containment, Eradication, Recovery), харденинг CIS Benchmarks, Zero Trust и защита контейнеров.',
+    color: 'var(--status-info)',
     track: 'blue',
     bossChallenge: {
-      title: 'БОСС-РЕЙД СЕКТОРА 4: Отражение комплексной APT-атаки на гибридную инфраструктуру',
-      scenario: 'Расследование утечки секретных ключей доступа к облаку и изоляция скомпрометированного кластера.',
+      title: 'БОСС-РЕЙД СЕКТОРА 4 (Blue Team): Сдерживание APT-инцидента',
+      scenario: 'Расследование и сдерживание комплексной APT-атаки на корпоративную инфраструктуру с составлением отчёта по NIST SP 800-61.',
+      logs: '',
+      questions: [],
+      requiredReport: true
+    },
+    nodes: []
+  },
+  {
+    id: 5,
+    code: 'SEC-5',
+    title: 'PURPLE: APPSEC, CLOUD & CAREER (P21–P25)',
+    description: 'Прикладная криптография и PKI/TLS, Secure Coding и Code Review, DevSecOps (Docker/K8s/CI-CD/IAM), GRC (NIST CSF/ISO 27001), портфолио и подготовка к собеседованию Junior.',
+    color: 'var(--status-warn)',
+    track: 'purple',
+    bossChallenge: {
+      title: 'БОСС-РЕЙД СЕКТОРА 5 (Purple Master): Сквозной аудит кода, облака и рисков',
+      scenario: 'Итоговая аттестация: локализация уязвимостей в коде API, закрытие мисконфигураций CI/CD и облачного IAM, оценка рисков и план исправления.',
       logs: '',
       questions: [],
       requiredReport: true

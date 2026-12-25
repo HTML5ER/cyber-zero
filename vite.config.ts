@@ -44,6 +44,18 @@ export default defineConfig({
             return 'curriculum-sec2';
           }
 
+          if (/\/src\/data\/moduleR\d+Data(?:\.[jt]sx?)?$/.test(normalized)) {
+            return 'curriculum-red';
+          }
+
+          if (/\/src\/data\/moduleB\d+Data(?:\.[jt]sx?)?$/.test(normalized)) {
+            return 'curriculum-blue';
+          }
+
+          if (/\/src\/data\/moduleP\d+Data(?:\.[jt]sx?)?$/.test(normalized)) {
+            return 'curriculum-purple';
+          }
+
           if (/\/src\/data\/(?:roadmapData|incidentsData|blitzData)(?:\.[jt]sx?)?$/.test(normalized)) {
             return 'roadmap-data';
           }

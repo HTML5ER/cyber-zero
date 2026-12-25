@@ -1,5 +1,6 @@
 import type { IncidentReport, SkillStat, SpecializationTrack, UserProfile } from '../types';
 import { computeUserRank } from '../data/rankRegistry';
+import { CURRICULUM_MODULES_LIST } from '../data/curriculumRegistry';
 
 export const VALID_TRACKS: readonly SpecializationTrack[] = ['core', 'blue', 'red', 'purple'];
 
@@ -19,8 +20,68 @@ function getUtf8ByteLength(str: string): number {
 }
 
 /**
+ * Losslessly collapses lesson IDs of fully completed modules (where both moduleId and all
+ * lessonIds are present) into a compact numeric `cm` list for Telegram CloudStorage.
+ */
+function collapseCompletedNodes(completedNodes: string[]): { nodes: string[]; cm: number[] } {
+  const nodeSet = new Set(completedNodes);
+  const cm: number[] = [];
+  const lessonsToDrop = new Set<string>();
+
+  for (const mod of CURRICULUM_MODULES_LIST) {
+    if (
+      mod.lessons.length > 0 &&
+      nodeSet.has(mod.moduleId) &&
+      mod.lessons.every((l) => nodeSet.has(l.lessonId))
+    ) {
+      cm.push(mod.moduleNumber);
+      for (const l of mod.lessons) {
+        lessonsToDrop.add(l.lessonId);
+      }
+    }
+  }
+
+  if (cm.length === 0) {
+    return { nodes: completedNodes, cm: [] };
+  }
+
+  return {
+    nodes: completedNodes.filter((id) => !lessonsToDrop.has(id)),
+    cm
+  };
+}
+
+/**
+ * Restores lesson IDs collapsed into `cm` back into `completedNodes` on cloud hydration.
+ */
+export function expandCloudUser(rawUser: UserProfile & { cm?: number[] }): UserProfile {
+  if (!Array.isArray(rawUser.cm) || rawUser.cm.length === 0) {
+    return rawUser;
+  }
+
+  const expandedNodes = new Set(rawUser.completedNodes || []);
+  for (const modNum of rawUser.cm) {
+    const mod = CURRICULUM_MODULES_LIST.find((m) => m.moduleNumber === modNum);
+    if (mod) {
+      expandedNodes.add(mod.moduleId);
+      for (const l of mod.lessons) {
+        expandedNodes.add(l.lessonId);
+      }
+    }
+  }
+
+  const cleaned: UserProfile & { cm?: number[] } = {
+    ...rawUser,
+    completedNodes: Array.from(expandedNodes)
+  };
+  delete cleaned.cm;
+  return cleaned;
+}
+
+/**
  * Ensures a serialized payload fits within Telegram CloudStorage's 4096-byte limit
- * (using a 3900-byte safety budget) by trimming oldest savedReports / telemetry if needed.
+ * (using a 3900-byte safety budget) by losslessly collapsing completed module lessons first,
+ * then trimming oldest savedReports / telemetry if needed.
  * Full data is always preserved in localStorage.
  */
 export function compactCloudPayload(rawValue: string, maxBytes: number = CLOUD_MAX_BYTES): string {
@@ -41,6 +102,20 @@ export function compactCloudPayload(rawValue: string, maxBytes: number = CLOUD_M
     const wrap = (u: Record<string, unknown>) =>
       parsed.user ? JSON.stringify({ ...parsed, user: u }) : JSON.stringify(u);
 
+    // 0. Losslessly collapse lesson IDs of fully completed modules into `cm`
+    if (Array.isArray(clonedUser.completedNodes)) {
+      const { nodes, cm } = collapseCompletedNodes(clonedUser.completedNodes as string[]);
+      if (cm.length > 0) {
+        clonedUser.completedNodes = nodes;
+        clonedUser.cm = cm;
+      }
+    }
+
+    let candidate = wrap(clonedUser);
+    if (getUtf8ByteLength(candidate) <= maxBytes) {
+      return candidate;
+    }
+
     // 1. Trim oldest savedReports (newest are prepended at index 0)
     if (Array.isArray(clonedUser.savedReports)) {
       const reports = [...clonedUser.savedReports];
@@ -50,7 +125,7 @@ export function compactCloudPayload(rawValue: string, maxBytes: number = CLOUD_M
       clonedUser.savedReports = reports;
     }
 
-    let candidate = wrap(clonedUser);
+    candidate = wrap(clonedUser);
     if (getUtf8ByteLength(candidate) <= maxBytes) {
       return candidate;
     }
@@ -324,9 +399,9 @@ export async function fetchCloudUser(storageKey: string): Promise<UserProfile | 
     const rawCloud = await getCloudItem(storageKey);
     if (!rawCloud) return null;
     const parsedCloud = JSON.parse(rawCloud);
-    const cloudUser: UserProfile | undefined =
+    const cloudUser: (UserProfile & { cm?: number[] }) | undefined =
       parsedCloud?.user || (typeof parsedCloud?.xp === 'number' ? parsedCloud : undefined);
-    return cloudUser || null;
+    return cloudUser ? expandCloudUser(cloudUser) : null;
   } catch (err) {
     console.warn('[CYBER//ZERO Storage] fetchCloudUser error:', err);
     return null;

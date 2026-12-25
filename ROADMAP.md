@@ -121,8 +121,8 @@
 - [x] Ужать длинные текстовые блоки для комфортного чтения с мобильного экрана. *(Все теоретические `content` и `bullets` во всех 15 модулях `M01`–`M15` сжаты или разбиты до `<= 500` символов без потери терминов и флагов, что закреплено регрессионным тестом `src/tests/contentLength.test.ts`, + включён `whitespace-pre-line` для подсписков).*
 
 ### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(текущий фокус)*
-- [ ] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча).
-- [ ] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy).
+- [x] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча). *(Реализован `src/components/curriculum/HttpInspectLab.tsx`, динамические сектора `SEC-3`..`SEC-5`, lossless-сжатие `CloudStorage <= 3900 B`, чанки `curriculum-red/blue/purple` и первые 2+4+2 unit-тестов).*
+- [ ] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Готов `R16` — HTTP/TLS, сессии, JWT и IDOR; далее `R17`–`R20` и Red Boss Raid).*
 - [ ] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud).
 - [ ] Запустить ветку Purple / AppSec & Career (`P21`–`P25`) и итоговый комплексный Boss Raid.
 

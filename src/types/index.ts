@@ -357,6 +357,43 @@ export interface VectorTriageInteractive {
   scenarios: VectorTriageScenario[];
 }
 
+export interface HttpInspectPatchOption {
+  patchId: string;
+  label: string;
+  codeDiff: string;
+  isSecure: boolean;
+  responsePreview: string;
+  explanation: string;
+}
+
+export interface HttpInspectCase {
+  caseId: string;
+  title: string;
+  briefing: string;
+  affinityTag: 'red' | 'blue';
+  mode: 'http_request' | 'http_response' | 'code_snippet';
+  artifactName: string;
+  standardRef?: string;
+  lines: string[];
+  vulnerableLineIndex: number;
+  vulnerabilityHint: string;
+  patches: HttpInspectPatchOption[];
+}
+
+export interface HttpInspectInteractive {
+  type: 'http_inspect';
+  title: string;
+  cases: HttpInspectCase[];
+}
+
+export interface ModuleExternalLab {
+  platform: 'PortSwigger' | 'CyberDefenders' | 'LetsDefend' | 'OverTheWire' | 'TryHackMe';
+  title: string;
+  url: string;
+  objective: string;
+  isFree: true;
+}
+
 export type LessonInteractive =
   | RoleMatcherInteractive
   | PracticalLabInteractive
@@ -364,6 +401,7 @@ export type LessonInteractive =
   | CliBuilderInteractive
   | LogInspectorInteractive
   | VectorTriageInteractive
+  | HttpInspectInteractive
   | null;
 
 export interface CurriculumLesson {
@@ -377,6 +415,8 @@ export interface CurriculumLesson {
 export interface CurriculumModule {
   moduleId: string;
   moduleNumber: number;
+  moduleCode?: string;
+  shortTitle?: string;
   sectorId?: number;
   track?: ModuleTrack;
   title: string;
@@ -384,6 +424,7 @@ export interface CurriculumModule {
   estimatedMinutes: number;
   examXp?: number;
   completionMessage?: string;
+  externalLab?: ModuleExternalLab;
   lessons: CurriculumLesson[];
   quiz: QuizQuestion[];
 }

@@ -161,17 +161,21 @@ describe('Stage 2 Specialization Track State & Registry', () => {
       expect(CURRICULUM_MODULES_MAP[MODULE_15_DATA.moduleId]).toBe(MODULE_15_DATA);
     });
 
-    it('tags M01-M15 and SEC-0..SEC-4 with exact tracks', () => {
+    it('tags M01-M15, Stage 3 branch modules, and SEC-0..SEC-5 with exact tracks', () => {
       for (const mod of CURRICULUM_MODULES_LIST) {
-        expect(getModuleTrack(mod)).toBe(MODULE_TRACK_MAP[mod.moduleNumber]);
+        if (mod.moduleNumber <= 15) {
+          expect(getModuleTrack(mod)).toBe(MODULE_TRACK_MAP[mod.moduleNumber]);
+        }
         if (mod.moduleNumber <= 10) {
           expect(getModuleTrack(mod)).toBe('core');
         } else if (mod.moduleNumber <= 12) {
           expect(getModuleTrack(mod)).toBe('shared');
         } else if (mod.moduleNumber <= 14) {
           expect(getModuleTrack(mod)).toBe('red');
-        } else {
+        } else if (mod.moduleNumber === 15) {
           expect(getModuleTrack(mod)).toBe('blue');
+        } else {
+          expect(['red', 'blue', 'purple']).toContain(getModuleTrack(mod));
         }
       }
 
@@ -179,8 +183,9 @@ describe('Stage 2 Specialization Track State & Registry', () => {
         ['SEC-0', 'core'],
         ['SEC-1', 'core'],
         ['SEC-2', 'shared'],
-        ['SEC-3', 'purple'],
-        ['SEC-4', 'blue']
+        ['SEC-3', 'red'],
+        ['SEC-4', 'blue'],
+        ['SEC-5', 'purple']
       ]);
     });
   });

@@ -74,11 +74,11 @@ export const Dashboard: React.FC = () => {
     user.completedNodes.some((id) => /^(?:les|mod|module)_(?:0*[6-9]|[1-9]\d+)/.test(id));
 
   const hasSector2Unlocked =
-    activeModule.sectorId === 2 ||
+    (activeModule.sectorId ?? 0) >= 2 ||
     user.completedNodes.includes('mod_10_traffic_analysis_pivoting_and_purple_ops') ||
     user.completedNodes.includes('module_10_quiz') ||
     user.completedNodes.includes('module_quiz_10') ||
-    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:1[1-9]|[2-9]\d+)/.test(id));
+    user.completedNodes.some((id) => /^(?:les|mod|module)_(?:1[1-9]|[2-9]\d+|[rbp]\d+)/i.test(id));
 
   const handleStartNode = (nodeId: string) => {
     sound.playBeep(1200, 0.05);

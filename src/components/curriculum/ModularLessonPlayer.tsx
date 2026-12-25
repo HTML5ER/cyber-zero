@@ -10,6 +10,7 @@ import { IncidentTriageLab } from './IncidentTriageLab';
 import { CliBuilderLab } from './CliBuilderLab';
 import { LogInspectorLab } from './LogInspectorLab';
 import { VectorTriageLab } from './VectorTriageLab';
+import { HttpInspectLab } from './HttpInspectLab';
 import { MediaSimCard } from './MediaSimCard';
 import { getStorageItem, setStorageItem } from '../../utils/storage';
 import { trackEvent } from '../../utils/telemetry';
@@ -22,7 +23,8 @@ import {
   HelpCircle,
   Tv,
   Award,
-  RotateCcw
+  RotateCcw,
+  ExternalLink
 } from 'lucide-react';
 
 interface ModularLessonPlayerProps {
@@ -522,6 +524,34 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
               : 'Для сдачи экзамена требуется точность не ниже 75%. Повторите материалы уроков и пройдите экзамен ещё раз.'}
           </p>
 
+          {passed && moduleData.externalLab && (
+            <div className="text-left p-4 rounded-xl bg-[var(--bg-terminal)] border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] space-y-2 max-w-lg mx-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-mono text-[var(--accent)]">
+                  Внешний полигон · {moduleData.externalLab.platform}
+                </span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Бесплатная практика
+                </span>
+              </div>
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                {moduleData.externalLab.title}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {moduleData.externalLab.objective}
+              </p>
+              <a
+                href={moduleData.externalLab.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
+              >
+                <span>Открыть полигон {moduleData.externalLab.platform}</span>
+                <ExternalLink className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              </a>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-3 pt-2 max-w-md mx-auto">
             <button
               type="button"
@@ -920,6 +950,14 @@ export const ModularLessonPlayer: React.FC<ModularLessonPlayerProps> = ({
 
           {currentLesson.interactive.type === 'vector_triage' && (
             <VectorTriageLab
+              interactive={currentLesson.interactive}
+              onComplete={handleNextScreen}
+              onZeroReact={handleZeroReact}
+            />
+          )}
+
+          {currentLesson.interactive.type === 'http_inspect' && (
+            <HttpInspectLab
               interactive={currentLesson.interactive}
               onComplete={handleNextScreen}
               onZeroReact={handleZeroReact}

@@ -45,11 +45,11 @@ describe('Sector 2 Curriculum & Hacking Tools / DFIR Integration (sector02Curric
   // 1. DATA INTEGRITY: MODULES 11..15
   // =========================================================================
   describe('Sector 2 Modules Data Integrity (M11..M15)', () => {
-    it('contains exactly 5 modules in Sector 2 and 15 total in CURRICULUM_MODULES_LIST', () => {
+    it('contains exactly 5 modules in Sector 2 and all registered modules in CURRICULUM_MODULES_LIST', () => {
       expect(SECTOR_0_MODULES_LIST.length).toBe(5);
       expect(SECTOR_1_MODULES_LIST.length).toBe(5);
       expect(SECTOR_2_MODULES_LIST.length).toBe(5);
-      expect(CURRICULUM_MODULES_LIST.length).toBe(15);
+      expect(CURRICULUM_MODULES_LIST.length).toBeGreaterThanOrEqual(16);
     });
 
     const sector2Modules = [
