@@ -505,7 +505,7 @@ describe('VFS, SIEM, Rubric and Case Sharing Engines (vfsAndRubric)', () => {
       expect(exported.cipherToken.startsWith('CZ-CASE::')).toBe(true);
       expect(exported.webUrl).toContain('/?case=');
       expect(exported.isTelegramSupported).toBe(true);
-      expect(exported.telegramUrl).toContain('https://t.me/cyber_zero_bot/app?startapp=c_');
+      expect(exported.telegramUrl).toContain('https://t.me/cyber_zerobot/cyberzeroDeck?startapp=c_');
 
       // Verify Base64url charset in telegram URL
       const startParam = exported.telegramUrl!.split('startapp=')[1];

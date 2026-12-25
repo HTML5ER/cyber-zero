@@ -41,6 +41,7 @@ jobs:
       - name: Build
         env:
           VITE_BASE_PATH: /cyber-zero/
+          VITE_TELEGRAM_BOT_URL: https://t.me/cyber_zerobot/cyberzeroDeck
         run: npm run build
 
       - name: Create SPA 404 fallback

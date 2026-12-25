@@ -115,7 +115,7 @@ export function exportCase(
 
   const botBaseUrl = (
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_TELEGRAM_BOT_URL) ||
-    'https://t.me/cyber_zero_bot/app'
+    'https://t.me/cyber_zerobot/cyberzeroDeck'
   ).replace(/\/+$/, '');
   const telegramUrl = isTelegramSupported
     ? `${botBaseUrl}?startapp=${startAppParam}`

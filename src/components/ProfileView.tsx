@@ -33,8 +33,21 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  Check
+  Check,
+  ExternalLink
 } from 'lucide-react';
+
+const TELEGRAM_CHANNEL_URL = 'https://t.me/cyberzero_lab';
+
+function openTelegramChannel(e: React.MouseEvent<HTMLAnchorElement>): void {
+  const tg = (window as unknown as {
+    Telegram?: { WebApp?: { openTelegramLink?: (url: string) => void } };
+  }).Telegram?.WebApp;
+  if (tg && typeof tg.openTelegramLink === 'function') {
+    e.preventDefault();
+    tg.openTelegramLink(TELEGRAM_CHANNEL_URL);
+  }
+}
 
 function pluralizeDays(count: number): string {
   const abs = Math.abs(count);
@@ -625,6 +638,34 @@ export const ProfileView: React.FC = () => {
             );
           })}
         </div>
+      </section>
+
+      {/* Official Telegram Channel */}
+      <section className="relative overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-[var(--accent)]" />
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
+            <span>Канал проекта</span>
+            <span>·</span>
+            <span className="text-[var(--accent)]">@cyberzero_lab</span>
+          </div>
+          <h3 className="font-sans text-base font-medium text-[var(--text-primary)]">
+            Разборы логов, Чёрный архив и воскресные кейсы
+          </h3>
+          <p className="font-sans text-xs text-[var(--text-secondary)] leading-relaxed">
+            Новые расследования, развязки инцидентов и публикация лучших пользовательских дел из Конструктора.
+          </p>
+        </div>
+        <a
+          href={TELEGRAM_CHANNEL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={openTelegramChannel}
+          className="min-h-[44px] px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-terminal)] text-[var(--text-primary)] text-xs font-sans font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors duration-150 active:scale-[0.98]"
+        >
+          <span>Открыть @cyberzero_lab</span>
+          <ExternalLink className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+        </a>
       </section>
 
       {/* Collapsible TMA Diagnostics & Funnel Telemetry */}

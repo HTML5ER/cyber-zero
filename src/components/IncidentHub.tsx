@@ -38,8 +38,21 @@ import {
   ChevronUp,
   ArrowLeft,
   ArrowRight,
-  Star
+  Star,
+  ExternalLink
 } from 'lucide-react';
+
+const TELEGRAM_CHANNEL_URL = 'https://t.me/cyberzero_lab';
+
+function openTelegramChannel(e: React.MouseEvent<HTMLAnchorElement>): void {
+  const tg = (window as unknown as {
+    Telegram?: { WebApp?: { openTelegramLink?: (url: string) => void } };
+  }).Telegram?.WebApp;
+  if (tg && typeof tg.openTelegramLink === 'function') {
+    e.preventDefault();
+    tg.openTelegramLink(TELEGRAM_CHANNEL_URL);
+  }
+}
 
 export const IncidentHub: React.FC = () => {
   const {
@@ -1281,6 +1294,23 @@ export const IncidentHub: React.FC = () => {
                           }
                         </p>
                       </div>
+                      {reportEvaluation.status === 'APPROVED' && (
+                        <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <span className="text-xs font-sans text-[var(--text-secondary)]">
+                            Разборы логов и еженедельный челлендж Конструктора кейсов — в канале проекта.
+                          </span>
+                          <a
+                            href={TELEGRAM_CHANNEL_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={openTelegramChannel}
+                            className="min-h-[44px] px-3 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-sans font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors duration-150"
+                          >
+                            <span>@cyberzero_lab</span>
+                            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+                          </a>
+                        </div>
+                      )}
                       {reportEvaluation.status === 'REJECTED' && (
                         <ul className="list-disc list-inside space-y-1 text-xs pt-1 text-[var(--status-danger)]">
                           {reportEvaluation.sectionFeedback.executiveSummary && (
