@@ -737,9 +737,92 @@ ProcessName: C:\\Windows\\System32\\wevtutil.exe (CommandLine: wevtutil cl Secur
     track: 'red',
     bossChallenge: {
       title: 'БОСС-РЕЙД СЕКТОРА 3 (Red Team): Цепочка Web → Host → AD',
-      scenario: 'Проведите сквозное расследование и оценку эксплуатации цепочки от уязвимого веб-API до компрометации узла и Active Directory.',
-      logs: '',
-      questions: [],
+      scenario: 'Проведите сквозной разбор инцидента: от утечки данных через BOLA/SQLi в веб-API до SSRF к внутренним метаданным, повышения привилегий на хосте и запроса TGS-билета в Active Directory.',
+      logs: `[2026-12-25 18:10:04] nginx/access.log (edge-web-01):
+203.0.113.77 - - "GET /api/v1/invoices/1042 HTTP/1.1" 200 612
+203.0.113.77 - - "GET /api/v1/invoices/1043 HTTP/1.1" 200 648  [BOLA: cross-tenant invoice read by org_10 token]
+
+[2026-12-25 18:12:19] app/api-gateway.log (edge-web-01):
+WARN sql_error: syntax error near "UNION" from src=203.0.113.77 route=/api/v1/products?category=apparel%27+UNION+SELECT+1,email,api_token+FROM+service_accounts--
+INFO resp_status=200 bytes=19420 route=/api/v1/products
+
+[2026-12-25 18:15:42] app/webhook-worker.log (edge-web-01):
+INFO outbound_fetch target=http://169.254.169.254/latest/meta-data/iam/security-credentials/web-ec2-role status=200 initiator=svc_webhook
+WARN ssrf_guard_disabled: redirect=follow allowed link-local access
+
+[2026-12-25 18:21:08] linux/auditd (web-app-01):
+type=EXECVE msg=audit(1766686868.112:419): argc=3 a0="/usr/bin/find" a1="/tmp" a2="-exec" [SUID root binary /usr/bin/find invoked by www-data]
+
+[2026-12-25 18:27:55] Security EventID 4769 (DC01.corp.local):
+AccountName: svc_web_ad@CORP.LOCAL | ClientIP: 10.10.20.14
+ServiceName: MSSQLSvc/db01.corp.local:1433 | TicketEncryptionType: 0x17 (RC4-HMAC) | Status: 0x0`,
+      questions: [
+        {
+          id: 'boss3_q1',
+          question: 'Какая пара веб-уязвимостей позволила злоумышленнику на первом этапе (18:10–18:12) прочитать чужие счета и выгрузить токены сервисных аккаунтов?',
+          options: [
+            'BOLA (OWASP API1) на /api/v1/invoices/:id и UNION-based SQLi на /api/v1/products',
+            'Clickjacking и устаревший TLS 1.0',
+            'ARP Spoofing и DNS Cache Poisoning',
+            'Reflected XSS и отсутствие заголовка Referrer-Policy'
+          ],
+          correctIndex: 0,
+          explanation: 'В 18:10 зафиксировано чтение чужого счёта из другого тенанта (BOLA / IDOR), а в 18:12 — успешная UNION-инъекция, вернувшая 19 420 байт с токенами из таблицы service_accounts.',
+          topicTags: ['bola', 'sqli', 'owasp-api1', 'web-chain']
+        },
+        {
+          id: 'boss3_q2',
+          question: 'Что именно извлёк злоумышленник в 18:15:42 через SSRF-запрос на http://169.254.169.254/latest/meta-data/iam/security-credentials/web-ec2-role?',
+          options: [
+            'Список открытых Wi-Fi сетей рядом с дата-центром',
+            'Временные облачные IAM-учётные данные роли web-ec2-role из службы метаданных инстанса (IMDSv1)',
+            'Хэши паролей локальных пользователей из /etc/shadow',
+            'Закрытый ключ корневого центра сертификации'
+          ],
+          correctIndex: 1,
+          explanation: 'Обращение по link-local адресу 169.254.169.254 к /iam/security-credentials/ раскрывает временные ключи IAM-роли инстанса, если не включён IMDSv2 и не заблокирован link-local в egress.',
+          topicTags: ['ssrf', 'cloud', 'imdsv2']
+        },
+        {
+          id: 'boss3_q3',
+          question: 'Какой вектор локального повышения привилегий на Linux-хосте web-app-01 зафиксирован в журнале auditd в 18:21:08?',
+          options: [
+            'Переполнение буфера в ядре Linux',
+            'Эксплуатация нестандартного SUID-бита root на утилите /usr/bin/find от пользователя www-data',
+            'Подбор пароля root по протоколу SSH',
+            'Замена файла /etc/hosts'
+          ],
+          correctIndex: 1,
+          explanation: 'Запись auditd показывает запуск /usr/bin/find с ключом -exec и SUID-битом root из-под непривилегированного пользователя www-data.',
+          topicTags: ['linux-privesc', 'suid', 'auditd']
+        },
+        {
+          id: 'boss3_q4',
+          question: 'Какая атака на Active Directory подтверждается событием Security Event ID 4769 в 18:27:55 (ServiceName: MSSQLSvc/db01.corp.local:1433, TicketEncryptionType: 0x17)?',
+          options: [
+            'Kerberoasting (запрос TGS-билета сервисной УЗ с шифрованием RC4-HMAC для офлайн-перебора)',
+            'Pass-the-Hash по протоколу SMB',
+            'DNS Zone Transfer (AXFR)',
+            'Cross-Site Request Forgery (CSRF)'
+          ],
+          correctIndex: 0,
+          explanation: 'Запрос TGS-билета (Event ID 4769) для SPN MSSQLSvc с типом шифрования 0x17 (RC4-HMAC) — классический индикатор Kerberoasting на финальном этапе цепочки Web → Host → AD.',
+          topicTags: ['kerberoasting', 'active-directory', 'event-4769']
+        },
+        {
+          id: 'boss3_q5',
+          question: 'Какой комплексный набор мер закрывает все 4 звена этой цепочки (Web → Cloud/SSRF → Host → AD)?',
+          options: [
+            'Скрыть версию Nginx и переименовать URL /api/v1/products',
+            'Проверка tenantId + Prepared Statements, блокировка приватных IP + IMDSv2, снятие SUID с /usr/bin/find, перевод MSSQLSvc на gMSA/AES (отказ от RC4)',
+            'Установка антивируса только на рабочую станцию администратора',
+            'Отключение журналирования auditd и Event ID 4769'
+          ],
+          correctIndex: 1,
+          explanation: 'Системное закрытие цепочки требует устранить корневую причину на каждом уровне: авторизация и параметризация в API, egress/IMDSv2 для SSRF, чистка SUID на хосте и gMSA/AES в AD.',
+          topicTags: ['remediation', 'defense-in-depth', 'appsec']
+        }
+      ],
       requiredReport: true
     },
     nodes: []

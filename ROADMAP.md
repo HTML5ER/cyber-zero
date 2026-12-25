@@ -76,12 +76,12 @@
 - `M12` *(shared, готово)* Windows, боевой PowerShell и атаки на Active Directory (Kerberoasting, BloodHound)
 - `M13` *(готово)* Оболочки, пейлоады, LOLBins и Metasploit Framework
 - `M14` *(готово)* Атаки на пароли, криптоанализ хешей (Hashcat/John) и Pass-the-Hash
-- `R16` *(план)* Web Security 1: HTTP/TLS, аутентификация, сессии, JWT и Broken Access Control (IDOR)
-- `R17` *(план)* Web Security 2: SQL-инъекции (Union, Blind, Error-based) и параметризация запросов
-- `R18` *(план)* Web Security 3: XSS (Reflected/Stored/DOM), CSRF, CORS, CSP
-- `R19` *(план)* Web Security 4: SSRF, LFI/Path Traversal, File Upload, Command Injection
-- `R20` *(план)* Web Recon (ffuf/прокси) и OWASP API Security Top 10
-- **Финал ветки:** Red Boss Raid (цепочка Web → Host → AD → отчёт пентестера) + `externalLab`: PortSwigger Web Security Academy / TryHackMe.
+- `R16` *(готово)* Web Security 1: HTTP/TLS, аутентификация, сессии, JWT и Broken Access Control (IDOR)
+- `R17` *(готово)* Web Security 2: SQL-инъекции (Union, Blind, Error-based) и параметризация запросов
+- `R18` *(готово)* Web Security 3: XSS (Reflected/Stored/DOM), CSRF, CORS, CSP
+- `R19` *(готово)* Web Security 4: SSRF, LFI/Path Traversal, File Upload, Command Injection
+- `R20` *(готово)* Web Recon (ffuf/прокси) и OWASP API Security Top 10
+- **Финал ветки:** Red Boss Raid *(готово)* (цепочка Web → Host → AD → отчёт пентестера) + `externalLab`: PortSwigger Web Security Academy.
 
 #### 🟣 Ветка PURPLE / AppSec, Cloud & Career *(v2 — 3-я опция или следующий шаг после Blue/Red)*
 - `P21` *(план)* Прикладная криптография и PKI/TLS
@@ -122,7 +122,7 @@
 
 ### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(текущий фокус)*
 - [x] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча). *(Реализован `src/components/curriculum/HttpInspectLab.tsx`, динамические сектора `SEC-3`..`SEC-5`, lossless-сжатие `CloudStorage <= 3900 B`, чанки `curriculum-red/blue/purple` и первые 2+4+2 unit-тестов).*
-- [ ] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Готов `R16` — HTTP/TLS, сессии, JWT и IDOR; далее `R17`–`R20` и Red Boss Raid).*
+- [x] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Реализованы все 5 модулей `R16`–`R20`, Red Boss Raid `boss_fight_3` с рубрикой отчёта и автотесты сектора 3).*
 - [ ] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud).
 - [ ] Запустить ветку Purple / AppSec & Career (`P21`–`P25`) и итоговый комплексный Boss Raid.
 

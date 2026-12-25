@@ -839,6 +839,61 @@ export const REPORT_RUBRICS: Record<string, ReportRubric> = {
       minRootMatches: 2,
       genericHint: 'Укажите минимум 2 меры: перевод сервисной УЗ на gMSA или ротацию длинного пароля, включение только AES-шифрования Kerberos (отказ от RC4) и настройку детекта Event ID 4769 (0x17).'
     }
+  },
+
+  // Sector 3 Boss Fight (Red Team): Web -> Host -> AD Chain
+  boss_fight_3: {
+    caseId: 'boss_fight_3',
+    executiveSummary: {
+      minLength: 40,
+      requiredRoots: [
+        'компромет', 'цепочк', 'атак', 'api', 'веб', 'хост', 'домен', 'утечк', 'эскалац', 'compromis'
+      ]
+    },
+    timelineAndIocs: {
+      minIocMatches: 2,
+      genericHint: 'В таймлайне укажите минимум 2 ключевых IoC из логов: внешний IP (203.0.113.77), адрес метаданных (169.254.169.254), SUID-бинарник (/usr/bin/find), SPN (MSSQLSvc/db01.corp.local:1433) или Event ID 4769 / 0x17.',
+      iocChecks: [
+        {
+          description: 'Внешний IP-адрес атакующего',
+          acceptedHashes: [hashWithSalt('203.0.113.77')] // 203.0.113.77
+        },
+        {
+          description: 'Адрес облачной службы метаданных (SSRF)',
+          acceptedHashes: [hashWithSalt('169.254.169.254')] // 169.254.169.254
+        },
+        {
+          description: 'SUID-бинарник для эскалации привилегий на хосте',
+          acceptedHashes: [
+            hashWithSalt('/usr/bin/find'), // /usr/bin/find
+            hashWithSalt('web-app-01')
+          ]
+        },
+        {
+          description: 'Индикатор Kerberoasting в AD (SPN, 4769 или 0x17)',
+          acceptedHashes: [
+            hashWithSalt('MSSQLSvc/db01.corp.local:1433'), // MSSQLSvc/db01.corp.local:1433
+            hashWithSalt('4769'),
+            hashWithSalt('0x17')
+          ]
+        }
+      ]
+    },
+    rootCauseAnalysis: {
+      minLength: 35,
+      requiredRoots: [
+        'bola', 'idor', 'sqli', 'union', 'ssrf', 'imds', 'suid', 'kerberoast', 'rc4', 'параметр', 'авторизац'
+      ],
+      genericHint: 'Первопричина должна описывать звенья цепочки: BOLA/SQLi в API, SSRF к метаданным (169.254.169.254), SUID root на /usr/bin/find и Kerberoasting (4769/RC4) в AD.'
+    },
+    remediationPlan: {
+      minLength: 35,
+      requiredRoots: [
+        'параметр', 'prepared', 'tenant', 'авторизац', 'imdsv2', 'egress', 'suid', 'gmsa', 'aes', 'ротац', 'rc4', 'блокиров'
+      ],
+      minRootMatches: 2,
+      genericHint: 'Укажите минимум 2 системные меры: параметризованные запросы и проверка tenantId, IMDSv2 и блокировка приватных IP для SSRF, снятие SUID с find, перевод сервисной УЗ на gMSA/AES и ротация токенов.'
+    }
   }
 };
 

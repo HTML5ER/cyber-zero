@@ -15,6 +15,10 @@ import { MODULE_13_DATA } from './module13Data';
 import { MODULE_14_DATA } from './module14Data';
 import { MODULE_15_DATA } from './module15Data';
 import { MODULE_R16_DATA } from './moduleR16Data';
+import { MODULE_R17_DATA } from './moduleR17Data';
+import { MODULE_R18_DATA } from './moduleR18Data';
+import { MODULE_R19_DATA } from './moduleR19Data';
+import { MODULE_R20_DATA } from './moduleR20Data';
 
 /**
  * Sector 0 Modules (M01..M05: Fundamental IT Skills)
@@ -53,7 +57,11 @@ export const SECTOR_2_MODULES_LIST: CurriculumModule[] = [
  * Sector 3 Modules (Red Web Security: R16..R20)
  */
 export const SECTOR_3_MODULES_LIST: CurriculumModule[] = [
-  MODULE_R16_DATA
+  MODULE_R16_DATA,
+  MODULE_R17_DATA,
+  MODULE_R18_DATA,
+  MODULE_R19_DATA,
+  MODULE_R20_DATA
 ];
 
 /**
