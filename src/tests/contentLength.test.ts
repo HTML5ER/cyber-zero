@@ -5,8 +5,8 @@ const MAX_CONTENT_LENGTH = 500;
 const MAX_BULLET_LENGTH = 500;
 
 describe('Curriculum Content Length Budget (all registered modules)', () => {
-  it('ensures all core and branch curriculum modules are loaded', () => {
-    expect(CURRICULUM_MODULES_LIST.length).toBeGreaterThanOrEqual(16);
+  it('ensures all 28 core and branch curriculum modules are loaded', () => {
+    expect(CURRICULUM_MODULES_LIST.length).toBe(28);
   });
 
   it(`keeps every theory screen.content <= ${MAX_CONTENT_LENGTH} chars and every screen.bullets item <= ${MAX_BULLET_LENGTH} chars`, () => {

@@ -121,7 +121,7 @@
 - [x] Добавить 4 новых практических расследования в `IncidentHub` (добавлены реальные кейсы: `Web SQLi / access.log`, `фишинг + PowerShell/Sysmon`, `SSH/cron персистентность`, `AD Kerberoasting` — всего 6 готовых кейсов).
 - [x] Ужать длинные текстовые блоки для комфортного чтения с мобильного экрана. *(Все теоретические `content` и `bullets` во всех 15 модулях `M01`–`M15` сжаты или разбиты до `<= 500` символов без потери терминов и флагов, что закреплено регрессионным тестом `src/tests/contentLength.test.ts`, + включён `whitespace-pre-line` для подсписков).*
 
-### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(текущий фокус)*
+### Этап 3 — Новые модули веток (Web Security + Defense + Purple) *(завершено)*
 - [x] Добавить интерактивный компонент `HttpInspectLab` (разбор сырого HTTP-запроса / уязвимого фрагмента кода / выбор патча). *(Реализован `src/components/curriculum/HttpInspectLab.tsx`, динамические сектора `SEC-3`..`SEC-5`, lossless-сжатие `CloudStorage <= 3900 B`, чанки `curriculum-red/blue/purple` и первые 2+4+2 unit-тестов).*
 - [x] Запустить ветку Red Web Security (`R16`–`R20`, OWASP + интеграция с PortSwigger Web Security Academy). *(Реализованы все 5 модулей `R16`–`R20`, Red Boss Raid `boss_fight_3` с рубрикой отчёта и автотесты сектора 3).*
 - [x] Запустить ветку Blue Defense (`B16`–`B18`, Sigma/YARA, NIST IR, CIS/Cloud). *(Реализованы все 3 модуля `B16`–`B18`, Blue Boss Raid `boss_fight_4` с рубрикой отчёта и автотесты сектора 4).*

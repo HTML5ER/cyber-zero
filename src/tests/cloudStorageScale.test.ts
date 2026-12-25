@@ -75,15 +75,17 @@ describe('Telegram CloudStorage Scale & Lossless Compaction (Stage 3)', () => {
     expect((restored as UserProfile & { cm?: number[] }).cm).toBeUndefined();
   });
 
-  it('keeps a simulated 28-module full-course completion well under 3900 bytes', () => {
+  it('keeps a real 28-module + 112-lesson + 6-Boss-Raid full-course completion well under 3900 bytes with lossless restore', () => {
+    expect(CURRICULUM_MODULES_LIST).toHaveLength(28);
     const completedNodes: string[] = [
       ...CURRICULUM_MODULES_LIST.map((m) => m.moduleId),
       ...CURRICULUM_MODULES_LIST.flatMap((m) => m.lessons.map((l) => l.lessonId)),
-      // Simulated future Stage 3 short IDs (R17-R20, B16-B18, P21-P25)
-      'mod_r17', 'mod_r18', 'mod_r19', 'mod_r20',
-      'mod_b16', 'mod_b17', 'mod_b18',
-      'mod_p21', 'mod_p22', 'mod_p23', 'mod_p24', 'mod_p25',
-      'boss_fight_0', 'boss_fight_1', 'boss_fight_2', 'boss_fight_3', 'boss_fight_4', 'boss_fight_5'
+      'boss_fight_0',
+      'boss_fight_1',
+      'boss_fight_2',
+      'boss_fight_3',
+      'boss_fight_4',
+      'boss_fight_5'
     ];
 
     const profile: UserProfile = {
@@ -115,5 +117,14 @@ describe('Telegram CloudStorage Scale & Lossless Compaction (Stage 3)', () => {
 
     const compacted = compactCloudPayload(JSON.stringify({ user: profile }), 3900);
     expect(utf8Bytes(compacted)).toBeLessThanOrEqual(3900);
+
+    const parsed = JSON.parse(compacted) as { user: UserProfile & { cm?: number[] } };
+    if (parsed.user.cm) {
+      expect(parsed.user.cm).toHaveLength(28);
+    }
+    const restored = expandCloudUser(parsed.user);
+    for (const id of completedNodes) {
+      expect(restored.completedNodes).toContain(id);
+    }
   });
 });
